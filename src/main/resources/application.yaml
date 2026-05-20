@@ -1,3 +1,9 @@
 spring:
   application:
     name: AIJavaMentor
+  profiles:
+    active: ${SPRING_PROFILES_ACTIVE:dev}
+
+app:
+  quiz:
+    ai-evaluation-enabled: ${AI_EVALUATION_ENABLED:false}

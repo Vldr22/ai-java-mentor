@@ -1,0 +1,22 @@
+spring:
+  data:
+    mongodb:
+      uri: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongodb:27017/${MONGO_DB}?authSource=admin
+    redis:
+      host: redis
+      port: 6379
+      password: ${REDIS_PASSWORD}
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY}
+
+springdoc:
+  swagger-ui:
+    enabled: false
+  api-docs:
+    enabled: false
+
+logging:
+  level:
+    com.aijavamentor: INFO
+    org.springframework: WARN
