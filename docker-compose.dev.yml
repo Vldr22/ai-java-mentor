@@ -1,0 +1,45 @@
+networks:
+  aijavamentor-net:
+    driver: bridge
+
+services:
+  mongodb:
+    image: mongo:7-jammy
+    container_name: aijavamentor-mongodb-dev
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: secret
+      MONGO_INITDB_DATABASE: aijavamentor
+    volumes:
+      - mongodb_data:/data/db
+    ports:
+      - "27017:27017"
+    healthcheck:
+      test: ["CMD", "mongosh", "--eval", "db.adminCommand('ping')"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - aijavamentor-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: aijavamentor-redis-dev
+    command: ["redis-server", "--requirepass", "${REDIS_PASSWORD}"]
+    volumes:
+      - redis_data:/data
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD}", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    restart: unless-stopped
+    networks:
+      - aijavamentor-net
+
+volumes:
+  mongodb_data:
+  redis_data:
