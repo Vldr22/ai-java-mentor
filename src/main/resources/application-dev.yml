@@ -1,7 +1,8 @@
 spring:
   data:
     mongodb:
-      uri: mongodb://admin:secret@localhost:27017/aijavamentor?authSource=admin
+      uri: mongodb://localhost:27017/aijavamentor?replicaSet=rs0
+      auto-index-creation: true
     redis:
       host: localhost
       port: 6379
