@@ -4,6 +4,12 @@ spring:
   profiles:
     active: ${SPRING_PROFILES_ACTIVE:dev}
 
+server:
+  port: 8080
+
 app:
   quiz:
     ai-evaluation-enabled: ${AI_EVALUATION_ENABLED:false}
+    batch-size: 10
+    refill-threshold: 5
+    max-batch-size: 20

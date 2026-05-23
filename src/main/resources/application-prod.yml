@@ -2,6 +2,7 @@ spring:
   data:
     mongodb:
       uri: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongodb:27017/${MONGO_DB}?authSource=admin
+      auto-index-creation: false
     redis:
       host: redis
       port: 6379
