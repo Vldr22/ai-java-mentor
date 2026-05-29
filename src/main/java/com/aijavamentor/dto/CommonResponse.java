@@ -1,6 +1,6 @@
 package com.aijavamentor.dto;
 
-import com.aijavamentor.constants.ApiResponseStatus;
+import com.aijavamentor.domain.enums.ApiResponseStatus;
 import com.fasterxml.jackson.annotation.JsonInclude;
 import lombok.AllArgsConstructor;
 import lombok.Getter;

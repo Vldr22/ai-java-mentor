@@ -22,4 +22,12 @@ public class ErrorMessages {
 
     // ========== GENERAL ==========
     public static final String INTERNAL_SERVER_ERROR = "Внутренняя ошибка сервера";
+
+    // ========== RESOURCES ==========
+    public static final String PROMPT_NOT_FOUND = "Промпт не найден: ";
+    public static final String PROMPT_LOAD_FAILED = "Не удалось загрузить промпт: ";
+
+    // ========== AI ==========
+    public static final String AI_SERVICE_CALL_FAILED = "AI сервис недоступен: ";
+    public static final String AI_UNKNOWN_PROVIDER = "Неизвестный AI провайдер: ";
 }

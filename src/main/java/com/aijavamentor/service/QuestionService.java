@@ -12,7 +12,6 @@ import org.springframework.stereotype.Service;
 import java.time.LocalDateTime;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.IntStream;
 
 /**
  * Сервис для управления вопросами по темам.
@@ -61,20 +60,22 @@ public class QuestionService {
     }
 
     /**
-     * Генерирует батч вопросов через AI и сохраняет в БД.
+     * Генерирует батч вопросов через AI за один запрос и сохраняет в БД.
      * Размер батча ограничен maxBatchSize из конфигурации.
      *
-     * @param topicName   название темы
+     * @param topicName     название темы
      * @param requestedSize желаемый размер батча
      */
     private void generateAndSaveBatch(String topicName, int requestedSize) {
         int size = Math.min(requestedSize, quizProperties.maxBatchSize());
         log.debug("Generating batch of {} questions for topic: {}", size, topicName);
 
-        List<Question> batch = IntStream.range(0, size)
-                .mapToObj(i -> Question.builder()
+        List<String> contents = aiClient.generateQuestions(topicName, size);
+
+        List<Question> batch = contents.stream()
+                .map(content -> Question.builder()
                         .topicName(topicName)
-                        .content(aiClient.generateQuestion(topicName))
+                        .content(content)
                         .usedCount(0)
                         .createdAt(LocalDateTime.now())
                         .build())

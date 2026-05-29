@@ -6,8 +6,9 @@ import java.util.List;
 
 @JsonInclude(JsonInclude.Include.NON_NULL)
 public record AiFeedbackResponse(
-        Integer score,
+        int score,
         String feedback,
-        List<String> missedPoints
+        String explanation,
+        List<String> tips
 ) {
 }

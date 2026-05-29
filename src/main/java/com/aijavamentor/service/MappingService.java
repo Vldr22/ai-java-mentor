@@ -1,5 +1,6 @@
 package com.aijavamentor.service;
 
+import com.aijavamentor.ai_client.AiResponseParser;
 import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
@@ -56,19 +57,19 @@ public class MappingService {
      * Парсит JSON фидбек от AI в объект.
      */
     public AnswerResponse toAnswerResponse(Answer answer) {
-        AiFeedbackResponse AIFeedback = null;
+        AiFeedbackResponse feedback = null;
         if (answer.getAiFeedback() != null) {
             try {
-                AIFeedback = objectMapper.readValue(answer.getAiFeedback(), AiFeedbackResponse.class);
+                String cleaned = AiResponseParser.cleanMarkdown(answer.getAiFeedback());
+                feedback = objectMapper.readValue(cleaned, AiFeedbackResponse.class);
             } catch (Exception e) {
                 log.warn("Failed to parse aiFeedback: {}", answer.getAiFeedback());
             }
         }
-
         return new AnswerResponse(
                 answer.getId(),
                 answer.getScore(),
-                AIFeedback,
+                feedback,
                 answer.getSelfEvaluation(),
                 SuccessMessages.ANSWER_SAVED
         );

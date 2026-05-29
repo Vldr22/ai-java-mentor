@@ -1,6 +1,7 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.ai_client.AiClient;
+import com.aijavamentor.ai_client.AiResponseParser;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.enums.SelfEvaluation;
 import com.aijavamentor.dto.response.AiFeedbackResponse;
@@ -74,14 +75,13 @@ public class AnswerService {
 
     /**
      * Парсит JSON ответ AI в объект {@link AiFeedbackResponse}.
-     * TODO: адаптировать под реальный формат Claude API
-     *
      * @param aiResponse сырой JSON ответ от AI
      * @return распарсенный фидбек или null при ошибке
      */
     public AiFeedbackResponse parseAiFeedback(String aiResponse) {
         try {
-            return objectMapper.readValue(aiResponse, AiFeedbackResponse.class);
+            String cleaned = AiResponseParser.cleanMarkdown(aiResponse);
+            return objectMapper.readValue(cleaned, AiFeedbackResponse.class);
         } catch (Exception e) {
             log.warn("Failed to parse AI response: {}", aiResponse);
             return null;
