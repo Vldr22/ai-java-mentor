@@ -34,4 +34,18 @@ public class ResourceNotFoundException extends RuntimeException {
         );
     }
 
+    public static ResourceNotFoundException promptByName(String name) {
+        return new ResourceNotFoundException(
+                String.format("%s%s", ErrorMessages.PROMPT_NOT_FOUND, name),
+                name
+        );
+    }
+
+    public static ResourceNotFoundException promptLoadFailed(String path) {
+        return new ResourceNotFoundException(
+                String.format("%s%s", ErrorMessages.PROMPT_LOAD_FAILED, path),
+                path
+        );
+    }
+
 }

@@ -13,3 +13,10 @@ app:
     batch-size: 10
     refill-threshold: 5
     max-batch-size: 20
+
+  ai:
+    anthropic:
+      api-key: ${ANTHROPIC_API_KEY:}
+      model: HAIKU
+      max-tokens: 2048
+      version: "2023-06-01"
