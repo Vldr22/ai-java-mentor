@@ -48,7 +48,9 @@ public class SessionService {
         log.debug("Finishing session: {}", sessionId);
         Session session = getSession(sessionId);
         session.setFinishedAt(LocalDateTime.now());
-        session.setAverageScore(averageScore);
+
+        double rounded = Math.round(averageScore * 100.0) / 100.0;
+        session.setAverageScore(rounded);
         return sessionRepository.save(session);
     }
 
@@ -61,6 +63,17 @@ public class SessionService {
     public Session getSession(String sessionId) {
         return sessionRepository.findById(sessionId)
                 .orElseThrow(() -> ResourceNotFoundException.sessionById(sessionId));
+    }
+
+    /**
+     * Инкрементирует счётчик отвеченных вопросов в сессии.
+     *
+     * @param sessionId идентификатор сессии
+     */
+    public void incrementTotalQuestions(String sessionId) {
+        Session session = getSession(sessionId);
+        session.setTotalQuestions(session.getTotalQuestions() + 1);
+        sessionRepository.save(session);
     }
 
     /**

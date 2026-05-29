@@ -40,11 +40,9 @@ public class AnswerService {
     public Answer saveQuizAnswer(String sessionId, String questionId,
                                  String userAnswer, String question) {
         log.debug("Saving quiz answer for session: {}, question: {}", sessionId, questionId);
-
         String aiResponse = aiClient.evaluateAnswer(question, userAnswer);
         AiFeedbackResponse feedback = parseAiFeedback(aiResponse);
-
-        Answer answer = buildQuizAnswer(sessionId, questionId, userAnswer, aiResponse, feedback);
+        Answer answer = buildQuizAnswer(sessionId, questionId, userAnswer, feedback);
         return answerRepository.save(answer);
     }
 
@@ -89,13 +87,12 @@ public class AnswerService {
     }
 
     private Answer buildQuizAnswer(String sessionId, String questionId,
-                                   String userAnswer, String aiResponse,
-                                   AiFeedbackResponse feedback) {
+                                   String userAnswer, AiFeedbackResponse feedback) {
         return Answer.builder()
                 .sessionId(sessionId)
                 .questionId(questionId)
                 .userAnswer(userAnswer)
-                .aiFeedback(aiResponse)
+                .aiFeedback(feedback)
                 .score(feedback != null ? feedback.score() : 0)
                 .answeredAt(LocalDateTime.now())
                 .build();

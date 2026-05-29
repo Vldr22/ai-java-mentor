@@ -10,12 +10,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
-import java.util.Comparator;
 import java.util.List;
 
 /**
  * Сервис для управления вопросами по темам.
  * Отвечает за получение, генерацию и сохранение вопросов.
+ * Использует Redis кэш для хранения ID вопросов по темам.
  */
 @Slf4j
 @Service
@@ -25,6 +25,7 @@ public class QuestionService {
     private final QuestionRepository questionRepository;
     private final AiClient aiClient;
     private final QuizProperties quizProperties;
+    private final QuestionCacheService cacheService;
 
     /**
      * Возвращает вопрос по идентификатору.
@@ -39,24 +40,31 @@ public class QuestionService {
 
     /**
      * Возвращает следующий вопрос по теме.
-     * Если вопросов меньше порога — генерирует батч через AI.
-     * Выбирает вопрос с наименьшим количеством показов.
+     * Проверяет порог вопросов, берёт из кэша и инкрементирует счётчики.
      *
      * @param topicName название темы
      * @return вопрос по теме
      */
     public Question getNextQuestion(String topicName) {
-        List<Question> questions = questionRepository.findByTopicName(topicName);
+        ensureSufficientQuestions(topicName);
+        String questionId = resolveNextQuestionId(topicName);
+        return loadAndTrackQuestion(topicName, questionId);
+    }
 
+    /**
+     * Проверяет количество вопросов по теме и генерирует батч если ниже порога.
+     *
+     * @param topicName название темы
+     */
+    private void ensureSufficientQuestions(String topicName) {
+        List<Question> questions = questionRepository.findByTopicName(topicName);
         if (questions.size() < quizProperties.refillThreshold()) {
             log.debug("Questions below threshold for topic: {}, generating batch via AI", topicName);
             generateAndSaveBatch(topicName, quizProperties.batchSize());
             questions = questionRepository.findByTopicName(topicName);
+            cacheService.evict(topicName);
+            cacheQuestions(topicName, questions);
         }
-
-        return questions.stream()
-                .min(Comparator.comparingInt(Question::getUsedCount))
-                .orElseThrow(() -> ResourceNotFoundException.questionById(topicName));
     }
 
     /**
@@ -82,5 +90,61 @@ public class QuestionService {
                 .toList();
 
         questionRepository.saveAll(batch);
+    }
+
+    /**
+     * Возвращает ID следующего вопроса из кэша.
+     * При cache miss загружает вопросы из MongoDB и кэширует.
+     *
+     * @param topicName название темы
+     * @return ID вопроса
+     */
+    private String resolveNextQuestionId(String topicName) {
+        String questionId = cacheService.getNextQuestionId(topicName);
+        if (questionId == null) {
+            List<Question> questions = questionRepository.findByTopicName(topicName);
+            cacheQuestions(topicName, questions);
+            questionId = cacheService.getNextQuestionId(topicName);
+        }
+        return questionId;
+    }
+
+    /**
+     * Загружает вопрос из MongoDB и инкрементирует счётчики использования.
+     *
+     * @param topicName  название темы
+     * @param questionId идентификатор вопроса
+     * @return вопрос
+     */
+    private Question loadAndTrackQuestion(String topicName, String questionId) {
+        Question question = getQuestionById(questionId);
+        incrementUsedCount(question);
+        cacheService.incrementScore(topicName, questionId);
+        return question;
+    }
+
+    /**
+     * Кэширует вопросы в Redis ScoredSortedSet с usedCount как score.
+     *
+     * @param topicName название темы
+     * @param questions список вопросов для кэширования
+     */
+    private void cacheQuestions(String topicName, List<Question> questions) {
+        List<QuestionCacheService.QuestionScore> scores = questions.stream()
+                .map(q -> new QuestionCacheService.QuestionScore(q.getId(), q.getUsedCount()))
+                .toList();
+        cacheService.addQuestions(topicName, scores);
+    }
+
+    /**
+     * Инкрементирует счётчик использования вопроса.
+     *
+     * @param question вопрос
+     */
+    private void incrementUsedCount(Question question) {
+        question.setUsedCount(question.getUsedCount() + 1);
+        question.setLastUsedAt(LocalDateTime.now());
+        questionRepository.save(question);
+        log.debug("Incremented usedCount for question: {}", question.getId());
     }
 }
