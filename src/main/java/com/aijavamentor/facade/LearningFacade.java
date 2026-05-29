@@ -89,6 +89,7 @@ public class LearningFacade {
                 request.userAnswer(),
                 request.selfEvaluation()
         );
+        sessionService.incrementTotalQuestions(sessionId);
         return mappingService.toAnswerResponse(answer);
     }
 
