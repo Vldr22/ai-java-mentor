@@ -4,10 +4,12 @@ import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
+import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
+import com.aijavamentor.dto.response.TopicStatsResponse;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -58,6 +60,19 @@ public class MappingService {
                 answer.getAiFeedback(),
                 answer.getSelfEvaluation(),
                 SuccessMessages.ANSWER_SAVED
+        );
+    }
+
+    /**
+     * Маппинг TopicStats → TopicStatsResponse.
+     */
+    public TopicStatsResponse toTopicStatsResponse(TopicStats stats) {
+        return new TopicStatsResponse(
+                stats.getTopicName(),
+                stats.getTotalSessions(),
+                stats.getTotalQuestions(),
+                stats.getAverageScore(),
+                stats.getLastPracticedAt()
         );
     }
 }

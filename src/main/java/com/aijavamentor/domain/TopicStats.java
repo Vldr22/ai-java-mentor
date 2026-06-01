@@ -27,6 +27,8 @@ public class TopicStats {
 
     private Double averageScore;
 
+    private double totalScore;
+
     private LocalDateTime lastPracticedAt;
 
 }

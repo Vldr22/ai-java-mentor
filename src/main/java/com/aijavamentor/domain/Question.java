@@ -27,6 +27,10 @@ public class Question {
 
     private int usedCount;
 
+    private int bestScore;
+
+    private String bestAnswer;
+
     private LocalDateTime lastUsedAt;
 
     private LocalDateTime createdAt;
