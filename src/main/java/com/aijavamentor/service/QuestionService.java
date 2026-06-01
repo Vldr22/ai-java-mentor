@@ -52,6 +52,23 @@ public class QuestionService {
     }
 
     /**
+     * Обновляет лучший результат для вопроса если текущий score выше.
+     *
+     * @param questionId идентификатор вопроса
+     * @param score      текущий балл
+     * @param userAnswer текст ответа пользователя
+     */
+    public void updateBestScore(String questionId, int score, String userAnswer) {
+        Question question = getQuestionById(questionId);
+        if (score > question.getBestScore()) {
+            question.setBestScore(score);
+            question.setBestAnswer(userAnswer);
+            questionRepository.save(question);
+            log.debug("Updated best score for question: {}, score: {}", questionId, score);
+        }
+    }
+
+    /**
      * Проверяет количество вопросов по теме и генерирует батч если ниже порога.
      *
      * @param topicName название темы

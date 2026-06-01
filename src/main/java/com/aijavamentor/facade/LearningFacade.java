@@ -9,10 +9,7 @@ import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
-import com.aijavamentor.service.AnswerService;
-import com.aijavamentor.service.MappingService;
-import com.aijavamentor.service.QuestionService;
-import com.aijavamentor.service.SessionService;
+import com.aijavamentor.service.*;
 import com.aijavamentor.strategy.AnswerProcessor;
 import com.aijavamentor.strategy.ScoreCalculator;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +34,7 @@ public class LearningFacade {
     private final SessionService sessionService;
     private final AnswerService answerService;
     private final MappingService mappingService;
+    private final TopicStatsService topicStatsService;
     private final Map<LearningMode, ScoreCalculator> scoreCalculatorMap;
     private final Map<LearningMode, AnswerProcessor> answerProcessorMap;
 
@@ -62,6 +60,7 @@ public class LearningFacade {
 
     /**
      * Завершает сессию и считает итоговый результат.
+     * Обновляет статистику по теме.
      */
     public SessionResponse finishSession(String sessionId) {
         log.debug("Finishing session: {}", sessionId);
@@ -69,12 +68,19 @@ public class LearningFacade {
         List<Answer> answers = answerService.getAnswersBySessionId(sessionId);
         ScoreCalculator calculator = scoreCalculatorMap.get(session.getMode());
         double averageScore = calculator.calculateAverageScore(answers);
+
         Session finished = sessionService.finishSession(sessionId, averageScore);
+        topicStatsService.updateStats(
+                session.getTopicName(),
+                finished.getTotalQuestions(),
+                averageScore
+        );
         return mappingService.toSessionResponse(finished, SuccessMessages.SESSION_FINISHED);
     }
 
     /**
      * Сохраняет ответ пользователя и возвращает результат.
+     * В режиме QUIZ обновляет лучший результат для вопроса.
      *
      * @param sessionId идентификатор сессии
      * @param request   запрос с ответом пользователя
@@ -89,7 +95,16 @@ public class LearningFacade {
                 request.userAnswer(),
                 request.selfEvaluation()
         );
+
         sessionService.incrementTotalQuestions(sessionId);
+
+        if (session.getMode() == LearningMode.QUIZ) {
+            questionService.updateBestScore(
+                    request.questionId(),
+                    answer.getScore(),
+                    request.userAnswer()
+            );
+        }
         return mappingService.toAnswerResponse(answer);
     }
 

@@ -27,7 +27,7 @@ public class ResourceNotFoundException extends RuntimeException {
         );
     }
 
-    public static ResourceNotFoundException topicStats(String topicName) {
+    public static ResourceNotFoundException topicStatsByName(String topicName) {
         return new ResourceNotFoundException(
                 String.format("%s%s", ErrorMessages.TOPIC_STATS_NOT_FOUND, topicName),
                 topicName
