@@ -1,0 +1,42 @@
+<div class="session">
+
+  @if (state.isLoading()) {
+    <div class="page-loader">
+      <div class="page-spinner"></div>
+      <p>{{ state.isFinishing() ? 'Завершаем сессию...' : 'Загружаем вопрос...' }}</p>
+    </div>
+  }
+
+  @if (!state.isLoading() && state.question()) {
+    <div class="session__content">
+
+      <header class="session__header">
+        <button class="btn-back" (click)="goHome()">← Назад</button>
+        <button class="session__finish" (click)="state.finishSession()">Завершить сессию</button>
+      </header>
+
+      <div class="question-card">
+        <div class="question-card__meta">
+          <span class="question-card__badge">Вопрос</span>
+        </div>
+        <p class="question-card__text">{{ state.question()!.content }}</p>
+      </div>
+
+      @if (state.sessionMode() === 'QUIZ') {
+        <ajm-quiz
+          [question]="state.question()!"
+          [answer]="state.answer()"
+          [isSubmitting]="state.isSubmitting()"
+          (answered)="state.submitAnswer($event)"
+          (next)="state.loadNextQuestion()" />
+      } @else {
+        <ajm-flashcard
+          [question]="state.question()!"
+          [isSubmitting]="state.isSubmitting()"
+          (evaluated)="state.submitSelfEvaluation($event)" />
+      }
+
+    </div>
+  }
+
+</div>

@@ -1,0 +1,20 @@
+<div class="notifications">
+  @for (notification of notifications(); track notification.id) {
+    <div class="notification notification--{{ notification.type }}">
+      <span class="notification__icon">
+        @switch (notification.type) {
+          @case ('success') { ✓ }
+          @case ('error') { ✗ }
+          @case ('warning') { ⚠ }
+          @case ('info') { ℹ }
+        }
+      </span>
+      <span class="notification__message">{{ notification.message }}</span>
+      <button
+        class="notification__close"
+        (click)="notificationService.dismiss(notification.id)">
+        ×
+      </button>
+    </div>
+  }
+</div>

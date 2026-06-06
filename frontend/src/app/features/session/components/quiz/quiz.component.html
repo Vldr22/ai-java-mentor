@@ -1,0 +1,51 @@
+@if (!answer()) {
+  <div class="quiz">
+    <textarea
+      class="quiz__input"
+      placeholder="Напиши свой ответ..."
+      [value]="answerValue()"
+      (input)="answerValue.set($any($event.target).value)"
+      [disabled]="isSubmitting()"></textarea>
+    <div class="quiz__actions">
+      <button
+        class="btn-primary"
+        [disabled]="isSubmitting() || !answerValue().trim()"
+        (click)="answered.emit(answerValue())">
+        {{ isSubmitting() ? 'Отправляем...' : 'Отправить →' }}
+      </button>
+    </div>
+  </div>
+}
+
+@if (answer()?.aiFeedback) {
+  <div class="feedback">
+    <div class="feedback__header">
+      <span class="feedback__label">✦ AI Feedback</span>
+      <span class="feedback__score"
+            [style.color]="getScoreColor(answer()!.aiFeedback!.score)"
+            [style.border-color]="getScoreColor(answer()!.aiFeedback!.score)">
+        {{ answer()!.aiFeedback!.score }} / 10
+      </span>
+    </div>
+    <div class="feedback__text markdown-content" [innerHTML]="answer()!.aiFeedback!.feedback | markdown"></div>
+    <div class="feedback__explanation">
+      <div class="feedback__sub-label">Объяснение</div>
+      <div class="feedback__sub-text markdown-content" [innerHTML]="answer()!.aiFeedback!.explanation | markdown"></div>
+    </div>
+    @if (answer()!.aiFeedback!.tips.length > 0) {
+      <div class="feedback__tips">
+        <div class="feedback__sub-label">Советы</div>
+        <ul class="feedback__tips-list">
+          @for (tip of answer()!.aiFeedback!.tips; track tip) {
+            <li class="markdown-content" [innerHTML]="tip | markdown"></li>
+          }
+        </ul>
+      </div>
+    }
+    <div class="feedback__actions">
+      <button class="btn-primary" (click)="next.emit()">
+        Следующий вопрос →
+      </button>
+    </div>
+  </div>
+}

@@ -1,0 +1,51 @@
+import {inject, Injectable} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {Observable, map} from 'rxjs';
+import {environment} from '@env/environment';
+
+import {
+  CommonResponse,
+  Session,
+  Question,
+  AnswerRequest,
+  AnswerResponse,
+  TopicStats,
+  TopicName,
+  LearningMode
+} from '@core/models/models';
+
+@Injectable({providedIn: 'root'})
+export class ApiService {
+  private readonly http = inject(HttpClient);
+  private readonly base = environment.apiUrl;
+
+  createSession(topicName: TopicName, mode: LearningMode): Observable<Session> {
+    return this.http
+      .post<CommonResponse<Session>>(`${this.base}/sessions`, {topicName, mode})
+      .pipe(map(r => r.data));
+  }
+
+  getNextQuestion(sessionId: string): Observable<Question> {
+    return this.http
+      .get<CommonResponse<Question>>(`${this.base}/sessions/${sessionId}/next-question`)
+      .pipe(map(r => r.data));
+  }
+
+  submitAnswer(sessionId: string, body: AnswerRequest): Observable<AnswerResponse> {
+    return this.http
+      .post<CommonResponse<AnswerResponse>>(`${this.base}/sessions/${sessionId}/answers`, body)
+      .pipe(map(r => r.data));
+  }
+
+  finishSession(sessionId: string): Observable<Session> {
+    return this.http
+      .post<CommonResponse<Session>>(`${this.base}/sessions/${sessionId}/finish`, {})
+      .pipe(map(r => r.data));
+  }
+
+  getTopicStats(topicName: TopicName): Observable<TopicStats> {
+    return this.http
+      .get<CommonResponse<TopicStats>>(`${this.base}/topics/${topicName}/stats`)
+      .pipe(map(r => r.data));
+  }
+}

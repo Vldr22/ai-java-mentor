@@ -1,0 +1,73 @@
+<div class="stats">
+  <header class="stats__header">
+    <button class="btn-back" (click)="goHome()">← На главную</button>
+  </header>
+
+  @if (isLoading()) {
+    <div class="page-loader">
+      <div class="page-spinner"></div>
+      <p>Загружаем статистику...</p>
+    </div>
+  }
+
+  @if (!isLoading() && stats()) {
+    <div class="stats__content">
+
+      <div class="stats__title-block">
+        <h1 class="stats__title">{{ topicName() }}</h1>
+        <p class="stats__subtitle">Статистика по теме</p>
+      </div>
+
+      <div class="stats__grid">
+        <div class="stat-card">
+          <div class="stat-card__val"
+               [style.color]="getScoreColor(stats()!.averageScore ?? 0)">
+            {{ stats()!.averageScore?.toFixed(1) ?? '—' }}
+          </div>
+          <div class="stat-card__label">Средний балл</div>
+          <div class="stat-card__bar-wrap">
+            <div class="stat-card__bar"
+                 [style.width]="getScoreWidth(stats()!.averageScore ?? 0)"
+                 [style.background]="getScoreColor(stats()!.averageScore ?? 0)">
+            </div>
+          </div>
+        </div>
+
+        <div class="stat-card stat-card--sessions">
+          <div class="stat-card__val">{{ stats()!.totalSessions }}</div>
+          <div class="stat-card__label">Сессий пройдено</div>
+        </div>
+
+        <div class="stat-card stat-card--questions">
+          <div class="stat-card__val">{{ stats()!.totalQuestions }}</div>
+          <div class="stat-card__label">Вопросов отвечено</div>
+        </div>
+
+        @if (stats()!.lastPracticedAt) {
+          <div class="stat-card stat-card--date">
+            <div class="stat-card__val">
+              {{ stats()!.lastPracticedAt | date:'dd.MM.yyyy' }}
+            </div>
+            <div class="stat-card__label">Последняя сессия</div>
+          </div>
+        }
+      </div>
+
+      <div class="stats__actions">
+        <button class="btn-primary" (click)="startNewSession()">
+          Начать новую сессию
+        </button>
+      </div>
+
+    </div>
+  }
+
+  @if (!isLoading() && !stats()) {
+    <div class="stats__empty">
+      <p>По этой теме ещё нет статистики.</p>
+      <button class="btn-primary" (click)="startNewSession()">
+        Начать первую сессию
+      </button>
+    </div>
+  }
+</div>
