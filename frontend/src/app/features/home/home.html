@@ -1,0 +1,58 @@
+<div class="home">
+  <header class="home__header">
+    <h1 class="home__title">
+      <span class="ai">AI</span><span class="java">Java</span><span class="mentor">Mentor</span>
+    </h1>
+    <p class="home__subtitle">Выбери тему и режим для подготовки к собеседованию</p>
+    <div class="mode-switcher">
+      <button
+        class="mode-switcher__btn"
+        [class.mode-switcher__btn--active]="selectedMode() === LearningMode.QUIZ"
+        (click)="selectMode(LearningMode.QUIZ)">
+        ⚡ Quiz
+      </button>
+      <button
+        class="mode-switcher__btn"
+        [class.mode-switcher__btn--active]="selectedMode() === LearningMode.FLASHCARD"
+        (click)="selectMode(LearningMode.FLASHCARD)">
+        📇 Flashcard
+      </button>
+    </div>
+  </header>
+
+  <main class="home__content">
+    @for (group of topicGroups; track group.category) {
+      <section class="topic-group">
+
+        <div class="topic-group__header topic-group__header--{{ group.cssClass }}">
+          <span class="topic-group__icon">{{ group.icon }}</span>
+          <span class="topic-group__name">{{ group.category }}</span>
+          <span class="topic-group__count">{{ group.topics.length }} тем</span>
+          <div class="topic-group__line"></div>
+        </div>
+
+        <div class="topic-group__grid">
+          @for (topic of group.topics; track topic.name) {
+            <button
+              class="topic-card topic-card--{{ group.cssClass }}"
+              [disabled]="isLoading()"
+              (click)="startSession(topic.name)">
+              <div class="topic-card__top">
+                <span class="topic-card__name">{{ topic.label }}</span>
+                <span class="topic-card__badge">Новая</span>
+              </div>
+              <div class="topic-card__score-row">
+                <div class="topic-card__bar-wrap">
+                  <div class="topic-card__bar"></div>
+                </div>
+                <span class="topic-card__score">—</span>
+              </div>
+              <div class="topic-card__meta">0 сессий</div>
+            </button>
+          }
+        </div>
+
+      </section>
+    }
+  </main>
+</div>

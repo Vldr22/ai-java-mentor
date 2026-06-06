@@ -1,0 +1,32 @@
+<div class="flashcard">
+  @if (!isRevealed()) {
+    <div class="flashcard__actions">
+      <button
+        class="btn-primary"
+        (click)="revealAnswer()">
+        Показать ответ
+      </button>
+    </div>
+  } @else {
+    <div class="flashcard__answer">
+      <div class="flashcard__label">Эталонный ответ</div>
+      <div class="flashcard__text markdown-content"
+           [innerHTML]="(question().referenceAnswer || 'Эталонного ответа пока нет — это первый раз когда задаётся этот вопрос.') | markdown">
+      </div>
+    </div>
+    <div class="flashcard__actions">
+      <button
+        class="btn-known"
+        [disabled]="isSubmitting()"
+        (click)="evaluated.emit(SelfEvaluation.KNOWN)">
+        ✓ Знаю
+      </button>
+      <button
+        class="btn-unknown"
+        [disabled]="isSubmitting()"
+        (click)="evaluated.emit(SelfEvaluation.UNKNOWN)">
+        ✗ Не знаю
+      </button>
+    </div>
+  }
+</div>
