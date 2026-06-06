@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal,
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '@core/services/api.service';
 import { NavigationService } from '@core/services/navigation.service';
-import { TopicName, LearningMode, TopicStats } from '@core/models/models';
+import {TopicName, LearningMode, TopicStats, SessionLength} from '@core/models/models';
 import { buildTopicGroups } from '@shared/utils/topic.utils';
 import { getScoreColor } from '@shared/utils/score.utils';
 import { pluralize } from '@shared/utils/plural.utils';
@@ -42,6 +42,7 @@ export class HomeComponent implements OnInit {
 
   protected readonly getScoreColor = getScoreColor;
   protected readonly pluralize = pluralize;
+  protected readonly selectedLength = signal<SessionLength>('MEDIUM');
 
   ngOnInit(): void {
     this.loadAllStats();
@@ -61,12 +62,16 @@ export class HomeComponent implements OnInit {
     this.selectedMode.set(mode);
   }
 
+  protected selectLength(length: SessionLength): void {
+    this.selectedLength.set(length);
+  }
+
   protected startSession(topicName: TopicName): void {
     this.isLoading.set(true);
-    this.api.createSession(topicName, this.selectedMode())
+    this.api.createSession(topicName, this.selectedMode(), this.selectedLength())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: session => this.nav.goToSession(session.sessionId, session.mode),
+        next: session => this.nav.goToSession(session.sessionId, session.mode, session.sessionLength),
         error: () => this.isLoading.set(false)
       });
   }

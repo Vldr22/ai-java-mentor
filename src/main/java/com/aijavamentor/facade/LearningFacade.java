@@ -4,6 +4,7 @@ import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
+import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
@@ -41,9 +42,9 @@ public class LearningFacade {
     /**
      * Стартует новую сессию обучения.
      */
-    public SessionResponse startSession(TopicName topicName, LearningMode mode) {
-        log.debug("Starting session: topic={}, mode={}", topicName, mode);
-        Session session = sessionService.startSession(topicName, mode);
+    public SessionResponse startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
+        log.debug("Starting session: topic={}, mode={}, sessionLength={}", topicName, mode, sessionLength);
+        Session session = sessionService.startSession(topicName, mode, sessionLength);
         return mappingService.toSessionResponse(session, SuccessMessages.SESSION_STARTED);
     }
 
@@ -81,10 +82,11 @@ public class LearningFacade {
     /**
      * Сохраняет ответ пользователя и возвращает результат.
      * В режиме QUIZ обновляет лучший результат для вопроса.
+     * Возвращает флаг завершения сессии если достигнут лимит вопросов.
      *
      * @param sessionId идентификатор сессии
      * @param request   запрос с ответом пользователя
-     * @return ответ с результатом оценки
+     * @return ответ с результатом оценки и флагом завершения сессии
      */
     public AnswerResponse submitAnswer(String sessionId, SubmitAnswerRequest request) {
         Session session = sessionService.getSession(sessionId);
@@ -105,7 +107,9 @@ public class LearningFacade {
                     request.userAnswer()
             );
         }
-        return mappingService.toAnswerResponse(answer);
+
+        boolean sessionCompleted = session.getTotalQuestions() + 1 >= session.getSessionLength().getMaxQuestions();
+        return mappingService.toAnswerResponse(answer, sessionCompleted);
     }
 
 }

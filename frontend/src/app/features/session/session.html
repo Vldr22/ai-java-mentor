@@ -12,8 +12,18 @@
 
       <header class="session__header">
         <button class="btn-back" (click)="goHome()">← Назад</button>
+        <span class="session__progress-label">
+          {{ state.questionNumber() }} / {{ state.maxQuestions() }}
+        </span>
         <button class="session__finish" (click)="state.finishSession()">Завершить сессию</button>
       </header>
+
+      <div class="session__progress-bar">
+        <div
+          class="session__progress-fill"
+          [style.width]="(state.questionNumber() / state.maxQuestions()) * 100 + '%'">
+        </div>
+      </div>
 
       <div class="question-card">
         <div class="question-card__meta">
@@ -28,12 +38,12 @@
           [answer]="state.answer()"
           [isSubmitting]="state.isSubmitting()"
           (answered)="state.submitAnswer($event)"
-          (next)="state.loadNextQuestion()" />
+          (next)="state.loadNextQuestion()"/>
       } @else {
         <ajm-flashcard
           [question]="state.question()!"
           [isSubmitting]="state.isSubmitting()"
-          (evaluated)="state.submitSelfEvaluation($event)" />
+          (evaluated)="state.submitSelfEvaluation($event)"/>
       }
 
     </div>

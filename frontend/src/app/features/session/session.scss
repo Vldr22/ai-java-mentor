@@ -16,6 +16,29 @@
     justify-content: space-between;
   }
 
+  &__progress-label {
+    font-size: var(--font-size-sm);
+    color: var(--muted);
+    font-family: var(--font-mono), monospace;
+    font-weight: 700;
+  }
+
+  &__progress-bar {
+    width: 100%;
+    height: 6px;
+    background: var(--surface-2);
+    border-radius: 3px;
+    overflow: hidden;
+    margin-top: calc(-1 * var(--spacing-md));
+  }
+
+  &__progress-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--ai));
+    border-radius: 3px;
+    transition: width 0.3s ease;
+  }
+
   &__finish {
     background: none;
     border: 1px solid var(--error);

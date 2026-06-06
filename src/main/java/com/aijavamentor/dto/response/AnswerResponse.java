@@ -9,6 +9,7 @@ public record AnswerResponse(
         Integer score,
         AiFeedbackResponse aiFeedback,
         SelfEvaluation selfEvaluation,
+        boolean sessionCompleted,
         String message
 ) {
 }

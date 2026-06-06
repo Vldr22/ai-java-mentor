@@ -46,6 +46,14 @@
     flex-direction: column;
     gap: 40px;
   }
+
+  &__controls {
+    display: flex;
+    gap: var(--spacing-md);
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
 }
 
 // ===== Mode Switcher =====
