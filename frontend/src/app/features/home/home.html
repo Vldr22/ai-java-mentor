@@ -4,19 +4,43 @@
       <span class="ai">AI</span><span class="java">Java</span><span class="mentor">Mentor</span>
     </h1>
     <p class="home__subtitle">Выбери тему и режим для подготовки к собеседованию</p>
-    <div class="mode-switcher">
-      <button
-        class="mode-switcher__btn"
-        [class.mode-switcher__btn--active]="selectedMode() === LearningMode.QUIZ"
-        (click)="selectMode(LearningMode.QUIZ)">
-        ⚡ Quiz
-      </button>
-      <button
-        class="mode-switcher__btn"
-        [class.mode-switcher__btn--active]="selectedMode() === LearningMode.FLASHCARD"
-        (click)="selectMode(LearningMode.FLASHCARD)">
-        📇 Flashcard
-      </button>
+
+    <div class="home__controls">
+      <div class="mode-switcher">
+        <button
+          class="mode-switcher__btn"
+          [class.mode-switcher__btn--active]="selectedMode() === LearningMode.QUIZ"
+          (click)="selectMode(LearningMode.QUIZ)">
+          ⚡ Quiz
+        </button>
+        <button
+          class="mode-switcher__btn"
+          [class.mode-switcher__btn--active]="selectedMode() === LearningMode.FLASHCARD"
+          (click)="selectMode(LearningMode.FLASHCARD)">
+          📇 Flashcard
+        </button>
+      </div>
+
+      <div class="mode-switcher">
+        <button
+          class="mode-switcher__btn"
+          [class.mode-switcher__btn--active]="selectedLength() === 'SHORT'"
+          (click)="selectLength('SHORT')">
+          5 вопросов
+        </button>
+        <button
+          class="mode-switcher__btn"
+          [class.mode-switcher__btn--active]="selectedLength() === 'MEDIUM'"
+          (click)="selectLength('MEDIUM')">
+          10 вопросов
+        </button>
+        <button
+          class="mode-switcher__btn"
+          [class.mode-switcher__btn--active]="selectedLength() === 'LONG'"
+          (click)="selectLength('LONG')">
+          20 вопросов
+        </button>
+      </div>
     </div>
   </header>
 

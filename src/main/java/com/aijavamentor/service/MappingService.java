@@ -31,6 +31,7 @@ public class MappingService {
                 session.getId(),
                 session.getTopicName(),
                 session.getMode(),
+                session.getSessionLength(),
                 session.getTotalQuestions(),
                 session.getAverageScore(),
                 message
@@ -53,12 +54,13 @@ public class MappingService {
     /**
      * Маппинг Answer → AnswerResponse.
      */
-    public AnswerResponse toAnswerResponse(Answer answer) {
+    public AnswerResponse toAnswerResponse(Answer answer, boolean sessionCompleted) {
         return new AnswerResponse(
                 answer.getId(),
                 answer.getScore(),
                 answer.getAiFeedback(),
                 answer.getSelfEvaluation(),
+                sessionCompleted,
                 SuccessMessages.ANSWER_SAVED
         );
     }

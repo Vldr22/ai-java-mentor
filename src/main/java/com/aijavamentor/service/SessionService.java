@@ -2,6 +2,7 @@ package com.aijavamentor.service;
 
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
+import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.repository.SessionRepository;
@@ -26,13 +27,14 @@ public class SessionService {
     /**
      * Создаёт новую сессию обучения по теме.
      *
-     * @param topicName название темы
-     * @param mode      режим обучения
+     * @param topicName     название темы
+     * @param mode          режим обучения
+     * @param sessionLength длина сессии
      * @return созданная сессия
      */
-    public Session startSession(TopicName topicName, LearningMode mode) {
-        log.debug("Starting session for topic: {}, mode: {}", topicName, mode);
-        Session session = buildSession(topicName, mode);
+    public Session startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
+        log.debug("Starting session for topic: {}, mode {}, length: {}", topicName, mode, sessionLength);
+        Session session = buildSession(topicName, mode, sessionLength);
         return sessionRepository.save(session);
     }
 
@@ -83,11 +85,12 @@ public class SessionService {
      * @param mode      режим обучения
      * @return объект сессии
      */
-    private Session buildSession(TopicName topicName, LearningMode mode) {
+    private Session buildSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
         return Session.builder()
                 .topicName(topicName.name())
                 .mode(mode)
                 .startedAt(LocalDateTime.now())
+                .sessionLength(sessionLength)
                 .build();
     }
 }

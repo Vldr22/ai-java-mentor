@@ -9,6 +9,8 @@ export type TopicName =
 
 export type LearningMode = 'QUIZ' | 'FLASHCARD';
 
+export type SessionLength = 'SHORT' | 'MEDIUM' | 'LONG';
+
 export type SelfEvaluation = 'KNOWN' | 'UNKNOWN';
 
 // ===== Common =====
@@ -30,6 +32,7 @@ export interface Session {
   sessionId: string;
   topicName: TopicName;
   mode: LearningMode;
+  sessionLength?: SessionLength;
   totalQuestions: number;
   averageScore?: number;
   message?: string;
@@ -69,6 +72,7 @@ export interface AnswerResponse {
   score?: number;
   aiFeedback?: AiFeedbackResponse;
   selfEvaluation?: SelfEvaluation;
+  sessionCompleted?: boolean;
   message?: string;
 }
 

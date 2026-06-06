@@ -29,7 +29,10 @@ public class SessionController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CommonResponse<SessionResponse> startSession(@Valid @RequestBody StartSessionRequest request) {
-        return CommonResponse.success(learningFacade.startSession(request.topicName(), request.mode()));
+        return CommonResponse.success(learningFacade.startSession(
+                request.topicName(),
+                request.mode(),
+                request.sessionLength()));
     }
 
     // ======== NEXT QUESTION ========

@@ -11,7 +11,7 @@ import {
   AnswerResponse,
   TopicStats,
   TopicName,
-  LearningMode
+  LearningMode, SessionLength
 } from '@core/models/models';
 
 @Injectable({providedIn: 'root'})
@@ -19,9 +19,9 @@ export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
 
-  createSession(topicName: TopicName, mode: LearningMode): Observable<Session> {
+  createSession(topicName: TopicName, mode: LearningMode, sessionLength: SessionLength): Observable<Session> {
     return this.http
-      .post<CommonResponse<Session>>(`${this.base}/sessions`, {topicName, mode})
+      .post<CommonResponse<Session>>(`${this.base}/sessions`, {topicName, mode, sessionLength})
       .pipe(map(r => r.data));
   }
 
