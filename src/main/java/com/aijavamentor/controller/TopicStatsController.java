@@ -14,6 +14,8 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.util.List;
+
 /**
  * Контроллер для получения статистики по темам.
  */
@@ -25,6 +27,19 @@ public class TopicStatsController {
 
     private final TopicStatsService topicStatsService;
     private final MappingService mappingService;
+
+    // ======== ALL STATS ========
+    @Operation(summary = "Получить статистику по всем темам",
+            description = "Возвращает список статистики по всем темам у которых есть данные.")
+    @ApiResponse(responseCode = "200", description = "Статистика получена")
+    @GetMapping("/stats")
+    public CommonResponse<List<TopicStatsResponse>> getAllStats() {
+        List<TopicStatsResponse> stats = topicStatsService.getAllStats()
+                .stream()
+                .map(mappingService::toTopicStatsResponse)
+                .toList();
+        return CommonResponse.success(stats);
+    }
 
     // ======== STATS ========
     @Operation(summary = "Получить статистику по теме",

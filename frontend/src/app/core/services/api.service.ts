@@ -48,4 +48,10 @@ export class ApiService {
       .get<CommonResponse<TopicStats>>(`${this.base}/topics/${topicName}/stats`)
       .pipe(map(r => r.data));
   }
+
+  getAllTopicStats(): Observable<TopicStats[]> {
+    return this.http
+      .get<CommonResponse<TopicStats[]>>(`${this.base}/topics/stats`)
+      .pipe(map(r => r.data));
+  }
 }
