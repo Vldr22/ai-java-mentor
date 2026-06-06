@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -20,6 +21,10 @@ import java.util.Optional;
 public class TopicStatsService {
 
     private final TopicStatsRepository topicStatsRepository;
+
+    public List<TopicStats> getAllStats() {
+        return topicStatsRepository.findAll();
+    }
 
     /**
      * Обновляет статистику по теме после завершения сессии.

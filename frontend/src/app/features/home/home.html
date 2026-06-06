@@ -21,7 +21,7 @@
   </header>
 
   <main class="home__content">
-    @for (group of topicGroups; track group.category) {
+    @for (group of topicGroups(); track group.category) {
       <section class="topic-group">
 
         <div class="topic-group__header topic-group__header--{{ group.cssClass }}">
@@ -39,15 +39,32 @@
               (click)="startSession(topic.name)">
               <div class="topic-card__top">
                 <span class="topic-card__name">{{ topic.label }}</span>
-                <span class="topic-card__badge">Новая</span>
+                @if (topic.stats) {
+                  <span class="topic-card__badge topic-card__badge--{{ group.cssClass }}">
+                    {{ pluralize(topic.stats.totalSessions, 'сессия', 'сессии', 'сессий') }}
+                  </span>
+                } @else {
+                  <span class="topic-card__badge">Новая</span>
+                }
               </div>
               <div class="topic-card__score-row">
                 <div class="topic-card__bar-wrap">
-                  <div class="topic-card__bar"></div>
+                  <div
+                    class="topic-card__bar"
+                    [style.width]="topic.stats ? (topic.stats.averageScore ?? 0) * 10 + '%' : '0%'"
+                    [style.background]="topic.stats ? getScoreColor(topic.stats.averageScore ?? 0) : ''">
+                  </div>
                 </div>
-                <span class="topic-card__score">—</span>
+                <span
+                  class="topic-card__score"
+                  [class.topic-card__score--active]="topic.stats"
+                  [style.color]="topic.stats ? getScoreColor(topic.stats.averageScore ?? 0) : ''">
+                  {{ topic.stats?.averageScore?.toFixed(1) ?? '—' }}
+                </span>
               </div>
-              <div class="topic-card__meta">0 сессий</div>
+              <div class="topic-card__meta">
+                {{ topic.stats ? pluralize(topic.stats.totalQuestions, 'вопрос', 'вопроса', 'вопросов') : '' }}
+              </div>
             </button>
           }
         </div>
