@@ -35,9 +35,10 @@
       @if (state.sessionMode() === 'QUIZ') {
         <ajm-quiz
           [question]="state.question()!"
-          [answer]="state.answer()"
+          [streamingText]="state.streamingText()"
+          [isStreaming]="state.isStreaming()"
           [isSubmitting]="state.isSubmitting()"
-          (answered)="state.submitAnswer($event)"
+          (answered)="state.streamAnswer($event)"
           (next)="state.loadNextQuestion()"/>
       } @else {
         <ajm-flashcard

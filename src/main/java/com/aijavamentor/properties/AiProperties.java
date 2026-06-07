@@ -21,7 +21,6 @@ public record AiProperties(
     public record AnthropicProperties(
             String apiKey,
             AnthropicModel model,
-            int maxTokens,
-            String version
+            long maxTokens
     ) {}
 }

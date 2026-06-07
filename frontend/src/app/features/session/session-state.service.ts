@@ -2,7 +2,8 @@ import { inject, Injectable, signal, DestroyRef, computed } from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ApiService } from '@core/services/api.service';
 import { NavigationService } from '@core/services/navigation.service';
-import { Question, AnswerResponse, SelfEvaluation, LearningMode, SessionLength } from '@core/models/models';
+import { SseEvent } from '@core/services/sse.service';
+import { Question, SelfEvaluation, LearningMode, SessionLength } from '@core/models/models';
 
 @Injectable()
 export class SessionStateService {
@@ -17,7 +18,8 @@ export class SessionStateService {
   readonly questionNumber = signal(0);
 
   readonly question = signal<Question | null>(null);
-  readonly answer = signal<AnswerResponse | null>(null);
+  readonly streamingText = signal('');
+  readonly isStreaming = signal(false);
 
   readonly isLoading = signal(false);
   readonly isSubmitting = signal(false);
@@ -39,7 +41,8 @@ export class SessionStateService {
 
   loadNextQuestion(): void {
     this.isLoading.set(true);
-    this.answer.set(null);
+    this.streamingText.set('');
+    this.isStreaming.set(false);
     this.questionNumber.update(n => n + 1);
 
     this.api.getNextQuestion(this.sessionId())
@@ -53,25 +56,34 @@ export class SessionStateService {
       });
   }
 
-  submitAnswer(userAnswer: string): void {
+  streamAnswer(userAnswer: string): void {
     if (!this.question() || !userAnswer.trim()) return;
 
     this.isSubmitting.set(true);
+    this.streamingText.set('');
+    this.isStreaming.set(true);
 
-    this.api.submitAnswer(this.sessionId(), {
+    this.api.submitAnswerStream(this.sessionId(), {
       questionId: this.question()!.questionId,
       userAnswer
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: answer => {
-          this.answer.set(answer);
-          this.isSubmitting.set(false);
-          if (answer.sessionCompleted) {
-            this.finishSession();
+        next: (event: SseEvent) => {
+          if (event.chunk) {
+            this.streamingText.update(text => text + event.chunk);
+          } else if (event.complete) {
+            this.isSubmitting.set(false);
+            this.isStreaming.set(false);
+            if (event.complete.sessionCompleted) {
+              this.finishSession();
+            }
           }
         },
-        error: () => this.isSubmitting.set(false)
+        error: () => {
+          this.isSubmitting.set(false);
+          this.isStreaming.set(false);
+        }
       });
   }
 

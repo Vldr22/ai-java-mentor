@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class PromptLoader {
 
     private static final String PROMPTS_PATH = "classpath:prompts/";
-    private static final String PROMPTS_EXTENSION = ".txt";
+    private static final String PROMPTS_EXTENSION = ".md";
     public static final String GENERATE_QUESTION = "generate-question";
     public static final String EVALUATE_ANSWER = "evaluate-answer";
     public static final String SYSTEM_PROMPT = "system-prompt";

@@ -246,13 +246,15 @@ button {
     padding: var(--spacing-md);
     overflow-x: auto;
     margin: var(--spacing-md) 0;
+    font-size: var(--font-size-md);
 
     code {
       background: none;
       border: none;
       padding: 0;
       color: var(--success);
-      font-size: var(--font-size-sm);
+      font-size: var(--font-size-md);
+      line-height: 1.6;
     }
   }
 

@@ -4,7 +4,6 @@ import com.aijavamentor.ai_client.AiClient;
 import com.aijavamentor.ai_client.AnthropicAiClient;
 import com.aijavamentor.ai_client.PromptLoader;
 import com.aijavamentor.properties.AiProperties;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -18,10 +17,10 @@ import org.springframework.context.annotation.Configuration;
 public class AiClientConfig {
 
     @Bean
-    public AiClient aiClient(AiProperties aiProperties, PromptLoader promptLoader, ObjectMapper objectMapper) {
+    public AiClient aiClient(AiProperties aiProperties, PromptLoader promptLoader) {
         log.debug("Creating AI client for provider: {}", aiProperties.provider());
         // TODO: добавить поддержку других провайдеров (OpenRouter, Groq и др. через switch case)
-        return new AnthropicAiClient(aiProperties, promptLoader, objectMapper);
+        return new AnthropicAiClient(aiProperties, promptLoader);
     }
 
 }
