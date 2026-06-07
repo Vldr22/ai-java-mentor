@@ -60,7 +60,7 @@ public class QuizStreamingService {
                                       SseEmitter emitter) {
         quizAnswerProcessor.processStream(sessionId, questionId, userAnswer, fullText);
         sessionService.incrementTotalQuestions(sessionId);
-        Session session = sessionService.getSession(sessionId); // после инкремента
+        Session session = sessionService.getSession(sessionId);
         boolean sessionCompleted = sessionService.isSessionCompleted(session);
         sendCompleteEvent(emitter, sessionId, sessionCompleted);
     }

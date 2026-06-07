@@ -11,11 +11,17 @@
     <div class="session__content">
 
       <header class="session__header">
-        <button class="btn-back" (click)="goHome()">← Назад</button>
+        <button class="btn-back" (click)="goHome()">
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+          Назад
+        </button>
         <span class="session__progress-label">
           {{ state.questionNumber() }} / {{ state.maxQuestions() }}
         </span>
-        <button class="session__finish" (click)="state.finishSession()">Завершить сессию</button>
+        <button class="session__finish" (click)="state.finishSession()">
+          <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>
+          Завершить
+        </button>
       </header>
 
       <div class="session__progress-bar">

@@ -1,48 +1,59 @@
-/* You can add global styles to this file, and also import other style files */
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Unbounded:wght@600;700&display=swap');
-
 // ===== CSS Variables =====
 :root {
-  --bg: #0d1117;
-  --surface: #161b22;
-  --surface-2: #1c2333;
-  --border: #21262d;
-  --border-hover: #30363d;
+  // Surfaces
+  --bg:           #0f1117;
+  --surface:      #171a24;
+  --surface-2:    #1e2230;
+  --border:       #222630;
+  --border-hover: #2e3240;
 
-  --accent: #6C63FF;
-  --accent-hover: #857DFF;
-  --accent-muted: #2D2B4E;
-  --ai: #bc8cff;
-  --ai-muted: #2a1f3d;
+  // Основные
+  --accent:       #e8923a;
+  --accent-hover: #f0a050;
+  --accent-muted: color-mix(in srgb, #e8923a 12%, transparent);
+  --ai:           #6ee7b7;
+  --ai-muted:     color-mix(in srgb, #6ee7b7 8%, transparent);
 
-  --text: #e6edf3;
+  // Текст
+  --text: #BFBFBF;
   --muted: #8b949e;
-  --dim: #484f58;
+  --dim:   #6b7280;
 
-  --success: #3fb950;
-  --success-muted: #0f2a1a;
-  --warning: #d29922;
-  --warning-muted: #1f1a0a;
-  --error: #f85149;
-  --error-muted: #2e1a1a;
-  --info: #58a6ff;
-  --info-muted: #1a2530;
+  // Служебные
+  --success:       #34d399;
+  --success-muted: color-mix(in srgb, #34d399 10%, transparent);
+  --warning:       #d97706;
+  --warning-muted: color-mix(in srgb, #d97706 10%, transparent);
+  --error:         #f87171;
+  --error-muted:   color-mix(in srgb, #f87171 10%, transparent);
 
-  --font-mono: 'JetBrains Mono', monospace;
+  // Typography
+  --font-mono:    'JetBrains Mono', monospace;
   --font-display: 'Unbounded', sans-serif;
-  --radius: 10px;
+
+  // Shape
+  --radius:    10px;
   --radius-lg: 14px;
 
+  // Font sizes
   --font-size-xs: 9px;
   --font-size-sm: 11px;
   --font-size-md: 12px;
   --font-size-lg: 13px;
+  --font-size-xl: 14px;
 
-  --spacing-xs: 4px;
-  --spacing-sm: 8px;
-  --spacing-md: 16px;
-  --spacing-lg: 24px;
-  --spacing-xl: 32px;
+  // Spacing
+  --spacing-xs:  4px;
+  --spacing-sm:  8px;
+  --spacing-md:  16px;
+  --spacing-lg:  24px;
+  --spacing-xl:  32px;
+  --spacing-2xl: 40px;
+
+  // Icons
+  --icon-size-sm: 14px;
+  --icon-size-md: 16px;
+  --icon-size-lg: 18px;
 }
 
 // ===== Reset =====
@@ -80,10 +91,21 @@ button {
   cursor: pointer;
 }
 
+// ===== Material Symbols =====
+.material-symbols-outlined {
+  font-size: inherit;
+  line-height: 1;
+  vertical-align: middle;
+  user-select: none;
+}
+
 // ===== Global Buttons =====
 .btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   background: var(--accent);
-  color: #fff;
+  color: var(--bg);
   border: none;
   border-radius: 7px;
   padding: 9px var(--spacing-lg);
@@ -92,6 +114,10 @@ button {
   font-weight: 700;
   cursor: pointer;
   transition: background 0.15s;
+
+  .material-symbols-outlined {
+    font-size: var(--icon-size-md);
+  }
 
   &:hover:not(:disabled) {
     background: var(--accent-hover);
@@ -104,6 +130,9 @@ button {
 }
 
 .btn-secondary {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   background: var(--surface-2);
   color: var(--muted);
   border: 1px solid var(--border);
@@ -114,57 +143,13 @@ button {
   cursor: pointer;
   transition: all 0.15s;
 
+  .material-symbols-outlined {
+    font-size: var(--icon-size-md);
+  }
+
   &:hover:not(:disabled) {
     color: var(--text);
     border-color: var(--border-hover);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-}
-
-.btn-known {
-  background: var(--success-muted);
-  color: var(--success);
-  border: 1px solid #14532d;
-  border-radius: 7px;
-  padding: 11px;
-  font-family: var(--font-mono), monospace;
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s;
-  text-align: center;
-
-  &:hover:not(:disabled) {
-    background: #174d2a;
-    box-shadow: 0 0 0 1px var(--success);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-}
-
-.btn-unknown {
-  background: var(--error-muted);
-  color: var(--error);
-  border: 1px solid #7f1d1d;
-  border-radius: 7px;
-  padding: 11px;
-  font-family: var(--font-mono), monospace;
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s;
-  text-align: center;
-
-  &:hover:not(:disabled) {
-    background: #4a1a1a;
-    box-shadow: 0 0 0 1px var(--error);
   }
 
   &:disabled {
@@ -195,6 +180,9 @@ button {
 }
 
 .btn-back {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--spacing-xs);
   background: none;
   border: 1px solid var(--border);
   border-radius: var(--radius);
@@ -205,6 +193,10 @@ button {
   cursor: pointer;
   transition: all 0.15s;
 
+  .material-symbols-outlined {
+    font-size: var(--icon-size-md);
+  }
+
   &:hover {
     color: var(--text);
     border-color: var(--border-hover);
@@ -212,9 +204,7 @@ button {
 }
 
 @keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
+  to { transform: rotate(360deg); }
 }
 
 // ===== Markdown =====
@@ -252,7 +242,7 @@ button {
       background: none;
       border: none;
       padding: 0;
-      color: var(--success);
+      color: var(--ai);
       font-size: var(--font-size-md);
       line-height: 1.6;
     }

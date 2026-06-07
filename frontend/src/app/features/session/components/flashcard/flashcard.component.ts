@@ -1,11 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output, signal } from '@angular/core';
-import { MarkdownPipe } from '@shared/pipes/markdown.pipe';
-import { Question, SelfEvaluation } from '@core/models/models';
-
-const SELF_EVALUATION = {
-  KNOWN: 'KNOWN' as SelfEvaluation,
-  UNKNOWN: 'UNKNOWN' as SelfEvaluation
-};
+import {ChangeDetectionStrategy, Component, input, output, signal} from '@angular/core';
+import {MarkdownPipe} from '@shared/pipes/markdown.pipe';
+import {Question, SelfEvaluation} from '@core/models/models';
+import {SELF_EVALUATION} from '@shared/constants/ui-enums';
 
 @Component({
   selector: 'ajm-flashcard',
@@ -14,7 +10,6 @@ const SELF_EVALUATION = {
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [MarkdownPipe]
 })
-
 export class FlashcardComponent {
   readonly question = input.required<Question>();
   readonly isSubmitting = input<boolean>(false);

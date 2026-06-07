@@ -1,4 +1,4 @@
-import {TopicName} from '@core/models/models';
+import { TopicName } from '@core/models/models';
 
 export interface TopicItem {
   name: TopicName;
@@ -15,33 +15,33 @@ export interface TopicGroup {
 }
 
 export const TOPIC_GROUPS: { category: string; cssClass: string; icon: string }[] = [
-  {category: 'Java Core', cssClass: 'java-core', icon: '☕'},
-  {category: 'Spring', cssClass: 'spring', icon: '🍃'},
-  {category: 'Database', cssClass: 'database', icon: '🗄'},
-  {category: 'Architecture', cssClass: 'architecture', icon: '🏛'},
-  {category: 'DevOps', cssClass: 'devops', icon: '🐳'},
+  { category: 'Java Core',    cssClass: 'java-core',    icon: 'code'     },
+  { category: 'Spring',       cssClass: 'spring',       icon: 'eco'      },
+  { category: 'Database',     cssClass: 'database',     icon: 'storage'  },
+  { category: 'Architecture', cssClass: 'architecture', icon: 'hub'      },
+  { category: 'DevOps',       cssClass: 'devops',       icon: 'terminal' },
 ];
 
 export const TOPICS: TopicItem[] = [
-  {name: 'OOP', label: 'OOP', category: 'Java Core', cssClass: 'java-core'},
-  {name: 'COLLECTIONS', label: 'Collections', category: 'Java Core', cssClass: 'java-core'},
-  {name: 'MULTITHREADING', label: 'Multithreading', category: 'Java Core', cssClass: 'java-core'},
-  {name: 'JVM', label: 'JVM', category: 'Java Core', cssClass: 'java-core'},
-  {name: 'GENERICS', label: 'Generics', category: 'Java Core', cssClass: 'java-core'},
-  {name: 'EXCEPTIONS', label: 'Exceptions', category: 'Java Core', cssClass: 'java-core'},
-  {name: 'STREAMS', label: 'Streams', category: 'Java Core', cssClass: 'java-core'},
-  {name: 'SPRING_CORE', label: 'Spring Core', category: 'Spring', cssClass: 'spring'},
-  {name: 'SPRING_BOOT', label: 'Spring Boot', category: 'Spring', cssClass: 'spring'},
-  {name: 'SPRING_DATA', label: 'Spring Data', category: 'Spring', cssClass: 'spring'},
-  {name: 'SPRING_SECURITY', label: 'Spring Security', category: 'Spring', cssClass: 'spring'},
-  {name: 'SQL', label: 'SQL', category: 'Database', cssClass: 'database'},
-  {name: 'HIBERNATE', label: 'Hibernate', category: 'Database', cssClass: 'database'},
-  {name: 'TRANSACTIONS', label: 'Transactions', category: 'Database', cssClass: 'database'},
-  {name: 'DESIGN_PATTERNS', label: 'Design Patterns', category: 'Architecture', cssClass: 'architecture'},
-  {name: 'MICROSERVICES', label: 'Microservices', category: 'Architecture', cssClass: 'architecture'},
-  {name: 'REST', label: 'REST', category: 'Architecture', cssClass: 'architecture'},
-  {name: 'DOCKER', label: 'Docker', category: 'DevOps', cssClass: 'devops'},
-  {name: 'GIT', label: 'Git', category: 'DevOps', cssClass: 'devops'},
-  {name: 'KAFKA', label: 'Kafka', category: 'DevOps', cssClass: 'devops'},
-  {name: 'REDIS', label: 'Redis', category: 'DevOps', cssClass: 'devops'},
+  { name: 'OOP',              label: 'OOP',              category: 'Java Core',    cssClass: 'java-core'    },
+  { name: 'COLLECTIONS',      label: 'Collections',      category: 'Java Core',    cssClass: 'java-core'    },
+  { name: 'MULTITHREADING',   label: 'Multithreading',   category: 'Java Core',    cssClass: 'java-core'    },
+  { name: 'JVM',              label: 'JVM',              category: 'Java Core',    cssClass: 'java-core'    },
+  { name: 'GENERICS',         label: 'Generics',         category: 'Java Core',    cssClass: 'java-core'    },
+  { name: 'EXCEPTIONS',       label: 'Exceptions',       category: 'Java Core',    cssClass: 'java-core'    },
+  { name: 'STREAMS',          label: 'Streams',          category: 'Java Core',    cssClass: 'java-core'    },
+  { name: 'SPRING_CORE',      label: 'Spring Core',      category: 'Spring',       cssClass: 'spring'       },
+  { name: 'SPRING_BOOT',      label: 'Spring Boot',      category: 'Spring',       cssClass: 'spring'       },
+  { name: 'SPRING_DATA',      label: 'Spring Data',      category: 'Spring',       cssClass: 'spring'       },
+  { name: 'SPRING_SECURITY',  label: 'Spring Security',  category: 'Spring',       cssClass: 'spring'       },
+  { name: 'SQL',              label: 'SQL',              category: 'Database',     cssClass: 'database'     },
+  { name: 'HIBERNATE',        label: 'Hibernate',        category: 'Database',     cssClass: 'database'     },
+  { name: 'TRANSACTIONS',     label: 'Transactions',     category: 'Database',     cssClass: 'database'     },
+  { name: 'DESIGN_PATTERNS',  label: 'Design Patterns',  category: 'Architecture', cssClass: 'architecture' },
+  { name: 'MICROSERVICES',    label: 'Microservices',    category: 'Architecture', cssClass: 'architecture' },
+  { name: 'REST',             label: 'REST',             category: 'Architecture', cssClass: 'architecture' },
+  { name: 'DOCKER',           label: 'Docker',           category: 'DevOps',       cssClass: 'devops'       },
+  { name: 'GIT',              label: 'Git',              category: 'DevOps',       cssClass: 'devops'       },
+  { name: 'KAFKA',            label: 'Kafka',            category: 'DevOps',       cssClass: 'devops'       },
+  { name: 'REDIS',            label: 'Redis',            category: 'DevOps',       cssClass: 'devops'       },
 ];

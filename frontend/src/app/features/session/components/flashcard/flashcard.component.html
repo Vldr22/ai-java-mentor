@@ -1,9 +1,8 @@
 <div class="flashcard">
   @if (!isRevealed()) {
     <div class="flashcard__actions">
-      <button
-        class="btn-primary"
-        (click)="revealAnswer()">
+      <button class="btn-primary" (click)="revealAnswer()">
+        <span class="material-symbols-outlined" aria-hidden="true">visibility</span>
         Показать ответ
       </button>
     </div>
@@ -19,13 +18,15 @@
         class="btn-known"
         [disabled]="isSubmitting()"
         (click)="evaluated.emit(SelfEvaluation.KNOWN)">
-        ✓ Знаю
+        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span>
+        Знаю
       </button>
       <button
         class="btn-unknown"
         [disabled]="isSubmitting()"
         (click)="evaluated.emit(SelfEvaluation.UNKNOWN)">
-        ✗ Не знаю
+        <span class="material-symbols-outlined" aria-hidden="true">cancel</span>
+        Не знаю
       </button>
     </div>
   }

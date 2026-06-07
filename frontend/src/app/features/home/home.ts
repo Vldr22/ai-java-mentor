@@ -4,13 +4,8 @@ import {ApiService} from '@core/services/api.service';
 import {NavigationService} from '@core/services/navigation.service';
 import {TopicName, LearningMode, TopicStats, SessionLength} from '@core/models/models';
 import {buildTopicGroups} from '@shared/utils/topic.utils';
-import {getScoreColor} from '@shared/utils/score.utils';
 import {pluralize} from '@shared/utils/plural.utils';
-
-const LEARNING_MODE = {
-  QUIZ: 'QUIZ' as LearningMode,
-  FLASHCARD: 'FLASHCARD' as LearningMode
-};
+import {LEARNING_MODE} from '@shared/constants/ui-enums';
 
 @Component({
   selector: 'ajm-home',
@@ -42,7 +37,6 @@ export class HomeComponent implements OnInit {
   });
 
   protected readonly LearningMode = LEARNING_MODE;
-  protected readonly getScoreColor = getScoreColor;
   protected readonly pluralize = pluralize;
 
   ngOnInit(): void {
