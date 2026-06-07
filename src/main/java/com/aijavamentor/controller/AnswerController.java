@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 @RestController
 @RequiredArgsConstructor
@@ -34,4 +35,18 @@ public class AnswerController {
     ) {
         return CommonResponse.success(learningFacade.submitAnswer(sessionId, request));
     }
+
+    // ======== SUBMIT STREAM ========
+    @Operation(summary = "Отправить ответ на вопрос с стриминговым AI фидбеком",
+            description = "Только для QUIZ режима. Возвращает SSE поток с AI оценкой.")
+    @ApiResponse(responseCode = "200", description = "SSE поток открыт")
+    @ApiResponse(responseCode = "404", description = "Сессия не найдена")
+    @PostMapping("/{sessionId}/answers/stream")
+    public SseEmitter submitAnswerStream(
+            @PathVariable String sessionId,
+            @Valid @RequestBody SubmitAnswerRequest request
+    ) {
+        return learningFacade.submitAnswerStream(sessionId, request);
+    }
+
 }

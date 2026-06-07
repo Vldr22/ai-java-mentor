@@ -60,11 +60,16 @@ export interface AnswerRequest {
 }
 
 // ===== Responses =====
+export interface ExplanationBlock {
+  type: 'text' | 'code';
+  content: string;
+  language?: string;
+}
+
 export interface AiFeedbackResponse {
   score: number;
   feedback: string;
-  explanation: string;
-  tips: string[];
+  explanation: ExplanationBlock[];
 }
 
 export interface AnswerResponse {

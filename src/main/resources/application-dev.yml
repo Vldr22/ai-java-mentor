@@ -20,4 +20,4 @@ springdoc:
 logging:
   level:
     com.aijavamentor: DEBUG
-    org.springframework.data.mongodb: DEBUG
+    org.springframework.data.mongodb: INFO

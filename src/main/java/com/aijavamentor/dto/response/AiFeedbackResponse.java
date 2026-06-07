@@ -8,7 +8,12 @@ import java.util.List;
 public record AiFeedbackResponse(
         int score,
         String feedback,
-        String explanation,
-        List<String> tips
+        List<ExplanationBlock> explanation
 ) {
+    @JsonInclude(JsonInclude.Include.NON_NULL)
+    public record ExplanationBlock(
+            String type,
+            String content,
+            String language
+    ) {}
 }

@@ -15,6 +15,9 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import com.anthropic.errors.AnthropicIoException;
+import com.anthropic.errors.AnthropicServiceException;
+import com.anthropic.errors.RateLimitException;
 
 import java.util.Objects;
 
@@ -40,6 +43,35 @@ public class GlobalExceptionHandler {
     public CommonResponse<Void> handleAiService(AiServiceException e) {
         log.error("AI service error, provider: {}", e.getProvider(), e);
         return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
+    @ExceptionHandler(AiParseException.class)
+    @ResponseStatus(HttpStatus.INTERNAL_SERVER_ERROR)
+    public CommonResponse<Void> handleAiParse(AiParseException e) {
+        log.error("AI parse error, type: {}", e.getParseType(), e);
+        return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
+    }
+
+    // ========== AI ==========
+    @ExceptionHandler(RateLimitException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public CommonResponse<Void> handleRateLimit(RateLimitException e) {
+        log.warn("Anthropic rate limit exceeded: {}", e.getMessage());
+        return errorResponse(HttpStatus.TOO_MANY_REQUESTS, ErrorMessages.AI_RATE_LIMIT);
+    }
+
+    @ExceptionHandler(AnthropicServiceException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public CommonResponse<Void> handleAnthropicService(AnthropicServiceException e) {
+        log.error("Anthropic service error, status: {}", e.statusCode(), e);
+        return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, ErrorMessages.AI_SERVICE_CALL_FAILED + "Anthropic");
+    }
+
+    @ExceptionHandler(AnthropicIoException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public CommonResponse<Void> handleAnthropicIo(AnthropicIoException e) {
+        log.error("Anthropic network error: {}", e.getMessage(), e);
+        return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, ErrorMessages.AI_NETWORK_ERROR);
     }
 
     // ========== REQUEST ==========

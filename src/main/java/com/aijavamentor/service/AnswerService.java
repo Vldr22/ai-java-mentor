@@ -1,12 +1,9 @@
 package com.aijavamentor.service;
 
-import com.aijavamentor.ai_client.AiClient;
-import com.aijavamentor.ai_client.AiResponseParser;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.enums.SelfEvaluation;
 import com.aijavamentor.dto.response.AiFeedbackResponse;
 import com.aijavamentor.repository.AnswerRepository;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -16,8 +13,7 @@ import java.util.List;
 
 /**
  * Сервис для управления ответами пользователя.
- * Отвечает за сохранение ответов и получение AI фидбека.
- * Парсинг AI ответа выполняется один раз при сохранении.
+ * Отвечает только за сохранение ответов в базу данных.
  */
 @Slf4j
 @Service
@@ -25,25 +21,20 @@ import java.util.List;
 public class AnswerService {
 
     private final AnswerRepository answerRepository;
-    private final AiClient aiClient;
-    private final ObjectMapper objectMapper;
 
     /**
-     * Получает оценку от AI и сохраняет ответ в режиме QUIZ.
+     * Сохраняет ответ пользователя в режиме QUIZ с готовым AI фидбеком.
      *
      * @param sessionId  идентификатор сессии
      * @param questionId идентификатор вопроса
      * @param userAnswer текст ответа пользователя
-     * @param question   текст вопроса для AI
+     * @param feedback   распарсенный AI фидбек
      * @return сохранённый ответ
      */
     public Answer saveQuizAnswer(String sessionId, String questionId,
-                                 String userAnswer, String question) {
+                                 String userAnswer, AiFeedbackResponse feedback) {
         log.debug("Saving quiz answer for session: {}, question: {}", sessionId, questionId);
-        String aiResponse = aiClient.evaluateAnswer(question, userAnswer);
-        AiFeedbackResponse feedback = parseAiFeedback(aiResponse);
-        Answer answer = buildQuizAnswer(sessionId, questionId, userAnswer, feedback);
-        return answerRepository.save(answer);
+        return answerRepository.save(buildQuizAnswer(sessionId, questionId, userAnswer, feedback));
     }
 
     /**
@@ -57,8 +48,7 @@ public class AnswerService {
     public Answer saveFlashcardAnswer(String sessionId, String questionId,
                                       SelfEvaluation selfEvaluation) {
         log.debug("Saving flashcard answer for session: {}, question: {}", sessionId, questionId);
-        Answer answer = buildFlashcardAnswer(sessionId, questionId, selfEvaluation);
-        return answerRepository.save(answer);
+        return answerRepository.save(buildFlashcardAnswer(sessionId, questionId, selfEvaluation));
     }
 
     /**
@@ -69,21 +59,6 @@ public class AnswerService {
      */
     public List<Answer> getAnswersBySessionId(String sessionId) {
         return answerRepository.findBySessionId(sessionId);
-    }
-
-    /**
-     * Парсит JSON ответ AI в объект {@link AiFeedbackResponse}.
-     * @param aiResponse сырой JSON ответ от AI
-     * @return распарсенный фидбек или null при ошибке
-     */
-    public AiFeedbackResponse parseAiFeedback(String aiResponse) {
-        try {
-            String cleaned = AiResponseParser.cleanMarkdown(aiResponse);
-            return objectMapper.readValue(cleaned, AiFeedbackResponse.class);
-        } catch (Exception e) {
-            log.warn("Failed to parse AI response: {}", aiResponse);
-            return null;
-        }
     }
 
     private Answer buildQuizAnswer(String sessionId, String questionId,
@@ -107,5 +82,4 @@ public class AnswerService {
                 .answeredAt(LocalDateTime.now())
                 .build();
     }
-
 }

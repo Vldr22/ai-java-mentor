@@ -79,6 +79,16 @@ public class SessionService {
     }
 
     /**
+     * Проверяет достигнут ли лимит вопросов в сессии.
+     *
+     * @param session сессия обучения
+     * @return true если количество отвеченных вопросов достигло лимита
+     */
+    public boolean isSessionCompleted(Session session) {
+        return session.getTotalQuestions() >= session.getSessionLength().getMaxQuestions();
+    }
+
+    /**
      * Создаёт объект сессии с начальными значениями.
      *
      * @param topicName название темы

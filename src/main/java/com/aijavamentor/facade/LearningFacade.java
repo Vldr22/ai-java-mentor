@@ -16,6 +16,7 @@ import com.aijavamentor.strategy.ScoreCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
+import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
@@ -36,6 +37,7 @@ public class LearningFacade {
     private final AnswerService answerService;
     private final MappingService mappingService;
     private final TopicStatsService topicStatsService;
+    private final QuizStreamingService quizStreamingService;
     private final Map<LearningMode, ScoreCalculator> scoreCalculatorMap;
     private final Map<LearningMode, AnswerProcessor> answerProcessorMap;
 
@@ -81,7 +83,6 @@ public class LearningFacade {
 
     /**
      * Сохраняет ответ пользователя и возвращает результат.
-     * В режиме QUIZ обновляет лучший результат для вопроса.
      * Возвращает флаг завершения сессии если достигнут лимит вопросов.
      *
      * @param sessionId идентификатор сессии
@@ -97,19 +98,20 @@ public class LearningFacade {
                 request.userAnswer(),
                 request.selfEvaluation()
         );
-
         sessionService.incrementTotalQuestions(sessionId);
-
-        if (session.getMode() == LearningMode.QUIZ) {
-            questionService.updateBestScore(
-                    request.questionId(),
-                    answer.getScore(),
-                    request.userAnswer()
-            );
-        }
-
-        boolean sessionCompleted = session.getTotalQuestions() + 1 >= session.getSessionLength().getMaxQuestions();
+        Session updated = sessionService.getSession(sessionId);
+        boolean sessionCompleted = sessionService.isSessionCompleted(updated);
         return mappingService.toAnswerResponse(answer, sessionCompleted);
     }
 
+    /**
+     * Запускает стриминговую оценку ответа пользователя в режиме QUIZ.
+     *
+     * @param sessionId идентификатор сессии
+     * @param request   запрос с ответом пользователя
+     * @return SseEmitter для стриминга ответа клиенту
+     */
+    public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request) {
+        return quizStreamingService.streamAnswer(sessionId, request.questionId(), request.userAnswer());
+    }
 }

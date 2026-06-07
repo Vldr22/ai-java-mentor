@@ -1,4 +1,4 @@
-@if (!answer()) {
+@if (!isStreaming() && !streamingText()) {
   <div class="quiz">
     <textarea
       class="quiz__input"
@@ -17,31 +17,45 @@
   </div>
 }
 
-@if (answer()?.aiFeedback) {
+@if (isStreaming()) {
+  <div class="feedback">
+    <div class="feedback__header">
+      <span class="feedback__label">✦ AI Feedback</span>
+      <span class="feedback__streaming-indicator">Генерирует...</span>
+    </div>
+    <div class="feedback__streaming-dots">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  </div>
+}
+
+@if (!isStreaming() && parsedFeedback()) {
   <div class="feedback">
     <div class="feedback__header">
       <span class="feedback__label">✦ AI Feedback</span>
       <span class="feedback__score"
-            [style.color]="getScoreColor(answer()!.aiFeedback!.score)"
-            [style.border-color]="getScoreColor(answer()!.aiFeedback!.score)">
-        {{ answer()!.aiFeedback!.score }} / 10
+            [style.color]="getScoreColor(parsedFeedback()!.score)"
+            [style.border-color]="getScoreColor(parsedFeedback()!.score)">
+        {{ parsedFeedback()!.score }} / 10
       </span>
     </div>
-    <div class="feedback__text markdown-content" [innerHTML]="answer()!.aiFeedback!.feedback | markdown"></div>
+    <div class="feedback__text markdown-content"
+         [innerHTML]="parsedFeedback()!.feedback | markdown">
+    </div>
     <div class="feedback__explanation">
       <div class="feedback__sub-label">Объяснение</div>
-      <div class="feedback__sub-text markdown-content" [innerHTML]="answer()!.aiFeedback!.explanation | markdown"></div>
+      @for (block of parsedFeedback()!.explanation; track $index) {
+        @if (block.type === 'text') {
+          <div class="feedback__sub-text markdown-content"
+               [innerHTML]="block.content | markdown">
+          </div>
+        } @else if (block.type === 'code') {
+          <pre class="feedback__code"><code [innerHTML]="highlightCode(block.content, block.language || 'java')"></code></pre>
+        }
+      }
     </div>
-    @if (answer()!.aiFeedback!.tips.length > 0) {
-      <div class="feedback__tips">
-        <div class="feedback__sub-label">Советы</div>
-        <ul class="feedback__tips-list">
-          @for (tip of answer()!.aiFeedback!.tips; track tip) {
-            <li class="markdown-content" [innerHTML]="tip | markdown"></li>
-          }
-        </ul>
-      </div>
-    }
     <div class="feedback__actions">
       <button class="btn-primary" (click)="next.emit()">
         Следующий вопрос →

@@ -6,28 +6,34 @@ import lombok.experimental.UtilityClass;
 public class ErrorMessages {
 
     // ========== BUSINESS ==========
-    public static final String QUESTION_NOT_FOUND = "Вопрос не найден: ";
-    public static final String SESSION_NOT_FOUND = "Сессия не найдена: ";
-    public static final String TOPIC_STATS_NOT_FOUND = "Статистика не найдена для темы: ";
+    public final String QUESTION_NOT_FOUND = "Вопрос не найден: ";
+    public final String SESSION_NOT_FOUND = "Сессия не найдена: ";
+    public final String TOPIC_STATS_NOT_FOUND = "Статистика не найдена для темы: ";
 
     // ========== REQUEST ==========
-    public static final String INVALID_REQUEST_BODY = "Некорректное тело запроса";
-    public static final String INVALID_ARGUMENT = "Некорректный аргумент";
-    public static final String MISSING_PARAMETER = "Отсутствует обязательный параметр";
-    public static final String INVALID_PARAMETER_TYPE = "Некорректный тип параметра";
-    public static final String METHOD_NOT_ALLOWED = "Метод не поддерживается";
+    public final String INVALID_REQUEST_BODY = "Некорректное тело запроса";
+    public final String INVALID_ARGUMENT = "Некорректный аргумент";
+    public final String MISSING_PARAMETER = "Отсутствует обязательный параметр";
+    public final String INVALID_PARAMETER_TYPE = "Некорректный тип параметра";
+    public final String METHOD_NOT_ALLOWED = "Метод не поддерживается";
 
     // ========== VALIDATION ==========
-    public static final String VALIDATION_FAILED = "Ошибка валидации";
+    public final String VALIDATION_FAILED = "Ошибка валидации";
 
     // ========== GENERAL ==========
-    public static final String INTERNAL_SERVER_ERROR = "Внутренняя ошибка сервера";
+    public final String INTERNAL_SERVER_ERROR = "Внутренняя ошибка сервера";
 
     // ========== RESOURCES ==========
-    public static final String PROMPT_NOT_FOUND = "Промпт не найден: ";
-    public static final String PROMPT_LOAD_FAILED = "Не удалось загрузить промпт: ";
+    public final String PROMPT_NOT_FOUND = "Промпт не найден: ";
+    public final String PROMPT_LOAD_FAILED = "Не удалось загрузить промпт: ";
 
     // ========== AI ==========
-    public static final String AI_SERVICE_CALL_FAILED = "AI сервис недоступен: ";
-    public static final String AI_UNKNOWN_PROVIDER = "Неизвестный AI провайдер: ";
+    public final String AI_SERVICE_CALL_FAILED = "AI сервис недоступен: ";
+    public final String AI_UNKNOWN_PROVIDER = "Неизвестный AI провайдер: ";
+    public final String AI_STREAM_FAILED = "Ошибка стриминга AI провайдера: ";
+
+    public final String AI_PARSE_FEEDBACK_FAILED = "Не удалось распарсить AI фидбек";
+    public final String AI_PARSE_QUESTIONS_FAILED = "Не удалось распарсить батч вопросов";
+    public final String AI_RATE_LIMIT = "Превышен лимит запросов к AI сервису";
+    public final String AI_NETWORK_ERROR = "Ошибка сети при обращении к AI сервису";
 }

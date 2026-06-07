@@ -20,6 +20,13 @@ public class AiServiceException extends RuntimeException {
         );
     }
 
+    public static AiServiceException streamFailed(String provider) {
+        return new AiServiceException(
+                String.format("%s%s", ErrorMessages.AI_STREAM_FAILED, provider),
+                provider
+        );
+    }
+
     public static AiServiceException unknownProvider(String provider) {
         return new AiServiceException(
                 String.format("%s%s", ErrorMessages.AI_UNKNOWN_PROVIDER, provider),

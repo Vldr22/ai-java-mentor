@@ -13,11 +13,13 @@ import {
   TopicName,
   LearningMode, SessionLength
 } from '@core/models/models';
+import {SseEvent, SseService} from '@core/services/sse.service';
 
 @Injectable({providedIn: 'root'})
 export class ApiService {
   private readonly http = inject(HttpClient);
   private readonly base = environment.apiUrl;
+  private readonly sse = inject(SseService);
 
   createSession(topicName: TopicName, mode: LearningMode, sessionLength: SessionLength): Observable<Session> {
     return this.http
@@ -35,6 +37,10 @@ export class ApiService {
     return this.http
       .post<CommonResponse<AnswerResponse>>(`${this.base}/sessions/${sessionId}/answers`, body)
       .pipe(map(r => r.data));
+  }
+
+  submitAnswerStream(sessionId: string, body: AnswerRequest): Observable<SseEvent> {
+    return this.sse.post(`${this.base}/sessions/${sessionId}/answers/stream`, body);
   }
 
   finishSession(sessionId: string): Observable<Session> {
