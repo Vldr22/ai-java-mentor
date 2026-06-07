@@ -1,11 +1,11 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal, computed } from '@angular/core';
-import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ApiService } from '@core/services/api.service';
-import { NavigationService } from '@core/services/navigation.service';
+import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal, computed} from '@angular/core';
+import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
+import {ApiService} from '@core/services/api.service';
+import {NavigationService} from '@core/services/navigation.service';
 import {TopicName, LearningMode, TopicStats, SessionLength} from '@core/models/models';
-import { buildTopicGroups } from '@shared/utils/topic.utils';
-import { getScoreColor } from '@shared/utils/score.utils';
-import { pluralize } from '@shared/utils/plural.utils';
+import {buildTopicGroups} from '@shared/utils/topic.utils';
+import {getScoreColor} from '@shared/utils/score.utils';
+import {pluralize} from '@shared/utils/plural.utils';
 
 const LEARNING_MODE = {
   QUIZ: 'QUIZ' as LearningMode,
@@ -23,9 +23,10 @@ export class HomeComponent implements OnInit {
   private readonly nav = inject(NavigationService);
   private readonly destroyRef = inject(DestroyRef);
 
-  protected readonly LearningMode = LEARNING_MODE;
   protected readonly isLoading = signal(false);
+  protected readonly isStatsLoading = signal(true);
   protected readonly selectedMode = signal<LearningMode>('QUIZ');
+  protected readonly selectedLength = signal<SessionLength>('MEDIUM');
 
   private readonly statsMap = signal<Map<string, TopicStats>>(new Map());
 
@@ -40,22 +41,12 @@ export class HomeComponent implements OnInit {
     }));
   });
 
+  protected readonly LearningMode = LEARNING_MODE;
   protected readonly getScoreColor = getScoreColor;
   protected readonly pluralize = pluralize;
-  protected readonly selectedLength = signal<SessionLength>('MEDIUM');
 
   ngOnInit(): void {
     this.loadAllStats();
-  }
-
-  private loadAllStats(): void {
-    this.api.getAllTopicStats()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: stats => {
-          this.statsMap.set(new Map(stats.map(s => [s.topicName, s])));
-        }
-      });
   }
 
   protected selectMode(mode: LearningMode): void {
@@ -73,6 +64,18 @@ export class HomeComponent implements OnInit {
       .subscribe({
         next: session => this.nav.goToSession(session.sessionId, session.mode, session.sessionLength),
         error: () => this.isLoading.set(false)
+      });
+  }
+
+  private loadAllStats(): void {
+    this.api.getAllTopicStats()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: stats => {
+          this.statsMap.set(new Map(stats.map(s => [s.topicName, s])));
+          this.isStatsLoading.set(false);
+        },
+        error: () => this.isStatsLoading.set(false)
       });
   }
 }
