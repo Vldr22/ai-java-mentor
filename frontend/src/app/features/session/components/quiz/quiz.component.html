@@ -11,7 +11,12 @@
         class="btn-primary"
         [disabled]="isSubmitting() || !answerValue().trim()"
         (click)="answered.emit(answerValue())">
-        {{ isSubmitting() ? 'Отправляем...' : 'Отправить →' }}
+        @if (isSubmitting()) {
+          Отправляем...
+        } @else {
+          <span class="material-symbols-outlined" aria-hidden="true">send</span>
+          Отправить
+        }
       </button>
     </div>
   </div>
@@ -35,9 +40,7 @@
   <div class="feedback">
     <div class="feedback__header">
       <span class="feedback__label">✦ AI Feedback</span>
-      <span class="feedback__score"
-            [style.color]="getScoreColor(parsedFeedback()!.score)"
-            [style.border-color]="getScoreColor(parsedFeedback()!.score)">
+      <span class="feedback__score">
         {{ parsedFeedback()!.score }} / 10
       </span>
     </div>
@@ -58,7 +61,8 @@
     </div>
     <div class="feedback__actions">
       <button class="btn-primary" (click)="next.emit()">
-        Следующий вопрос →
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+        Следующий вопрос
       </button>
     </div>
   </div>

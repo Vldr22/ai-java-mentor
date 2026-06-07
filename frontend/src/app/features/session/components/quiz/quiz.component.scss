@@ -31,7 +31,7 @@
 // ===== Feedback =====
 .feedback {
   background: var(--ai-muted);
-  border: 1px solid #3d2a5e;
+  border: 1px solid color-mix(in srgb, var(--ai) 20%, transparent);
   border-radius: var(--radius-lg);
   padding: var(--spacing-lg) var(--spacing-xl);
   display: flex;
@@ -77,12 +77,13 @@
 
   &__score {
     font-family: var(--font-display), sans-serif;
-    font-size: 14px;
+    font-size: var(--font-size-xl);
     font-weight: 700;
     padding: 3px 14px;
     border-radius: 20px;
-    border: 1px solid;
-    background: transparent;
+    border: 1px solid var(--accent);
+    color: var(--accent);
+    background: var(--accent-muted);
   }
 
   &__text {
@@ -125,7 +126,7 @@
 
   &__actions {
     padding-top: var(--spacing-sm);
-    border-top: 1px solid #3d2a5e;
+    border-top: 1px solid color-mix(in srgb, var(--ai) 20%, transparent);
   }
 }
 

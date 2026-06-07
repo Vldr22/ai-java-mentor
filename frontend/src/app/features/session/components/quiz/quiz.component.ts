@@ -1,8 +1,7 @@
-import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input, output, signal } from '@angular/core';
-import { MarkdownPipe } from '@shared/pipes/markdown.pipe';
-import { AiFeedbackResponse, Question } from '@core/models/models';
-import { getScoreColor } from '@shared/utils/score.utils';
-import { highlightCode } from '@shared/utils/highlight.utils';
+import {ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input, output, signal} from '@angular/core';
+import {MarkdownPipe} from '@shared/pipes/markdown.pipe';
+import {AiFeedbackResponse, Question} from '@core/models/models';
+import {highlightCode} from '@shared/utils/highlight.utils';
 
 @Component({
   selector: 'ajm-quiz',
@@ -22,7 +21,6 @@ export class QuizComponent {
   readonly next = output<void>();
 
   protected readonly answerValue = signal('');
-  protected readonly getScoreColor = getScoreColor;
   protected readonly highlightCode = highlightCode;
 
   protected readonly parsedFeedback = computed<AiFeedbackResponse | null>(() => {
