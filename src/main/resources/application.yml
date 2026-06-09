@@ -14,9 +14,9 @@ server:
 app:
   quiz:
     ai-evaluation-enabled: ${AI_EVALUATION_ENABLED:false}
-    batch-size: 3
-    refill-threshold: 2
-    max-batch-size: 5
+    batch-size: 20
+    refill-threshold: 10
+    max-batch-size: 20
     cache-ttl-days: 7
 
   ai:

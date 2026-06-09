@@ -21,6 +21,17 @@ public class SessionController {
 
     private final LearningFacade learningFacade;
 
+    // ======== PREPARE ========
+    @Operation(summary = "Подготовить вопросы для сессии",
+            description = "Выбирает уникальные вопросы для сессии. Может занять время при первом запуске темы.")
+    @ApiResponse(responseCode = "200", description = "Сессия подготовлена")
+    @ApiResponse(responseCode = "404", description = "Сессия не найдена")
+    @ApiResponse(responseCode = "422", description = "Недостаточно вопросов по теме")
+    @PostMapping("/{sessionId}/prepare")
+    public CommonResponse<SessionResponse> prepareSession(@PathVariable String sessionId) {
+        return CommonResponse.success(learningFacade.prepareSession(sessionId));
+    }
+
     // ======== START ========
     @Operation(summary = "Начать новую сессию обучения",
             description = "Создаёт сессию по выбранной теме и режиму обучения.")

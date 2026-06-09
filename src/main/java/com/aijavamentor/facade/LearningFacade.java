@@ -2,10 +2,12 @@ package com.aijavamentor.facade;
 
 import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.Answer;
+import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.dto.internal.AnswerContext;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.QuestionResponse;
@@ -42,7 +44,7 @@ public class LearningFacade {
     private final Map<LearningMode, AnswerProcessor> answerProcessorMap;
 
     /**
-     * Стартует новую сессию обучения.
+     * Создаёт новую сессию обучения. Возвращает sessionId немедленно.
      */
     public SessionResponse startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
         log.debug("Starting session: topic={}, mode={}, sessionLength={}", topicName, mode, sessionLength);
@@ -51,12 +53,25 @@ public class LearningFacade {
     }
 
     /**
+     * Подготавливает уникальный список вопросов для сессии.
+     * Вызывается отдельно после создания сессии — может занять время при генерации батча.
+     */
+    public SessionResponse prepareSession(String sessionId) {
+        log.debug("Preparing session: {}", sessionId);
+        Session session = sessionService.getSession(sessionId);
+        List<String> questionIds = questionService.prepareSessionQuestions(
+                session.getTopicName(), session.getSessionLength().getMaxQuestions());
+        sessionService.setQuestionIds(sessionId, questionIds);
+        return mappingService.toSessionResponse(session, SuccessMessages.SESSION_PREPARED);
+    }
+
+    /**
      * Возвращает следующий вопрос в рамках сессии.
      */
     public QuestionResponse getNextQuestion(String sessionId) {
         Session session = sessionService.getSession(sessionId);
         return mappingService.toQuestionResponse(
-                questionService.getNextQuestion(session.getTopicName()),
+                questionService.getQuestionForSession(session),
                 session.getMode()
         );
     }
@@ -83,21 +98,28 @@ public class LearningFacade {
 
     /**
      * Сохраняет ответ пользователя и возвращает результат.
-     * Возвращает флаг завершения сессии если достигнут лимит вопросов.
-     *
-     * @param sessionId идентификатор сессии
-     * @param request   запрос с ответом пользователя
-     * @return ответ с результатом оценки и флагом завершения сессии
      */
     public AnswerResponse submitAnswer(String sessionId, SubmitAnswerRequest request) {
         Session session = sessionService.getSession(sessionId);
-        AnswerProcessor processor = answerProcessorMap.get(session.getMode());
-        Answer answer = processor.process(
+        Question question = questionService.getQuestionById(request.questionId());
+        AnswerContext context = new AnswerContext(
                 sessionId,
+                session.getTopicName(),
                 request.questionId(),
+                question.getContent(),
                 request.userAnswer(),
                 request.selfEvaluation()
         );
+        AnswerProcessor processor = answerProcessorMap.get(session.getMode());
+        Answer answer = processor.process(context);
+
+        questionService.updateQuestionStats(
+                request.questionId(),
+                session.getTopicName(),
+                answer.getScore() != null ? answer.getScore() : 0,
+                request.userAnswer()
+        );
+
         sessionService.incrementTotalQuestions(sessionId);
         Session updated = sessionService.getSession(sessionId);
         boolean sessionCompleted = sessionService.isSessionCompleted(updated);
@@ -106,12 +128,18 @@ public class LearningFacade {
 
     /**
      * Запускает стриминговую оценку ответа пользователя в режиме QUIZ.
-     *
-     * @param sessionId идентификатор сессии
-     * @param request   запрос с ответом пользователя
-     * @return SseEmitter для стриминга ответа клиенту
      */
     public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request) {
-        return quizStreamingService.streamAnswer(sessionId, request.questionId(), request.userAnswer());
+        Session session = sessionService.getSession(sessionId);
+        Question question = questionService.getQuestionById(request.questionId());
+        AnswerContext context = new AnswerContext(
+                sessionId,
+                session.getTopicName(),
+                request.questionId(),
+                question.getContent(),
+                request.userAnswer(),
+                request.selfEvaluation()
+        );
+        return quizStreamingService.streamAnswer(context);
     }
 }

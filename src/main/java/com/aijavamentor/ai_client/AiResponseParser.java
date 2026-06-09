@@ -4,8 +4,9 @@ import com.aijavamentor.dto.response.AiFeedbackResponse;
 import com.aijavamentor.exception.AiParseException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import lombok.experimental.UtilityClass;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -15,12 +16,13 @@ import java.util.List;
  * Очищает markdown разметку, парсит фидбек и список вопросов.
  */
 @Slf4j
-@UtilityClass
+@Component
+@RequiredArgsConstructor
 public class AiResponseParser {
 
-    private final ObjectMapper MAPPER = new ObjectMapper();
+    private final ObjectMapper objectMapper;
 
-    private final String FIELD_QUESTIONS = "questions";
+    private static final String FIELD_QUESTIONS = "questions";
 
     /**
      * Убирает markdown блоки из ответа AI.
@@ -35,13 +37,14 @@ public class AiResponseParser {
     /**
      * Парсит JSON ответ AI в объект AiFeedbackResponse.
      *
-     * @param response   сырой ответ от AI
-     * @return распарсенный фидбек или null при ошибке
+     * @param response сырой ответ от AI
+     * @return распарсенный фидбек
+     * @throws AiParseException если парсинг не удался
      */
     public AiFeedbackResponse parseFeedback(String response) {
         try {
             String cleaned = cleanMarkdown(response);
-            return MAPPER.readValue(cleaned, AiFeedbackResponse.class);
+            return objectMapper.readValue(cleaned, AiFeedbackResponse.class);
         } catch (Exception e) {
             log.error("Failed to parse AI feedback: {}", response, e);
             throw AiParseException.feedbackParseFailed();
@@ -58,7 +61,7 @@ public class AiResponseParser {
     public List<String> parseQuestions(String response) {
         try {
             String cleaned = cleanMarkdown(response);
-            JsonNode root = MAPPER.readTree(cleaned);
+            JsonNode root = objectMapper.readTree(cleaned);
             List<String> questions = new ArrayList<>();
             root.get(FIELD_QUESTIONS).forEach(node -> questions.add(node.asText()));
             return questions;

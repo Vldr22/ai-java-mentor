@@ -1,59 +1,77 @@
 <div class="session">
+  @switch (state.view()) {
 
-  @if (state.isLoading()) {
-    <div class="page-loader">
-      <div class="page-spinner"></div>
-      <p>{{ state.isFinishing() ? 'Завершаем сессию...' : 'Загружаем вопрос...' }}</p>
-    </div>
-  }
+    @case ('loading') {
+      <div class="page-loader">
+        <div class="page-spinner"></div>
+        <p>{{ state.questionNumber() === 0 ? 'Подготавливаем вопросы...' : 'Загружаем вопрос...' }}</p>
+      </div>
+    }
+    @case ('finishing') {
+      <div class="page-loader">
+        <div class="page-spinner"></div>
+        <p>Завершаем сессию...</p>
+      </div>
+    }
+    @case ('question') {
+      <div class="session__content">
 
-  @if (!state.isLoading() && state.question()) {
-    <div class="session__content">
+        <header class="session__header">
+          <button class="btn-back" (click)="goHome()">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            Назад
+          </button>
+          <span class="session__progress-label">
+            {{ state.questionNumber() }} / {{ state.maxQuestions() }}
+          </span>
+          <button class="session__finish" (click)="state.finishSession()">
+            <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>
+            Завершить
+          </button>
+        </header>
 
-      <header class="session__header">
-        <button class="btn-back" (click)="goHome()">
+        <div class="session__progress-bar">
+          <div
+            class="session__progress-fill"
+            [style.width]="(state.questionNumber() / state.maxQuestions()) * 100 + '%'">
+          </div>
+        </div>
+
+        <div class="question-card">
+          <div class="question-card__meta">
+            <span class="question-card__badge">Вопрос</span>
+          </div>
+          <p class="question-card__text">{{ state.question()!.content }}</p>
+        </div>
+
+        @if (state.sessionMode() === 'QUIZ') {
+          <ajm-quiz
+            [question]="state.question()!"
+            [streamingText]="state.streamingText()"
+            [isStreaming]="state.isStreaming()"
+            [isSubmitting]="state.isSubmitting()"
+            [isLastQuestion]="state.isSessionCompleted()"
+            (answered)="state.streamAnswer($event)"
+            (next)="state.loadNextQuestion()"/>
+        } @else {
+          <ajm-flashcard
+            [question]="state.question()!"
+            [isSubmitting]="state.isSubmitting()"
+            (evaluated)="state.submitSelfEvaluation($event)"/>
+        }
+
+
+      </div>
+    }
+    @case ('error') {
+      <div class="page-loader">
+        <span class="material-symbols-outlined" aria-hidden="true">error</span>
+        <p>Не удалось подготовить сессию. Попробуйте ещё раз.</p>
+        <button class="btn-primary" (click)="goHome()">
           <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-          Назад
+          На главную
         </button>
-        <span class="session__progress-label">
-          {{ state.questionNumber() }} / {{ state.maxQuestions() }}
-        </span>
-        <button class="session__finish" (click)="state.finishSession()">
-          <span class="material-symbols-outlined" aria-hidden="true">stop_circle</span>
-          Завершить
-        </button>
-      </header>
-
-      <div class="session__progress-bar">
-        <div
-          class="session__progress-fill"
-          [style.width]="(state.questionNumber() / state.maxQuestions()) * 100 + '%'">
-        </div>
       </div>
-
-      <div class="question-card">
-        <div class="question-card__meta">
-          <span class="question-card__badge">Вопрос</span>
-        </div>
-        <p class="question-card__text">{{ state.question()!.content }}</p>
-      </div>
-
-      @if (state.sessionMode() === 'QUIZ') {
-        <ajm-quiz
-          [question]="state.question()!"
-          [streamingText]="state.streamingText()"
-          [isStreaming]="state.isStreaming()"
-          [isSubmitting]="state.isSubmitting()"
-          (answered)="state.streamAnswer($event)"
-          (next)="state.loadNextQuestion()"/>
-      } @else {
-        <ajm-flashcard
-          [question]="state.question()!"
-          [isSubmitting]="state.isSubmitting()"
-          (evaluated)="state.submitSelfEvaluation($event)"/>
-      }
-
-    </div>
+    }
   }
-
 </div>

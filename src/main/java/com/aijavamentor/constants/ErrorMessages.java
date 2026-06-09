@@ -26,6 +26,7 @@ public class ErrorMessages {
     // ========== RESOURCES ==========
     public final String PROMPT_NOT_FOUND = "Промпт не найден: ";
     public final String PROMPT_LOAD_FAILED = "Не удалось загрузить промпт: ";
+    public final String INSUFFICIENT_QUESTIONS = "Недостаточно вопросов по теме!: ";
 
     // ========== AI ==========
     public final String AI_SERVICE_CALL_FAILED = "AI сервис недоступен: ";

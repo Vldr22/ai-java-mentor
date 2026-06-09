@@ -5,6 +5,8 @@ import { NavigationService } from '@core/services/navigation.service';
 import { SseEvent } from '@core/services/sse.service';
 import { Question, SelfEvaluation, LearningMode, SessionLength } from '@core/models/models';
 
+type SessionView = 'loading' | 'question' | 'finishing' | 'error';
+
 @Injectable()
 export class SessionStateService {
   private readonly api = inject(ApiService);
@@ -12,6 +14,7 @@ export class SessionStateService {
   private readonly destroyRef = inject(DestroyRef);
 
   // ===== State =====
+  readonly view = signal<SessionView>('loading');
   readonly sessionId = signal<string>('');
   readonly sessionMode = signal<LearningMode>('QUIZ');
   readonly sessionLength = signal<SessionLength>('MEDIUM');
@@ -20,10 +23,8 @@ export class SessionStateService {
   readonly question = signal<Question | null>(null);
   readonly streamingText = signal('');
   readonly isStreaming = signal(false);
-
-  readonly isLoading = signal(false);
   readonly isSubmitting = signal(false);
-  readonly isFinishing = signal(false);
+  readonly isSessionCompleted = signal(false);
 
   // ===== Computed =====
   readonly maxQuestions = computed(() => {
@@ -36,11 +37,16 @@ export class SessionStateService {
     this.sessionId.set(sessionId);
     this.sessionMode.set(mode);
     this.sessionLength.set(sessionLength);
-    this.loadNextQuestion();
+    this.prepareSession();
   }
 
   loadNextQuestion(): void {
-    this.isLoading.set(true);
+    if (this.isSessionCompleted()) {
+      this.finishSession();
+      return;
+    }
+
+    this.view.set('loading');
     this.streamingText.set('');
     this.isStreaming.set(false);
     this.questionNumber.update(n => n + 1);
@@ -50,9 +56,9 @@ export class SessionStateService {
       .subscribe({
         next: question => {
           this.question.set(question);
-          this.isLoading.set(false);
+          this.view.set('question');
         },
-        error: () => this.isLoading.set(false)
+        error: () => this.view.set('question')
       });
   }
 
@@ -75,9 +81,7 @@ export class SessionStateService {
           } else if (event.complete) {
             this.isSubmitting.set(false);
             this.isStreaming.set(false);
-            if (event.complete.sessionCompleted) {
-              this.finishSession();
-            }
+            this.isSessionCompleted.set(event.complete.sessionCompleted);
           }
         },
         error: () => {
@@ -111,17 +115,24 @@ export class SessionStateService {
   }
 
   finishSession(): void {
-    this.isLoading.set(true);
-    this.isFinishing.set(true);
+    this.view.set('finishing');
 
     this.api.finishSession(this.sessionId())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: session => this.nav.goToStats(session.topicName),
-        error: () => {
-          this.isLoading.set(false);
-          this.isFinishing.set(false);
-        }
+        next: session => this.nav.goToStats(session.topicName, session),
+        error: () => this.view.set('question')
+      });
+  }
+
+  private prepareSession(): void {
+    this.view.set('loading');
+
+    this.api.prepareSession(this.sessionId())
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => this.loadNextQuestion(),
+        error: () => this.view.set('error')
       });
   }
 }

@@ -8,7 +8,6 @@ import com.aijavamentor.properties.AiProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
-import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -26,9 +25,9 @@ public class AnthropicAiClient implements AiClient {
     private static final String PARAM_QUESTION = "question";
     private static final String PARAM_USER_ANSWER = "userAnswer";
 
-    private final AnthropicClient client;
     private final AiProperties.AnthropicProperties props;
     private final PromptLoader promptLoader;
+    private final AnthropicClient client;
 
     public AnthropicAiClient(AiProperties aiProperties, PromptLoader promptLoader) {
         this.props = aiProperties.anthropic();
@@ -46,13 +45,13 @@ public class AnthropicAiClient implements AiClient {
      * @return список вопросов
      */
     @Override
-    public List<String> generateQuestions(String topicName, int count) {
+    public String generateQuestions(String topicName, int count) {
         log.debug("Generating batch of {} questions for topic: {}", count, topicName);
         String prompt = promptLoader.getPrompt(PromptLoader.GENERATE_QUESTION, Map.of(
                 PARAM_TOPIC_NAME, topicName,
                 PARAM_COUNT, String.valueOf(count)
         ));
-        return AiResponseParser.parseQuestions(callApi(prompt));
+        return callApi(prompt);
     }
 
     /**

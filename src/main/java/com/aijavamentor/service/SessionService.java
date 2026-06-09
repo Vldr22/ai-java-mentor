@@ -8,10 +8,15 @@ import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.repository.SessionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 /**
  * Сервис для управления сессиями обучения.
@@ -23,6 +28,7 @@ import java.time.LocalDateTime;
 public class SessionService {
 
     private final SessionRepository sessionRepository;
+    private final MongoTemplate mongoTemplate;
 
     /**
      * Создаёт новую сессию обучения по теме.
@@ -36,6 +42,30 @@ public class SessionService {
         log.debug("Starting session for topic: {}, mode {}, length: {}", topicName, mode, sessionLength);
         Session session = buildSession(topicName, mode, sessionLength);
         return sessionRepository.save(session);
+    }
+
+    /**
+     * Возвращает сессию по идентификатору.
+     *
+     * @param sessionId идентификатор сессии
+     * @return сессия
+     */
+    public Session getSession(String sessionId) {
+        return sessionRepository.findById(sessionId)
+                .orElseThrow(() -> ResourceNotFoundException.sessionById(sessionId));
+    }
+
+    /**
+     * Сохраняет список вопросов сессии после её создания.
+     *
+     * @param sessionId   идентификатор сессии
+     * @param questionIds список ID вопросов для сессии
+     */
+    public void setQuestionIds(String sessionId, List<String> questionIds) {
+        Session session = getSession(sessionId);
+        session.setQuestionIds(questionIds);
+        sessionRepository.save(session);
+        log.debug("Set {} question ids for session: {}", questionIds.size(), sessionId);
     }
 
     /**
@@ -57,25 +87,17 @@ public class SessionService {
     }
 
     /**
-     * Возвращает сессию по идентификатору.
-     *
-     * @param sessionId идентификатор сессии
-     * @return сессия
-     */
-    public Session getSession(String sessionId) {
-        return sessionRepository.findById(sessionId)
-                .orElseThrow(() -> ResourceNotFoundException.sessionById(sessionId));
-    }
-
-    /**
-     * Инкрементирует счётчик отвеченных вопросов в сессии.
+     * Атомарно инкрементирует счётчик отвеченных вопросов в сессии.
      *
      * @param sessionId идентификатор сессии
      */
     public void incrementTotalQuestions(String sessionId) {
-        Session session = getSession(sessionId);
-        session.setTotalQuestions(session.getTotalQuestions() + 1);
-        sessionRepository.save(session);
+        mongoTemplate.updateFirst(
+                Query.query(Criteria.where("_id").is(sessionId)),
+                new Update().inc("totalQuestions", 1),
+                Session.class
+        );
+        log.debug("Incremented totalQuestions for session: {}", sessionId);
     }
 
     /**

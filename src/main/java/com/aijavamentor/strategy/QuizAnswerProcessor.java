@@ -4,10 +4,9 @@ import com.aijavamentor.ai_client.AiClient;
 import com.aijavamentor.ai_client.AiResponseParser;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.enums.LearningMode;
-import com.aijavamentor.domain.enums.SelfEvaluation;
+import com.aijavamentor.dto.internal.AnswerContext;
 import com.aijavamentor.dto.response.AiFeedbackResponse;
 import com.aijavamentor.service.AnswerService;
-import com.aijavamentor.service.QuestionService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -22,8 +21,8 @@ import org.springframework.stereotype.Component;
 public class QuizAnswerProcessor implements AnswerProcessor {
 
     private final AnswerService answerService;
-    private final QuestionService questionService;
     private final AiClient aiClient;
+    private final AiResponseParser aiResponseParser;
 
     @Override
     public LearningMode getMode() {
@@ -35,33 +34,28 @@ public class QuizAnswerProcessor implements AnswerProcessor {
      * парсит фидбек и сохраняет результат.
      */
     @Override
-    public Answer process(String sessionId, String questionId,
-                          String userAnswer, SelfEvaluation selfEvaluation) {
-        log.debug("Processing QUIZ answer for session: {}, question: {}", sessionId, questionId);
-        String questionContent = questionService.getQuestionById(questionId).getContent();
-        String aiResponse = aiClient.evaluateAnswerSync(questionContent, userAnswer);
-        return saveWithAIFeedback(sessionId, questionId, userAnswer, aiResponse);
+    public Answer process(AnswerContext context) {
+        log.debug("Processing QUIZ answer for session: {}, question: {}",
+                context.sessionId(), context.questionId());
+        String aiResponse = aiClient.evaluateAnswerSync(context.questionContent(), context.userAnswer());
+        return saveWithAIFeedback(context, aiResponse);
     }
 
     /**
      * Парсит накопленный текст стримингового ответа AI и сохраняет результат.
      *
-     * @param sessionId  идентификатор сессии
-     * @param questionId идентификатор вопроса
-     * @param userAnswer текст ответа пользователя
-     * @param fullText   полный накопленный текст от AI
+     * @param context  контекст сессии
+     * @param fullText полный накопленный текст от AI
      */
-    public void processStream(String sessionId, String questionId,
-                                String userAnswer, String fullText) {
-        log.debug("Processing streamed QUIZ answer for session: {}, question: {}", sessionId, questionId);
-        saveWithAIFeedback(sessionId, questionId, userAnswer, fullText);
+    public Answer processStream(AnswerContext context, String fullText) {
+        log.debug("Processing streamed QUIZ answer for session: {}, question: {}",
+                context.sessionId(), context.questionId());
+        return saveWithAIFeedback(context, fullText);
     }
 
-    private Answer saveWithAIFeedback(String sessionId, String questionId,
-                                      String userAnswer, String aiResponse) {
-        AiFeedbackResponse feedback = AiResponseParser.parseFeedback(aiResponse);
-        Answer answer = answerService.saveQuizAnswer(sessionId, questionId, userAnswer, feedback);
-        questionService.updateBestScore(questionId, answer.getScore(), userAnswer);
-        return answer;
+    private Answer saveWithAIFeedback(AnswerContext context, String aiResponse) {
+        AiFeedbackResponse feedback = aiResponseParser.parseFeedback(aiResponse);
+        return answerService.saveQuizAnswer(
+                context.sessionId(), context.questionId(), context.userAnswer(), feedback);
     }
 }

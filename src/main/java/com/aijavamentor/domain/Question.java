@@ -1,5 +1,6 @@
 package com.aijavamentor.domain;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -13,6 +14,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "questions")
+@JsonIgnoreProperties(ignoreUnknown = true)
 public class Question {
 
     @Id
