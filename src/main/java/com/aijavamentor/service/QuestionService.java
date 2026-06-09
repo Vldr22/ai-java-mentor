@@ -1,10 +1,15 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.ai_client.AiClient;
+import com.aijavamentor.ai_client.AiResponseParser;
 import com.aijavamentor.domain.Question;
+import com.aijavamentor.domain.Session;
+import com.aijavamentor.exception.InsufficientQuestionsException;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.properties.QuizProperties;
 import com.aijavamentor.repository.QuestionRepository;
+import com.aijavamentor.service.cache.QuestionCacheService;
+import com.aijavamentor.service.cache.QuestionRankingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -13,9 +18,9 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 /**
- * Сервис для управления вопросами по темам.
- * Отвечает за получение, генерацию и сохранение вопросов.
- * Использует Redis кэш для хранения ID вопросов по темам.
+ * Сервис для управления вопросами.
+ * Отвечает за подготовку уникальных вопросов для сессии,
+ * генерацию новых вопросов через AI и обновление статистики использования.
  */
 @Slf4j
 @Service
@@ -25,78 +30,90 @@ public class QuestionService {
     private final QuestionRepository questionRepository;
     private final AiClient aiClient;
     private final QuizProperties quizProperties;
-    private final QuestionCacheService cacheService;
+    private final QuestionRankingService rankingService;
+    private final QuestionCacheService questionCacheService;
+    private final AiResponseParser aiResponseParser;
 
     /**
-     * Возвращает вопрос по идентификатору.
-     *
-     * @param questionId идентификатор вопроса
-     * @return вопрос
+     * Возвращает вопрос по идентификатору из Redis, при miss — из MongoDB.
      */
     public Question getQuestionById(String questionId) {
-        return questionRepository.findById(questionId)
-                .orElseThrow(() -> ResourceNotFoundException.questionById(questionId));
+        return questionCacheService.get(questionId)
+                .orElseGet(() -> questionRepository.findById(questionId)
+                        .orElseThrow(() -> ResourceNotFoundException.questionById(questionId)));
     }
 
     /**
-     * Возвращает следующий вопрос по теме.
-     * Проверяет порог вопросов, берёт из кэша и инкрементирует счётчики.
+     * Подготавливает список уникальных ID вопросов для новой сессии.
+     * Обеспечивает достаточное количество вопросов в базе,
+     * выбирает наименее использованные из Redis и кэширует полные объекты.
      *
      * @param topicName название темы
-     * @return вопрос по теме
+     * @param count     необходимое количество вопросов
+     * @return список questionId для сессии
      */
-    public Question getNextQuestion(String topicName) {
-        ensureSufficientQuestions(topicName);
-        String questionId = resolveNextQuestionId(topicName);
-        return loadAndTrackQuestion(topicName, questionId);
+    public List<String> prepareSessionQuestions(String topicName, int count) {
+        ensureSufficientQuestions(topicName, count);
+        List<String> questionIds = rankingService.getQuestionIdsForSession(topicName, count);
+        if (questionIds.size() < count) {
+            throw InsufficientQuestionsException.forTopic(topicName, count, questionIds.size());
+        }
+        cacheQuestionObjects(questionIds);
+        return questionIds;
     }
 
     /**
-     * Обновляет лучший результат для вопроса если текущий score выше.
+     * Возвращает следующий вопрос сессии по индексу totalQuestions.
+     * Сначала пробует Redis, при miss — MongoDB.
+     *
+     * @param session текущая сессия
+     * @return вопрос
+     */
+    public Question getQuestionForSession(Session session) {
+        List<String> questionIds = session.getQuestionIds();
+        String questionId = questionIds.get(session.getTotalQuestions());
+        return getQuestionById(questionId);
+    }
+
+    /**
+     * Обновляет статистику использования вопроса после ответа пользователя.
+     * Инкрементирует usedCount, обновляет лучший результат если score выше,
+     * синхронизирует score в Redis.
      *
      * @param questionId идентификатор вопроса
-     * @param score      текущий балл
-     * @param userAnswer текст ответа пользователя
+     * @param topicName  название темы
+     * @param score      балл за текущий ответ (0 для FLASHCARD)
+     * @param userAnswer текст ответа (null для FLASHCARD)
      */
-    public void updateBestScore(String questionId, int score, String userAnswer) {
-        Question question = getQuestionById(questionId);
-        if (score > question.getBestScore()) {
-            question.setBestScore(score);
-            question.setBestAnswer(userAnswer);
+    public void updateQuestionStats(String questionId, String topicName, int score, String userAnswer) {
+        questionRepository.findById(questionId).ifPresent(question -> {
+            question.setUsedCount(question.getUsedCount() + 1);
+            question.setLastUsedAt(LocalDateTime.now());
+            if (score > question.getBestScore()) {
+                question.setBestScore(score);
+                question.setBestAnswer(userAnswer);
+            }
             questionRepository.save(question);
-            log.debug("Updated best score for question: {}, score: {}", questionId, score);
+            rankingService.incrementScore(topicName, questionId);
+            log.debug("Updated stats for question: {}, usedCount: {}, score: {}",
+                    questionId, question.getUsedCount(), score);
+        });
+    }
+
+    private void ensureSufficientQuestions(String topicName, int count) {
+        long total = questionRepository.countByTopicName(topicName);
+
+        if (needsRefill(total, count)) {
+            refillQuestions(topicName);
+        } else if (rankingService.isEmpty(topicName)) {
+            rebuildRankingCache(topicName);
         }
     }
 
-    /**
-     * Проверяет количество вопросов по теме и генерирует батч если ниже порога.
-     *
-     * @param topicName название темы
-     */
-    private void ensureSufficientQuestions(String topicName) {
-        List<Question> questions = questionRepository.findByTopicName(topicName);
-        if (questions.size() < quizProperties.refillThreshold()) {
-            log.debug("Questions below threshold for topic: {}, generating batch via AI", topicName);
-            generateAndSaveBatch(topicName, quizProperties.batchSize());
-            questions = questionRepository.findByTopicName(topicName);
-            cacheService.evict(topicName);
-            cacheQuestions(topicName, questions);
-        }
-    }
-
-    /**
-     * Генерирует батч вопросов через AI за один запрос и сохраняет в БД.
-     * Размер батча ограничен maxBatchSize из конфигурации.
-     *
-     * @param topicName     название темы
-     * @param requestedSize желаемый размер батча
-     */
     private void generateAndSaveBatch(String topicName, int requestedSize) {
         int size = Math.min(requestedSize, quizProperties.maxBatchSize());
         log.debug("Generating batch of {} questions for topic: {}", size, topicName);
-
-        List<String> contents = aiClient.generateQuestions(topicName, size);
-
+        List<String> contents = aiResponseParser.parseQuestions(aiClient.generateQuestions(topicName, size));
         List<Question> batch = contents.stream()
                 .map(content -> Question.builder()
                         .topicName(topicName)
@@ -105,63 +122,35 @@ public class QuestionService {
                         .createdAt(LocalDateTime.now())
                         .build())
                 .toList();
-
         questionRepository.saveAll(batch);
     }
 
-    /**
-     * Возвращает ID следующего вопроса из кэша.
-     * При cache miss загружает вопросы из MongoDB и кэширует.
-     *
-     * @param topicName название темы
-     * @return ID вопроса
-     */
-    private String resolveNextQuestionId(String topicName) {
-        String questionId = cacheService.getNextQuestionId(topicName);
-        if (questionId == null) {
-            List<Question> questions = questionRepository.findByTopicName(topicName);
-            cacheQuestions(topicName, questions);
-            questionId = cacheService.getNextQuestionId(topicName);
-        }
-        return questionId;
-    }
-
-    /**
-     * Загружает вопрос из MongoDB и инкрементирует счётчики использования.
-     *
-     * @param topicName  название темы
-     * @param questionId идентификатор вопроса
-     * @return вопрос
-     */
-    private Question loadAndTrackQuestion(String topicName, String questionId) {
-        Question question = getQuestionById(questionId);
-        incrementUsedCount(question);
-        cacheService.incrementScore(topicName, questionId);
-        return question;
-    }
-
-    /**
-     * Кэширует вопросы в Redis ScoredSortedSet с usedCount как score.
-     *
-     * @param topicName название темы
-     * @param questions список вопросов для кэширования
-     */
-    private void cacheQuestions(String topicName, List<Question> questions) {
-        List<QuestionCacheService.QuestionScore> scores = questions.stream()
-                .map(q -> new QuestionCacheService.QuestionScore(q.getId(), q.getUsedCount()))
+    private void cacheScores(String topicName, List<Question> questions) {
+        List<QuestionRankingService.QuestionScore> scores = questions.stream()
+                .map(q -> new QuestionRankingService.QuestionScore(q.getId(), q.getUsedCount()))
                 .toList();
-        cacheService.addQuestions(topicName, scores);
+        rankingService.addQuestions(topicName, scores);
     }
 
-    /**
-     * Инкрементирует счётчик использования вопроса.
-     *
-     * @param question вопрос
-     */
-    private void incrementUsedCount(Question question) {
-        question.setUsedCount(question.getUsedCount() + 1);
-        question.setLastUsedAt(LocalDateTime.now());
-        questionRepository.save(question);
-        log.debug("Incremented usedCount for question: {}", question.getId());
+    private void cacheQuestionObjects(List<String> questionIds) {
+        questionIds.forEach(id ->
+                questionRepository.findById(id).ifPresent(questionCacheService::cache)
+        );
+    }
+
+    private boolean needsRefill(long total, int count) {
+        return total < count || total < quizProperties.refillThreshold();
+    }
+
+    private void refillQuestions(String topicName) {
+        log.debug("Refilling questions for topic: {}", topicName);
+        generateAndSaveBatch(topicName, quizProperties.batchSize());
+        rebuildRankingCache(topicName);
+    }
+
+    private void rebuildRankingCache(String topicName) {
+        List<Question> all = questionRepository.findByTopicName(topicName);
+        rankingService.evict(topicName);
+        cacheScores(topicName, all);
     }
 }

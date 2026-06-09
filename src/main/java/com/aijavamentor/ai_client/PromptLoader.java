@@ -2,9 +2,10 @@ package com.aijavamentor.ai_client;
 
 import com.aijavamentor.exception.ResourceNotFoundException;
 import jakarta.annotation.PostConstruct;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.context.ApplicationContext;
+import org.jspecify.annotations.NonNull;
+import org.springframework.context.ResourceLoaderAware;
+import org.springframework.core.io.ResourceLoader;
 import org.springframework.stereotype.Component;
 
 import java.io.IOException;
@@ -18,8 +19,7 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
-public class PromptLoader {
+public class PromptLoader implements ResourceLoaderAware {
 
     private static final String PROMPTS_PATH = "classpath:prompts/";
     private static final String PROMPTS_EXTENSION = ".md";
@@ -27,8 +27,13 @@ public class PromptLoader {
     public static final String EVALUATE_ANSWER = "evaluate-answer";
     public static final String SYSTEM_PROMPT = "system-prompt";
 
-    private final ApplicationContext applicationContext;
+    private ResourceLoader resourceLoader;
     private final Map<String, String> prompts = new ConcurrentHashMap<>();
+
+    @Override
+    public void setResourceLoader(@NonNull ResourceLoader resourceLoader) {
+        this.resourceLoader = resourceLoader;
+    }
 
     @PostConstruct
     public void loadPrompts() {
@@ -61,7 +66,7 @@ public class PromptLoader {
     private String loadFile(String name) {
         String path = String.format("%s%s%s", PROMPTS_PATH, name, PROMPTS_EXTENSION);
         try {
-            return applicationContext.getResource(path)
+            return resourceLoader.getResource(path)
                     .getContentAsString(StandardCharsets.UTF_8);
         } catch (IOException e) {
             log.error("Failed to load prompt file: {}", path, e);

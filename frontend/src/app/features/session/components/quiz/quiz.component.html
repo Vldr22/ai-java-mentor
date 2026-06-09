@@ -61,8 +61,13 @@
     </div>
     <div class="feedback__actions">
       <button class="btn-primary" (click)="next.emit()">
-        <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
-        Следующий вопрос
+        @if (isLastQuestion()) {
+          <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+          Завершить сессию
+        } @else {
+          <span class="material-symbols-outlined" aria-hidden="true">arrow_forward</span>
+          Следующий вопрос
+        }
       </button>
     </div>
   </div>

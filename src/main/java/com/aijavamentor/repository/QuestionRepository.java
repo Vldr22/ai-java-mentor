@@ -12,4 +12,6 @@ public interface QuestionRepository extends MongoRepository<Question, String> {
 
     Optional<Question> findById(String id);
 
+    long countByTopicName(String topicName);
+
 }

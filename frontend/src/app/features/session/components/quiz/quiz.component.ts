@@ -16,6 +16,7 @@ export class QuizComponent {
   readonly streamingText = input<string>('');
   readonly isStreaming = input<boolean>(false);
   readonly isSubmitting = input<boolean>(false);
+  readonly isLastQuestion = input<boolean>(false);
 
   readonly answered = output<string>();
   readonly next = output<void>();

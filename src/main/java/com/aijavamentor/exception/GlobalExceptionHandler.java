@@ -52,6 +52,14 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, e.getMessage());
     }
 
+    @ExceptionHandler(InsufficientQuestionsException.class)
+    @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
+    public CommonResponse<Void> handleInsufficientQuestions(InsufficientQuestionsException e) {
+        log.warn("Insufficient questions: topic={}, required={}, available={}",
+                e.getTopicName(), e.getRequired(), e.getAvailable());
+        return errorResponse(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
+    }
+
     // ========== AI ==========
     @ExceptionHandler(RateLimitException.class)
     @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)

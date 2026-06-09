@@ -1,7 +1,9 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.ai_client.AiClient;
+import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Session;
+import com.aijavamentor.dto.internal.AnswerContext;
 import com.aijavamentor.strategy.QuizAnswerProcessor;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -24,30 +26,27 @@ public class QuizStreamingService {
     private static final String EVENT_COMPLETE = "complete";
 
     private final AiClient aiClient;
-    private final QuestionService questionService;
     private final SessionService sessionService;
+    private final QuestionService questionService;
     private final QuizAnswerProcessor quizAnswerProcessor;
 
     /**
      * Запускает стриминговую оценку ответа пользователя в режиме QUIZ.
      * Возвращает SseEmitter немедленно — стриминг, сохранение и отправка
      * финального события выполняются асинхронно в виртуальном потоке.
-     * По завершению отправляет событие {@code complete} с флагом завершения сессии.
      *
-     * @param sessionId  идентификатор сессии
-     * @param questionId идентификатор вопроса
-     * @param userAnswer текст ответа пользователя
+     * @param context контекст ответа пользователя
      * @return SseEmitter для стриминга ответа клиенту
      */
-    public SseEmitter streamAnswer(String sessionId, String questionId, String userAnswer) {
-        log.debug("Starting answer stream for session: {}, question: {}", sessionId, questionId);
-        String questionContent = questionService.getQuestionById(questionId).getContent();
+    public SseEmitter streamAnswer(AnswerContext context) {
+        log.debug("Starting answer stream for session: {}, question: {}",
+                context.sessionId(), context.questionId());
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
 
-        aiClient.evaluateAnswerStream(questionContent, userAnswer, emitter)
-                .thenAccept(fullText -> handleStreamComplete(fullText, sessionId, questionId, userAnswer, emitter))
+        aiClient.evaluateAnswerStream(context.questionContent(), context.userAnswer(), emitter)
+                .thenAccept(fullText -> handleStreamComplete(context, fullText, emitter))
                 .exceptionally(e -> {
-                    log.error("Stream processing failed for session: {}", sessionId, e);
+                    log.error("Stream processing failed for session: {}", context.sessionId(), e);
                     emitter.completeWithError(e);
                     return null;
                 });
@@ -55,14 +54,18 @@ public class QuizStreamingService {
         return emitter;
     }
 
-    private void handleStreamComplete(String fullText, String sessionId,
-                                      String questionId, String userAnswer,
-                                      SseEmitter emitter) {
-        quizAnswerProcessor.processStream(sessionId, questionId, userAnswer, fullText);
-        sessionService.incrementTotalQuestions(sessionId);
-        Session session = sessionService.getSession(sessionId);
+    private void handleStreamComplete(AnswerContext context, String fullText, SseEmitter emitter) {
+        Answer answer = quizAnswerProcessor.processStream(context, fullText);
+        questionService.updateQuestionStats(
+                context.questionId(),
+                context.topicName(),
+                answer.getScore() != null ? answer.getScore() : 0,
+                context.userAnswer()
+        );
+        sessionService.incrementTotalQuestions(context.sessionId());
+        Session session = sessionService.getSession(context.sessionId());
         boolean sessionCompleted = sessionService.isSessionCompleted(session);
-        sendCompleteEvent(emitter, sessionId, sessionCompleted);
+        sendCompleteEvent(emitter, context.sessionId(), sessionCompleted);
     }
 
     private void sendCompleteEvent(SseEmitter emitter, String sessionId, boolean sessionCompleted) {

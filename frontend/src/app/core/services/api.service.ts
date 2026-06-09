@@ -21,6 +21,12 @@ export class ApiService {
   private readonly base = environment.apiUrl;
   private readonly sse = inject(SseService);
 
+  prepareSession(sessionId: string): Observable<Session> {
+    return this.http
+      .post<CommonResponse<Session>>(`${this.base}/sessions/${sessionId}/prepare`, {})
+      .pipe(map(r => r.data));
+  }
+
   createSession(topicName: TopicName, mode: LearningMode, sessionLength: SessionLength): Observable<Session> {
     return this.http
       .post<CommonResponse<Session>>(`${this.base}/sessions`, {topicName, mode, sessionLength})
