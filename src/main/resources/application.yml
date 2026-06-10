@@ -24,4 +24,6 @@ app:
     anthropic:
       api-key: ${ANTHROPIC_API_KEY:}
       model: HAIKU
-      max-tokens: 2048
+      max-tokens:
+        generate-questions: 2048
+        evaluate-answer: 1024

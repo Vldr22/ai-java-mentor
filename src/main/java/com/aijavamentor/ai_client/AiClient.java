@@ -6,14 +6,13 @@ import java.util.concurrent.CompletableFuture;
 
 /**
  * Интерфейс AI клиента для взаимодействия с языковыми моделями.
- * Поддерживает генерацию вопросов и стриминговую оценку ответов.
+ * Поддерживает генерацию вопросов и оценку ответов (синхронную и стриминговую).
  */
 public interface AiClient {
 
     String generateQuestions(String topicName, int count);
 
-    String evaluateAnswerSync(String question, String userAnswer);
+    String evaluateAnswerSync(AiEvaluationRequest request);
 
-    CompletableFuture<String> evaluateAnswerStream(String question, String userAnswer, SseEmitter emitter);
+    CompletableFuture<String> evaluateAnswerStream(AiEvaluationRequest request, SseEmitter emitter);
 }
-

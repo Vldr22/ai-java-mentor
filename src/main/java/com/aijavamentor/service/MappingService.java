@@ -11,14 +11,12 @@ import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 /**
  * Сервис маппинга доменных объектов в DTO.
  * Централизует всю логику конвертации в одном месте.
  */
-@Slf4j
 @Service
 @RequiredArgsConstructor
 public class MappingService {

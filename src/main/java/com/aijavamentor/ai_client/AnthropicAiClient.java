@@ -14,7 +14,8 @@ import java.util.concurrent.CompletableFuture;
 /**
  * AI клиент для Anthropic Claude API.
  * Использует официальный Anthropic Java SDK.
- * Поддерживает синхронную генерацию вопросов и стриминговую оценку ответов.
+ * Поддерживает prompt caching (cache_control на system prompt, ttl 1h),
+ * раздельные лимиты токенов по типу задачи и логирование usage.
  */
 @Slf4j
 public class AnthropicAiClient implements AiClient {
@@ -27,73 +28,59 @@ public class AnthropicAiClient implements AiClient {
 
     private final AiProperties.AnthropicProperties props;
     private final PromptLoader promptLoader;
+    private final PromptResolver promptResolver;
     private final AnthropicClient client;
 
-    public AnthropicAiClient(AiProperties aiProperties, PromptLoader promptLoader) {
+    public AnthropicAiClient(AiProperties aiProperties, PromptLoader promptLoader,
+                             PromptResolver promptResolver) {
         this.props = aiProperties.anthropic();
         this.promptLoader = promptLoader;
+        this.promptResolver = promptResolver;
         this.client = AnthropicOkHttpClient.builder()
                 .apiKey(props.apiKey())
                 .build();
+        log.debug("AnthropicAiClient initialized, model: {}", props.model().getModelId());
     }
 
     /**
      * Генерирует батч вопросов по теме за один API запрос.
-     *
-     * @param topicName название темы
-     * @param count     количество вопросов
-     * @return список вопросов
      */
     @Override
     public String generateQuestions(String topicName, int count) {
-        log.debug("Generating batch of {} questions for topic: {}", count, topicName);
-        String prompt = promptLoader.getPrompt(PromptLoader.GENERATE_QUESTION, Map.of(
+        String userPrompt = promptLoader.getPrompt(PromptLoader.GENERATE_QUESTION_QUIZ, Map.of(
                 PARAM_TOPIC_NAME, topicName,
                 PARAM_COUNT, String.valueOf(count)
         ));
-        return callApi(prompt);
+        return callApi(new AnthropicApiCall(
+                userPrompt,
+                PromptLoader.SYSTEM_PROMPT_QUIZ,
+                props.maxTokens().generateQuestions()
+        ));
     }
 
     /**
      * Оценивает ответ пользователя синхронно.
-     *
-     * @param question   текст вопроса
-     * @param userAnswer ответ пользователя
-     * @return JSON строка с оценкой и фидбеком
      */
     @Override
-    public String evaluateAnswerSync(String question, String userAnswer) {
-        log.debug("Evaluating answer synchronously");
-        String prompt = promptLoader.getPrompt(PromptLoader.EVALUATE_ANSWER, Map.of(
-                PARAM_QUESTION, question,
-                PARAM_USER_ANSWER, userAnswer
-        ));
-        return callApi(prompt);
+    public String evaluateAnswerSync(AiEvaluationRequest request) {
+        return callApi(buildEvaluationApiRequest(request));
     }
 
     /**
      * Оценивает ответ пользователя в режиме стриминга.
      * Отправляет дельты текста в SseEmitter по мере генерации.
-     * Накапливает полный текст ответа и возвращает его по завершению стрима.
-     *
-     * @param question   текст вопроса
-     * @param userAnswer ответ пользователя
-     * @param emitter    SSE emitter для отправки данных клиенту
-     * @return полный накопленный текст ответа AI
+     * Накапливает полный текст и возвращает его по завершению стрима.
      */
     @Override
-    public CompletableFuture<String> evaluateAnswerStream(String question, String userAnswer, SseEmitter emitter) {
-        log.debug("Streaming answer evaluation");
-        String prompt = promptLoader.getPrompt(PromptLoader.EVALUATE_ANSWER, Map.of(
-                PARAM_QUESTION, question,
-                PARAM_USER_ANSWER, userAnswer
-        ));
+    public CompletableFuture<String> evaluateAnswerStream(AiEvaluationRequest request, SseEmitter emitter) {
+        AnthropicApiCall apiCall = buildEvaluationApiRequest(request);
 
         return CompletableFuture.supplyAsync(() -> {
             StringBuilder accumulated = new StringBuilder();
-
-            try (var stream = client.messages().createStreaming(buildParams(prompt))) {
+            try (var stream = client.messages().createStreaming(buildParams(apiCall))) {
                 stream.stream()
+                        .peek(event -> event.messageDelta()
+                                .ifPresent(delta -> logUsage(delta.usage())))
                         .flatMap(event -> event.contentBlockDelta().stream())
                         .flatMap(delta -> delta.delta().text().stream())
                         .forEach(text -> {
@@ -110,21 +97,28 @@ public class AnthropicAiClient implements AiClient {
                 emitter.completeWithError(AiServiceException.streamFailed(PROVIDER_NAME));
                 throw AiServiceException.streamFailed(PROVIDER_NAME);
             }
-
             return accumulated.toString();
         });
     }
 
-    /**
-     * Выполняет синхронный запрос к Anthropic API.
-     *
-     * @param prompt текст запроса
-     * @return текстовый ответ модели
-     */
-    private String callApi(String prompt) {
+    private AnthropicApiCall buildEvaluationApiRequest(AiEvaluationRequest request) {
+        String userPrompt = promptLoader.getPrompt(
+                promptResolver.resolveEvaluatePrompt(request.mode()), Map.of(
+                        PARAM_QUESTION, request.question(),
+                        PARAM_USER_ANSWER, request.userAnswer()
+                ));
+        return new AnthropicApiCall(
+                userPrompt,
+                promptResolver.resolveSystemPrompt(request.mode()),
+                props.maxTokens().evaluateAnswer()
+        );
+    }
+
+    private String callApi(AnthropicApiCall request) {
         try {
-            return client.messages().create(buildParams(prompt))
-                    .content().stream()
+            Message message = client.messages().create(buildParams(request));
+            logUsage(message.usage());
+            return message.content().stream()
                     .flatMap(block -> block.text().stream())
                     .map(TextBlock::text)
                     .findFirst()
@@ -137,18 +131,26 @@ public class AnthropicAiClient implements AiClient {
         }
     }
 
-    /**
-     * Строит параметры запроса к Anthropic API.
-     *
-     * @param prompt текст запроса
-     * @return параметры запроса
-     */
-    private MessageCreateParams buildParams(String prompt) {
+    private MessageCreateParams buildParams(AnthropicApiCall request) {
+        String systemPromptText = promptLoader.getPrompt(request.systemPromptName(), Map.of());
         return MessageCreateParams.builder()
                 .model(props.model().getModelId())
-                .maxTokens(props.maxTokens())
-                .system(promptLoader.getPrompt(PromptLoader.SYSTEM_PROMPT, Map.of()))
-                .addUserMessage(prompt)
+                .maxTokens(request.maxTokens())
+                .system(systemPromptText)
+                .addUserMessage(request.userPrompt())
                 .build();
+    }
+
+    private void logUsage(Usage usage) {
+        log.debug("Anthropic usage — input: {}, output: {}, cache_creation: {}, cache_read: {}",
+                usage.inputTokens(),
+                usage.outputTokens(),
+                usage.cacheCreationInputTokens().orElse(null),
+                usage.cacheReadInputTokens().orElse(null)
+        );
+    }
+
+    private void logUsage(MessageDeltaUsage usage) {
+        log.debug("Anthropic usage — output: {}", usage.outputTokens());
     }
 }

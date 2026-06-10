@@ -41,7 +41,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(AiServiceException.class)
     @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
     public CommonResponse<Void> handleAiService(AiServiceException e) {
-        log.error("AI service error, provider: {}", e.getProvider(), e);
+        log.error("AI service error: {}", e.getContext(), e);
         return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
     }
 

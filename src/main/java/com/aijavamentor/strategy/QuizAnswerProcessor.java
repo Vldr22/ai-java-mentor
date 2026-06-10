@@ -1,6 +1,7 @@
 package com.aijavamentor.strategy;
 
 import com.aijavamentor.ai_client.AiClient;
+import com.aijavamentor.ai_client.AiEvaluationRequest;
 import com.aijavamentor.ai_client.AiResponseParser;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.enums.LearningMode;
@@ -37,7 +38,8 @@ public class QuizAnswerProcessor implements AnswerProcessor {
     public Answer process(AnswerContext context) {
         log.debug("Processing QUIZ answer for session: {}, question: {}",
                 context.sessionId(), context.questionId());
-        String aiResponse = aiClient.evaluateAnswerSync(context.questionContent(), context.userAnswer());
+        String aiResponse = aiClient.evaluateAnswerSync(
+                new AiEvaluationRequest(context.questionContent(), context.userAnswer(), LearningMode.QUIZ));
         return saveWithAIFeedback(context, aiResponse);
     }
 
