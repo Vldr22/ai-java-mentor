@@ -1,8 +1,10 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.ai_client.AiClient;
+import com.aijavamentor.ai_client.AiEvaluationRequest;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Session;
+import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.internal.AnswerContext;
 import com.aijavamentor.strategy.QuizAnswerProcessor;
 import lombok.RequiredArgsConstructor;
@@ -43,7 +45,9 @@ public class QuizStreamingService {
                 context.sessionId(), context.questionId());
         SseEmitter emitter = new SseEmitter(SSE_TIMEOUT_MS);
 
-        aiClient.evaluateAnswerStream(context.questionContent(), context.userAnswer(), emitter)
+        aiClient.evaluateAnswerStream(
+                        new AiEvaluationRequest(context.questionContent(), context.userAnswer(), LearningMode.QUIZ),
+                        emitter)
                 .thenAccept(fullText -> handleStreamComplete(context, fullText, emitter))
                 .exceptionally(e -> {
                     log.error("Stream processing failed for session: {}", context.sessionId(), e);

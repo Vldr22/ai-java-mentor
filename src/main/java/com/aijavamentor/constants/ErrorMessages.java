@@ -32,6 +32,7 @@ public class ErrorMessages {
     public final String AI_SERVICE_CALL_FAILED = "AI сервис недоступен: ";
     public final String AI_UNKNOWN_PROVIDER = "Неизвестный AI провайдер: ";
     public final String AI_STREAM_FAILED = "Ошибка стриминга AI провайдера: ";
+    public final String AI_UNSUPPORTED_MODE = "Режим обучения не поддерживается AI клиентом: ";
 
     public final String AI_PARSE_FEEDBACK_FAILED = "Не удалось распарсить AI фидбек";
     public final String AI_PARSE_QUESTIONS_FAILED = "Не удалось распарсить батч вопросов";

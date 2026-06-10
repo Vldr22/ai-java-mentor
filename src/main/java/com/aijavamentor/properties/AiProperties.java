@@ -21,6 +21,16 @@ public record AiProperties(
     public record AnthropicProperties(
             String apiKey,
             AnthropicModel model,
-            long maxTokens
+            MaxTokensProperties maxTokens
+    ) {}
+
+    /**
+     * Лимиты токенов по типу задачи.
+     * generateQuestions — батч до 20 вопросов, нужен запас.
+     * evaluateAnswer — структурированный JSON с фидбеком, достаточно меньше.
+     */
+    public record MaxTokensProperties(
+            long generateQuestions,
+            long evaluateAnswer
     ) {}
 }

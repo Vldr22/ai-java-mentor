@@ -6,11 +6,11 @@ import lombok.Getter;
 @Getter
 public class AiServiceException extends RuntimeException {
 
-    private final String provider;
+    private final String context;
 
-    private AiServiceException(String message, String provider) {
+    private AiServiceException(String message, String context) {
         super(message);
-        this.provider = provider;
+        this.context = context;
     }
 
     public static AiServiceException callFailed(String provider) {
@@ -31,6 +31,13 @@ public class AiServiceException extends RuntimeException {
         return new AiServiceException(
                 String.format("%s%s", ErrorMessages.AI_UNKNOWN_PROVIDER, provider),
                 provider
+        );
+    }
+
+    public static AiServiceException unsupportedMode(String mode) {
+        return new AiServiceException(
+                String.format("%s%s", ErrorMessages.AI_UNSUPPORTED_MODE, mode),
+                mode
         );
     }
 

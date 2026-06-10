@@ -20,7 +20,7 @@
         <dotenv.version>4.0.0</dotenv.version>
         <jacoco.version>0.8.12</jacoco.version>
         <redisson.version>3.27.2</redisson.version>
-        <anthropic.version>2.38.0</anthropic.version>
+        <anthropic.version>2.40.1</anthropic.version>
     </properties>
 
     <dependencies>
@@ -44,6 +44,13 @@
         <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
+            <optional>true</optional>
+        </dependency>
+
+        <!-- Configuration Processor -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-configuration-processor</artifactId>
             <optional>true</optional>
         </dependency>
 
