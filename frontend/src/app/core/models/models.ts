@@ -1,11 +1,24 @@
 // ===== Enums / Types =====
 export type TopicName =
+// Java Core
   | 'OOP' | 'COLLECTIONS' | 'MULTITHREADING' | 'JVM'
   | 'GENERICS' | 'EXCEPTIONS' | 'STREAMS'
+  | 'STRINGS' | 'COMPARABLE_COMPARATOR' | 'WRAPPERS'
+  | 'KEYWORDS' | 'MODERN_JAVA' | 'MAVEN'
+
+  // Spring
   | 'SPRING_CORE' | 'SPRING_BOOT' | 'SPRING_DATA' | 'SPRING_SECURITY'
+  | 'SPRING_MVC' | 'AOP' | 'SPRING_TESTING'
+
+  // Database
   | 'SQL' | 'HIBERNATE' | 'TRANSACTIONS'
-  | 'DESIGN_PATTERNS' | 'MICROSERVICES' | 'REST'
-  | 'DOCKER' | 'GIT' | 'KAFKA' | 'REDIS';
+  | 'INDEXES' | 'MIGRATIONS' | 'NOSQL' | 'LOGGING'
+
+  // Architecture
+  | 'DESIGN_PATTERNS' | 'MICROSERVICES' | 'REST' | 'SYSTEM_DESIGN' | 'TESTING'
+
+  // Tools
+  | 'DOCKER' | 'GIT' | 'KAFKA' | 'REDIS' | 'CI_CD' | 'KUBERNETES';
 
 export type LearningMode = 'QUIZ' | 'FLASHCARD';
 
