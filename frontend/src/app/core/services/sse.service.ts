@@ -40,8 +40,8 @@ export class SseService {
               if (line.startsWith('event:')) {
                 eventName = line.substring(6).trim();
               } else if (line.startsWith('data:')) {
-                const data = line.substring(5).trim();
-                if (!data) continue;
+                const data = line.substring(5);
+                if (!data.trim()) continue;
                 if (eventName === 'complete') {
                   observer.next({ complete: JSON.parse(data) });
                 } else {
