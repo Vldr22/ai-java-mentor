@@ -8,6 +8,7 @@ import com.aijavamentor.properties.AiProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
+import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
@@ -133,10 +134,16 @@ public class AnthropicAiClient implements AiClient {
 
     private MessageCreateParams buildParams(AnthropicApiCall request) {
         String systemPromptText = promptLoader.getPrompt(request.systemPromptName(), Map.of());
+        TextBlockParam systemBlock = TextBlockParam.builder()
+                .text(systemPromptText)
+                .cacheControl(CacheControlEphemeral.builder()
+                        .ttl(CacheControlEphemeral.Ttl.TTL_1H)
+                        .build())
+                .build();
         return MessageCreateParams.builder()
                 .model(props.model().getModelId())
                 .maxTokens(request.maxTokens())
-                .system(systemPromptText)
+                .systemOfTextBlockParams(List.of(systemBlock))
                 .addUserMessage(request.userPrompt())
                 .build();
     }

@@ -59,7 +59,7 @@ export const TOPICS: TopicItem[] = [
   // Architecture
   { name: 'DESIGN_PATTERNS',       label: 'Design Patterns',         category: 'Architecture', cssClass: 'architecture' },
   { name: 'MICROSERVICES',         label: 'Microservices',           category: 'Architecture', cssClass: 'architecture' },
-  { name: 'REST',                  label: 'REST',                    category: 'Architecture', cssClass: 'architecture' },
+  { name: 'REST',                  label: 'REST & Web',              category: 'Architecture', cssClass: 'architecture' },
   { name: 'SYSTEM_DESIGN',         label: 'System Design',           category: 'Architecture', cssClass: 'architecture' },
   { name: 'TESTING',               label: 'Testing',                 category: 'Architecture', cssClass: 'architecture' },
 
