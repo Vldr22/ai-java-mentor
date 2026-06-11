@@ -60,7 +60,9 @@ public class LearningFacade {
         log.debug("Preparing session: {}", sessionId);
         Session session = sessionService.getSession(sessionId);
         List<String> questionIds = questionService.prepareSessionQuestions(
-                session.getTopicName(), session.getSessionLength().getMaxQuestions());
+                session.getTopicName(),
+                session.getSessionLength().getMaxQuestions()
+        );
         sessionService.setQuestionIds(sessionId, questionIds);
         return mappingService.toSessionResponse(session, SuccessMessages.SESSION_PREPARED);
     }
@@ -102,20 +104,22 @@ public class LearningFacade {
     public AnswerResponse submitAnswer(String sessionId, SubmitAnswerRequest request) {
         Session session = sessionService.getSession(sessionId);
         Question question = questionService.getQuestionById(request.questionId());
+
         AnswerContext context = new AnswerContext(
                 sessionId,
-                session.getTopicName(),
+                session.getTopicName().name(),
                 request.questionId(),
                 question.getContent(),
                 request.userAnswer(),
                 request.selfEvaluation()
         );
+
         AnswerProcessor processor = answerProcessorMap.get(session.getMode());
         Answer answer = processor.process(context);
 
         questionService.updateQuestionStats(
                 request.questionId(),
-                session.getTopicName(),
+                session.getTopicName().name(),
                 answer.getScore() != null ? answer.getScore() : 0,
                 request.userAnswer()
         );
@@ -134,7 +138,7 @@ public class LearningFacade {
         Question question = questionService.getQuestionById(request.questionId());
         AnswerContext context = new AnswerContext(
                 sessionId,
-                session.getTopicName(),
+                session.getTopicName().name(),
                 request.questionId(),
                 question.getContent(),
                 request.userAnswer(),

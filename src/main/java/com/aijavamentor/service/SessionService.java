@@ -80,7 +80,6 @@ public class SessionService {
         log.debug("Finishing session: {}", sessionId);
         Session session = getSession(sessionId);
         session.setFinishedAt(LocalDateTime.now());
-
         double rounded = Math.round(averageScore * 100.0) / 100.0;
         session.setAverageScore(rounded);
         return sessionRepository.save(session);
@@ -110,16 +109,9 @@ public class SessionService {
         return session.getTotalQuestions() >= session.getSessionLength().getMaxQuestions();
     }
 
-    /**
-     * Создаёт объект сессии с начальными значениями.
-     *
-     * @param topicName название темы
-     * @param mode      режим обучения
-     * @return объект сессии
-     */
     private Session buildSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
         return Session.builder()
-                .topicName(topicName.name())
+                .topicName(topicName)
                 .mode(mode)
                 .startedAt(LocalDateTime.now())
                 .sessionLength(sessionLength)

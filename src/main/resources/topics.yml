@@ -1,0 +1,60 @@
+app:
+  topics:
+    theory:
+      default-limit: 40
+      limits:
+        # Java Core
+        OOP: 80
+        MULTITHREADING: 80
+        COLLECTIONS: 60
+        JVM: 60
+        STREAMS: 60
+        MODERN_JAVA: 60
+        GENERICS: 40
+        EXCEPTIONS: 40
+        STRINGS: 40
+        COMPARABLE_COMPARATOR: 40
+        WRAPPERS: 40
+        KEYWORDS: 40
+        MAVEN: 40
+
+        # Spring
+        SPRING_CORE: 60
+        SPRING_BOOT: 60
+        SPRING_DATA: 60
+        SPRING_SECURITY: 60
+        SPRING_MVC: 60
+        AOP: 40
+        SPRING_TESTING: 40
+
+        # Database
+        SQL: 60
+        HIBERNATE: 60
+        TRANSACTIONS: 40
+        INDEXES: 40
+        MIGRATIONS: 40
+        NOSQL: 40
+        REDIS: 40
+
+        # Architecture
+        DESIGN_PATTERNS: 60
+        MICROSERVICES: 60
+        REST: 60
+        SYSTEM_DESIGN: 60
+        TESTING: 60
+
+        # Tools
+        DOCKER: 40
+        GIT: 40
+        KAFKA: 40
+        CI_CD: 40
+        LOGGING: 40
+
+
+    code-review:
+      default-limit: 40
+      limits: { }
+
+    live-coding:
+      default-limit: 40
+      limits: { }
