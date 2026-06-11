@@ -2,6 +2,7 @@ package com.aijavamentor.domain;
 
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
+import com.aijavamentor.domain.enums.TopicName;
 import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -22,7 +23,7 @@ public class Session {
     private String id;
 
     @Indexed
-    private String topicName;
+    private TopicName topicName;
 
     private LearningMode mode;
 

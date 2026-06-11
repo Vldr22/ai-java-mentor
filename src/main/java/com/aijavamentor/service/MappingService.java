@@ -27,7 +27,7 @@ public class MappingService {
     public SessionResponse toSessionResponse(Session session, String message) {
         return new SessionResponse(
                 session.getId(),
-                session.getTopicName(),
+                session.getTopicName().name(),
                 session.getMode(),
                 session.getSessionLength(),
                 session.getTotalQuestions(),

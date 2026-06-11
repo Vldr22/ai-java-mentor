@@ -1,6 +1,7 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.domain.TopicStats;
+import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.repository.TopicStatsRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -30,14 +31,14 @@ public class TopicStatsService {
      * Обновляет статистику по теме после завершения сессии.
      * Создаёт запись если её ещё нет.
      *
-     * @param topicName    название темы
+     * @param topicName             тема
      * @param sessionTotalQuestions количество вопросов в сессии
-     * @param averageScore средний балл завершённой сессии
+     * @param averageScore          средний балл завершённой сессии
      */
     @Transactional
-    public void updateStats(String topicName, int sessionTotalQuestions, double averageScore) {
+    public void updateStats(TopicName topicName, int sessionTotalQuestions, double averageScore) {
         log.debug("Updating topic stats for: {}", topicName);
-        TopicStats stats = topicStatsRepository.findByTopicName(topicName)
+        TopicStats stats = topicStatsRepository.findByTopicName(topicName.name())
                 .orElseGet(() -> buildNewStats(topicName));
 
         stats.setTotalSessions(stats.getTotalSessions() + 1);
@@ -58,20 +59,13 @@ public class TopicStatsService {
         return topicStatsRepository.findByTopicName(topicName);
     }
 
-    /**
-     * Вычисляет средний балл по всем сессиям темы.
-     *
-     * @param totalScore    сумма средних баллов всех сессий
-     * @param totalSessions количество завершённых сессий
-     * @return средний балл округлённый до 2 знаков
-     */
     private double calculateAverage(double totalScore, int totalSessions) {
         return Math.round(totalScore / totalSessions * 100.0) / 100.0;
     }
 
-    private TopicStats buildNewStats(String topicName) {
+    private TopicStats buildNewStats(TopicName topicName) {
         return TopicStats.builder()
-                .topicName(topicName)
+                .topicName(topicName.name())
                 .totalSessions(0)
                 .totalQuestions(0)
                 .build();
