@@ -18,7 +18,7 @@ public class InsufficientQuestionsException extends RuntimeException {
 
     public static InsufficientQuestionsException forTopic(String topicName, int required, int available) {
         return new InsufficientQuestionsException(
-                String.format("%s%s, required: %d, available: %d",
+                String.format("%s%s, требуется: %d, доступно: %d",
                         ErrorMessages.INSUFFICIENT_QUESTIONS, topicName, required, available),
                 topicName, required, available
         );

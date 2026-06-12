@@ -9,10 +9,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
-/**
- * Административные операции над данными.
- * Используется для сброса и перегенерации вопросов по теме.
- */
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin")

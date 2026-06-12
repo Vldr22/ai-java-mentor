@@ -27,18 +27,4 @@ public class AiServiceException extends RuntimeException {
         );
     }
 
-    public static AiServiceException unknownProvider(String provider) {
-        return new AiServiceException(
-                String.format("%s%s", ErrorMessages.AI_UNKNOWN_PROVIDER, provider),
-                provider
-        );
-    }
-
-    public static AiServiceException unsupportedMode(String mode) {
-        return new AiServiceException(
-                String.format("%s%s", ErrorMessages.AI_UNSUPPORTED_MODE, mode),
-                mode
-        );
-    }
-
 }

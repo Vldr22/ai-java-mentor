@@ -55,9 +55,23 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InsufficientQuestionsException.class)
     @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
     public CommonResponse<Void> handleInsufficientQuestions(InsufficientQuestionsException e) {
-        log.warn("Insufficient questions: topic={}, required={}, available={}",
+        log.warn("Insufficient questions — topic: {}, required: {}, available: {}",
                 e.getTopicName(), e.getRequired(), e.getAvailable());
         return errorResponse(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
+    }
+
+    @ExceptionHandler(LearningModeMismatchException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public CommonResponse<Void> handleLearningModeMismatch(LearningModeMismatchException e) {
+        log.warn("Learning mode mismatch — expected: {}, actual: {}", e.getExpected(), e.getActual());
+        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
+    @ExceptionHandler(StreamingNotSupportedException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public CommonResponse<Void> handleStreamingNotSupported(StreamingNotSupportedException e) {
+        log.warn("Streaming not supported for mode: {}", e.getMode());
+        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     // ========== AI ==========
