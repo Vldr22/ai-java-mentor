@@ -27,10 +27,10 @@ public record AiProperties(
     /**
      * Лимиты токенов по типу задачи.
      * generateQuestions — батч до 20 вопросов, нужен запас.
-     * evaluateAnswer — структурированный JSON с фидбеком, достаточно меньше.
+     * generateFeedback — структурированный JSON с фидбеком, достаточно меньше.
      */
     public record MaxTokensProperties(
             long generateQuestions,
-            long evaluateAnswer
+            long generateFeedback
     ) {}
 }

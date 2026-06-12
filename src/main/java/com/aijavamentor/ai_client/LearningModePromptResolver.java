@@ -6,10 +6,8 @@ import org.springframework.stereotype.Component;
 
 /**
  * Резолвер промптов по режиму обучения.
- * При добавлении нового режима:
- * 1. Добавить case в resolveSystemPrompt и resolveEvaluatePrompt
- * 2. Добавить константы в PromptLoader
- * 3. Создать файлы промптов в resources/prompts/
+ * Вызывается только для режимов с AI-оценкой ответа — FLASHCARD оценивается
+ * самооценкой пользователя и сюда не доходит (см. {@link com.aijavamentor.strategy.flashcard.FlashcardStrategy}).
  */
 @Component
 public class LearningModePromptResolver implements PromptResolver {
@@ -17,16 +15,20 @@ public class LearningModePromptResolver implements PromptResolver {
     @Override
     public String resolveSystemPrompt(LearningMode mode) {
         return switch (mode) {
-            case QUIZ, FLASHCARD -> PromptLoader.SYSTEM_PROMPT_QUIZ;
-            // TODO: case LIVECODING -> PromptLoader.SYSTEM_PROMPT_LIVECODING;
+            case QUIZ -> PromptLoader.SYSTEM_PROMPT_QUIZ;
+            case FLASHCARD -> throw new IllegalStateException(
+                    "FLASHCARD mode does not use AI feedback prompts");
+            // TODO: case LIVE-CODING -> PromptLoader.SYSTEM_PROMPT_LIVECODING;
         };
     }
 
     @Override
-    public String resolveEvaluatePrompt(LearningMode mode) {
+    public String resolveFeedbackPrompt(LearningMode mode) {
         return switch (mode) {
-            case QUIZ, FLASHCARD -> PromptLoader.EVALUATE_ANSWER_QUIZ;
-            // TODO: case LIVECODING -> PromptLoader.EVALUATE_ANSWER_LIVECODING;
+            case QUIZ -> PromptLoader.FEEDBACK_QUIZ;
+            case FLASHCARD -> throw new IllegalStateException(
+                    "FLASHCARD mode does not use AI feedback prompts");
+            // TODO: case LIVE-CODING -> PromptLoader.FEEDBACK_LIVECODING;
         };
     }
 }

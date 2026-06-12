@@ -9,6 +9,9 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
 /**
  * Конфигурация AI клиента.
  * Выбирает реализацию на основе app.ai.provider.
@@ -17,13 +20,22 @@ import org.springframework.context.annotation.Configuration;
 @Configuration
 public class AiClientConfig {
 
+    /**
+     * Исполнитель для асинхронного стриминга ответов AI — по одному виртуальному
+     * потоку на запрос, в соответствии с {@code spring.threads.virtual.enabled}.
+     */
+    @Bean
+    public ExecutorService aiStreamingExecutor() {
+        return Executors.newVirtualThreadPerTaskExecutor();
+    }
+
     @Bean
     public AiClient aiClient(AiProperties aiProperties, PromptLoader promptLoader,
-                             PromptResolver promptResolver) {
+                             PromptResolver promptResolver, ExecutorService aiStreamingExecutor) {
         log.debug("Creating AI client for provider: {}", aiProperties.provider());
         return switch (aiProperties.provider()) {
-            case ANTHROPIC -> new AnthropicAiClient(aiProperties, promptLoader, promptResolver);
-            // TODO: case OPENROUTER -> new OpenRouterAiClient(aiProperties, promptLoader, promptResolver);
+            case ANTHROPIC -> new AnthropicAiClient(aiProperties, promptLoader, promptResolver, aiStreamingExecutor);
+            // TODO: case OPENROUTER -> new OpenRouterAiClient(aiProperties, promptLoader, promptResolver, aiStreamingExecutor);
         };
     }
 }

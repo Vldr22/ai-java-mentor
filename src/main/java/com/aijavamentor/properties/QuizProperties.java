@@ -7,7 +7,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
  */
 @ConfigurationProperties(prefix = "app.quiz")
 public record QuizProperties(
-        boolean aiEvaluationEnabled,
+        boolean aiFeedbackEnabled,
         int batchSize,
         int refillThreshold,
         int maxBatchSize,

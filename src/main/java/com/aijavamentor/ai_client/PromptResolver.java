@@ -11,6 +11,6 @@ public interface PromptResolver {
 
     String resolveSystemPrompt(LearningMode mode);
 
-    String resolveEvaluatePrompt(LearningMode mode);
+    String resolveFeedbackPrompt(LearningMode mode);
 
 }
