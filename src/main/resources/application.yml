@@ -14,7 +14,7 @@ server:
 
 app:
   quiz:
-    ai-evaluation-enabled: ${AI_EVALUATION_ENABLED:false}
+    ai-feedback-enabled: ${AI_FEEDBACK_ENABLED:false}
     batch-size: 20
     refill-threshold: 10
     max-batch-size: 20
@@ -27,4 +27,4 @@ app:
       model: HAIKU
       max-tokens:
         generate-questions: 2048
-        evaluate-answer: 1024
+        generate-feedback: 1024

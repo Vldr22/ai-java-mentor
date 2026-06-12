@@ -1,14 +1,22 @@
 package com.aijavamentor.dto.request;
 
-import com.aijavamentor.domain.enums.SelfEvaluation;
-import jakarta.validation.constraints.NotBlank;
+import com.aijavamentor.domain.enums.LearningMode;
+import com.fasterxml.jackson.annotation.JsonSubTypes;
+import com.fasterxml.jackson.annotation.JsonTypeInfo;
 
-public record SubmitAnswerRequest(
-        @NotBlank(message = "ID вопроса не может быть пустым")
-        String questionId,
+/**
+ * Запрос на отправку ответа пользователя.
+ * Sealed тип — конкретная реализация определяется по полю {@code mode}.
+ */
+@JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "mode", visible = true)
+@JsonSubTypes({
+        @JsonSubTypes.Type(value = QuizAnswerRequest.class, name = "QUIZ"),
+        @JsonSubTypes.Type(value = FlashcardAnswerRequest.class, name = "FLASHCARD")
+})
+public sealed interface SubmitAnswerRequest
+        permits QuizAnswerRequest, FlashcardAnswerRequest {
 
-        String userAnswer,
+    String questionId();
 
-        SelfEvaluation selfEvaluation
-) {
+    LearningMode mode();
 }

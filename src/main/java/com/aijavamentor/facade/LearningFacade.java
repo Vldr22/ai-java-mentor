@@ -7,14 +7,15 @@ import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
-import com.aijavamentor.dto.internal.AnswerContext;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
+import com.aijavamentor.exception.LearningModeMismatchException;
+import com.aijavamentor.exception.StreamingNotSupportedException;
 import com.aijavamentor.service.*;
-import com.aijavamentor.strategy.AnswerProcessor;
-import com.aijavamentor.strategy.ScoreCalculator;
+import com.aijavamentor.strategy.LearningModeStrategy;
+import com.aijavamentor.strategy.StreamingStrategy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
@@ -26,8 +27,8 @@ import java.util.Map;
 /**
  * Фасад для управления процессом обучения.
  * Единая точка входа для контроллеров.
- * Координирует сервисы, процессоры и калькуляторы баллов.
- * Не содержит бизнес-логики — делегирует в соответствующие компоненты.
+ * Владеет инвариантным жизненным циклом сессии, делегируя зависящие от режима
+ * шаги в {@link LearningModeStrategy}. Не содержит mode-специфичной логики.
  */
 @Slf4j
 @Component
@@ -39,22 +40,30 @@ public class LearningFacade {
     private final AnswerService answerService;
     private final MappingService mappingService;
     private final TopicStatsService topicStatsService;
-    private final QuizStreamingService quizStreamingService;
-    private final Map<LearningMode, ScoreCalculator> scoreCalculatorMap;
-    private final Map<LearningMode, AnswerProcessor> answerProcessorMap;
+    private final AiFeedbackStreamer feedbackStreamer;
+    private final Map<LearningMode, LearningModeStrategy<?>> learningStrategies;
 
     /**
-     * Создаёт новую сессию обучения. Возвращает sessionId немедленно.
+     * Создаёт новую сессию обучения. Возвращает sessionId немедленно,
+     * без подготовки вопросов — см. {@link #prepareSession}.
+     *
+     * @param topicName     тема
+     * @param mode          режим обучения
+     * @param sessionLength длина сессии
+     * @return созданная сессия
      */
     public SessionResponse startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
-        log.debug("Starting session: topic={}, mode={}, sessionLength={}", topicName, mode, sessionLength);
+        log.debug("Starting session — topic: {}, mode: {}, sessionLength: {}", topicName, mode, sessionLength);
         Session session = sessionService.startSession(topicName, mode, sessionLength);
         return mappingService.toSessionResponse(session, SuccessMessages.SESSION_STARTED);
     }
 
     /**
      * Подготавливает уникальный список вопросов для сессии.
-     * Вызывается отдельно после создания сессии — может занять время при генерации батча.
+     * Вызывается отдельно после создания сессии — может занять время при генерации новых вопросов.
+     *
+     * @param sessionId идентификатор сессии
+     * @return сессия с подготовленными вопросами
      */
     public SessionResponse prepareSession(String sessionId) {
         log.debug("Preparing session: {}", sessionId);
@@ -69,6 +78,9 @@ public class LearningFacade {
 
     /**
      * Возвращает следующий вопрос в рамках сессии.
+     *
+     * @param sessionId идентификатор сессии
+     * @return следующий вопрос сессии
      */
     public QuestionResponse getNextQuestion(String sessionId) {
         Session session = sessionService.getSession(sessionId);
@@ -79,15 +91,16 @@ public class LearningFacade {
     }
 
     /**
-     * Завершает сессию и считает итоговый результат.
-     * Обновляет статистику по теме.
+     * Завершает сессию, считает итоговый результат и обновляет статистику по теме.
+     *
+     * @param sessionId идентификатор сессии
+     * @return завершённая сессия с итоговым баллом
      */
     public SessionResponse finishSession(String sessionId) {
         log.debug("Finishing session: {}", sessionId);
         Session session = sessionService.getSession(sessionId);
         List<Answer> answers = answerService.getAnswersBySessionId(sessionId);
-        ScoreCalculator calculator = scoreCalculatorMap.get(session.getMode());
-        double averageScore = calculator.calculateAverageScore(answers);
+        double averageScore = strategyFor(session.getMode()).averageScore(answers);
 
         Session finished = sessionService.finishSession(sessionId, averageScore);
         topicStatsService.updateStats(
@@ -99,51 +112,86 @@ public class LearningFacade {
     }
 
     /**
-     * Сохраняет ответ пользователя и возвращает результат.
+     * Обрабатывает ответ пользователя и возвращает результат.
+     *
+     * @param sessionId идентификатор сессии
+     * @param request   ответ пользователя
+     * @return результат обработки ответа
+     * @throws LearningModeMismatchException если режим запроса не совпадает с режимом сессии
      */
     public AnswerResponse submitAnswer(String sessionId, SubmitAnswerRequest request) {
         Session session = sessionService.getSession(sessionId);
         Question question = questionService.getQuestionById(request.questionId());
+        ensureModeMatches(session, request);
 
-        AnswerContext context = new AnswerContext(
-                sessionId,
-                session.getTopicName().name(),
-                request.questionId(),
-                question.getContent(),
-                request.userAnswer(),
-                request.selfEvaluation()
-        );
-
-        AnswerProcessor processor = answerProcessorMap.get(session.getMode());
-        Answer answer = processor.process(context);
-
-        questionService.updateQuestionStats(
-                request.questionId(),
-                session.getTopicName().name(),
-                answer.getScore() != null ? answer.getScore() : 0,
-                request.userAnswer()
-        );
-
-        sessionService.incrementTotalQuestions(sessionId);
-        Session updated = sessionService.getSession(sessionId);
-        boolean sessionCompleted = sessionService.isSessionCompleted(updated);
+        Answer answer = strategyFor(session.getMode()).process(request, question, session);
+        boolean sessionCompleted = recordAnswer(sessionId, session, answer);
         return mappingService.toAnswerResponse(answer, sessionCompleted);
     }
 
     /**
-     * Запускает стриминговую оценку ответа пользователя в режиме QUIZ.
+     * Запускает стриминговый фидбек по ответу. Поддерживается только режимами,
+     * стратегия которых реализует {@link StreamingStrategy} (сейчас QUIZ).
+     *
+     * @param sessionId идентификатор сессии
+     * @param request   ответ пользователя
+     * @return SseEmitter для стриминга фидбека клиенту
+     * @throws StreamingNotSupportedException если режим сессии не поддерживает стриминг
+     * @throws LearningModeMismatchException  если режим запроса не совпадает с режимом сессии
      */
     public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request) {
         Session session = sessionService.getSession(sessionId);
         Question question = questionService.getQuestionById(request.questionId());
-        AnswerContext context = new AnswerContext(
-                sessionId,
+        ensureModeMatches(session, request);
+
+        LearningModeStrategy<?> strategy = learningStrategies.get(session.getMode());
+        if (!(strategy instanceof StreamingStrategy<?> streamingCandidate)) {
+            throw StreamingNotSupportedException.forMode(session.getMode());
+        }
+        return feedbackStreamer.stream(
+                castStreaming(streamingCandidate), request, question, session,
+                (answer, s) -> recordAnswer(sessionId, s, answer));
+    }
+
+    /**
+     * Инвариантный хвост обработки ответа: статистика вопроса, инкремент счётчика
+     * сессии и проверка завершения. Общий для синхронного и стримингового путей.
+     */
+    private boolean recordAnswer(String sessionId, Session session, Answer answer) {
+        int score = answer.getScore() != null ? answer.getScore() : 0;
+        questionService.updateQuestionStats(
+                answer.getQuestionId(),
                 session.getTopicName().name(),
-                request.questionId(),
-                question.getContent(),
-                request.userAnswer(),
-                request.selfEvaluation()
+                score,
+                answer.getUserAnswer()
         );
-        return quizStreamingService.streamAnswer(context);
+        sessionService.incrementTotalQuestions(sessionId);
+        Session updated = sessionService.getSession(sessionId);
+        return sessionService.isSessionCompleted(updated);
+    }
+
+    private void ensureModeMatches(Session session, SubmitAnswerRequest request) {
+        if (session.getMode() != request.mode()) {
+            throw LearningModeMismatchException.forModes(session.getMode(), request.mode());
+        }
+    }
+
+    /**
+     * Достаёт стратегию по режиму. Каст безопасен по инварианту регистрации:
+     * ключ Map равен {@link LearningModeStrategy#mode()} стратегии, поэтому реальный
+     * тип запроса всегда совпадает с {@code T} стратегии (Effective Java, Item 33).
+     */
+    @SuppressWarnings("unchecked")
+    private LearningModeStrategy<SubmitAnswerRequest> strategyFor(LearningMode mode) {
+        return (LearningModeStrategy<SubmitAnswerRequest>) learningStrategies.get(mode);
+    }
+
+    /**
+     * Каст безопасен по тому же инварианту, что {@link #strategyFor}: стратегия
+     * получена по ключу режима, реальный тип запроса всегда совпадает с {@code T}.
+     */
+    @SuppressWarnings("unchecked")
+    private StreamingStrategy<SubmitAnswerRequest> castStreaming(StreamingStrategy<?> streaming) {
+        return (StreamingStrategy<SubmitAnswerRequest>) streaming;
     }
 }

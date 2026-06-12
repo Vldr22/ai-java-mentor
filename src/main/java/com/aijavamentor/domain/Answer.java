@@ -1,7 +1,6 @@
 package com.aijavamentor.domain;
 
 import com.aijavamentor.domain.enums.SelfEvaluation;
-import com.aijavamentor.dto.response.AiFeedbackResponse;
 import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -27,7 +26,7 @@ public class Answer {
 
     private String userAnswer;
 
-    private AiFeedbackResponse aiFeedback;
+    private AiFeedback aiFeedback;
 
     private Integer score;
 

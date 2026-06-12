@@ -1,8 +1,7 @@
 package com.aijavamentor.config;
 
 import com.aijavamentor.domain.enums.LearningMode;
-import com.aijavamentor.strategy.AnswerProcessor;
-import com.aijavamentor.strategy.ScoreCalculator;
+import com.aijavamentor.strategy.LearningModeStrategy;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,39 +11,23 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Конфигурация стратегий и процессоров обучения.
- * Собирает все реализации {@link ScoreCalculator} и {@link AnswerProcessor}
- * в Map по режиму обучения для быстрого доступа в фасаде.
- * Добавление нового режима требует только новой реализации интерфейсов —
- * конфигурация подхватит их автоматически.
+ * Конфигурация стратегий обучения.
+ * Собирает все реализации {@link LearningModeStrategy} в Map по режиму обучения,
+ * чтобы фасад мог выбрать нужную стратегию по режиму запроса. Добавление нового
+ * режима требует только новой реализации — конфигурация подхватит её автоматически.
  */
 @Configuration
 public class LearningConfig {
 
     /**
-     * Создаёт Map калькуляторов баллов по режиму обучения.
+     * Создаёт Map стратегий по режиму обучения.
      *
-     * @param calculators все реализации {@link ScoreCalculator} в контексте
-     * @return Map режим → калькулятор
+     * @param strategies все реализации {@link LearningModeStrategy} в контексте
+     * @return Map режим → стратегия
      */
     @Bean
-    public Map<LearningMode, ScoreCalculator> scoreCalculatorMap(
-            List<ScoreCalculator> calculators) {
-        return calculators.stream()
-                .collect(Collectors.toMap(ScoreCalculator::getMode, Function.identity()));
+    public Map<LearningMode, LearningModeStrategy<?>> learningStrategies(List<LearningModeStrategy<?>> strategies) {
+        return strategies.stream()
+                .collect(Collectors.toMap(LearningModeStrategy::mode, Function.identity()));
     }
-
-    /**
-     * Создаёт Map процессоров ответов по режиму обучения.
-     *
-     * @param processors все реализации {@link AnswerProcessor} в контексте
-     * @return Map режим → процессор
-     */
-    @Bean
-    public Map<LearningMode, AnswerProcessor> answerProcessorMap(
-            List<AnswerProcessor> processors) {
-        return processors.stream()
-                .collect(Collectors.toMap(AnswerProcessor::getMode, Function.identity()));
-    }
-
 }

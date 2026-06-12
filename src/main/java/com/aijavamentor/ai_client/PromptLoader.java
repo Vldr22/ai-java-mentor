@@ -27,7 +27,7 @@ public class PromptLoader implements ResourceLoaderAware {
 
     // QUIZ
     public static final String SYSTEM_PROMPT_QUIZ = "system-prompt-quiz";
-    public static final String EVALUATE_ANSWER_QUIZ = "evaluate-answer-quiz";
+    public static final String FEEDBACK_QUIZ = "feedback-quiz";
     public static final String GENERATE_QUESTION_QUIZ = "generate-question-quiz";
 
     private ResourceLoader resourceLoader;
@@ -41,7 +41,7 @@ public class PromptLoader implements ResourceLoaderAware {
     @PostConstruct
     public void loadPrompts() {
         prompts.put(SYSTEM_PROMPT_QUIZ, loadFile(SYSTEM_PROMPT_QUIZ));
-        prompts.put(EVALUATE_ANSWER_QUIZ, loadFile(EVALUATE_ANSWER_QUIZ));
+        prompts.put(FEEDBACK_QUIZ, loadFile(FEEDBACK_QUIZ));
         prompts.put(GENERATE_QUESTION_QUIZ, loadFile(GENERATE_QUESTION_QUIZ));
         log.debug("Loaded {} prompts", prompts.size());
     }

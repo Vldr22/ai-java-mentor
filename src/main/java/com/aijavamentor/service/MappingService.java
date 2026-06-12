@@ -1,17 +1,21 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.constants.SuccessMessages;
+import com.aijavamentor.domain.AiFeedback;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.LearningMode;
+import com.aijavamentor.dto.response.AiFeedbackResponse;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+
+import java.util.List;
 
 /**
  * Сервис маппинга доменных объектов в DTO.
@@ -56,11 +60,28 @@ public class MappingService {
         return new AnswerResponse(
                 answer.getId(),
                 answer.getScore(),
-                answer.getAiFeedback(),
+                toAiFeedbackResponse(answer.getAiFeedback()),
                 answer.getSelfEvaluation(),
                 sessionCompleted,
                 SuccessMessages.ANSWER_SAVED
         );
+    }
+
+    /**
+     * Маппинг AiFeedback → AiFeedbackResponse.
+     * Возвращает null для FLASHCARD-ответов, где AI фидбек не заполняется.
+     */
+    private AiFeedbackResponse toAiFeedbackResponse(AiFeedback feedback) {
+        if (feedback == null) {
+            return null;
+        }
+        List<AiFeedbackResponse.ExplanationBlock> explanation = feedback.explanation() == null
+                ? null
+                : feedback.explanation().stream()
+                        .map(block -> new AiFeedbackResponse.ExplanationBlock(
+                                block.type(), block.content(), block.language()))
+                        .toList();
+        return new AiFeedbackResponse(feedback.score(), feedback.feedback(), explanation);
     }
 
     /**

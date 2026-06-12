@@ -13,7 +13,6 @@ import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -39,17 +38,11 @@ public class SessionService {
      * @return созданная сессия
      */
     public Session startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
-        log.debug("Starting session for topic: {}, mode {}, length: {}", topicName, mode, sessionLength);
+        log.debug("Starting session for topic: {}, mode: {}, length: {}", topicName, mode, sessionLength);
         Session session = buildSession(topicName, mode, sessionLength);
         return sessionRepository.save(session);
     }
 
-    /**
-     * Возвращает сессию по идентификатору.
-     *
-     * @param sessionId идентификатор сессии
-     * @return сессия
-     */
     public Session getSession(String sessionId) {
         return sessionRepository.findById(sessionId)
                 .orElseThrow(() -> ResourceNotFoundException.sessionById(sessionId));
@@ -75,7 +68,6 @@ public class SessionService {
      * @param averageScore средний балл рассчитанный калькулятором
      * @return завершённая сессия
      */
-    @Transactional
     public Session finishSession(String sessionId, double averageScore) {
         log.debug("Finishing session: {}", sessionId);
         Session session = getSession(sessionId);

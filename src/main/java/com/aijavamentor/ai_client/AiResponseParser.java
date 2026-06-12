@@ -1,6 +1,6 @@
 package com.aijavamentor.ai_client;
 
-import com.aijavamentor.dto.response.AiFeedbackResponse;
+import com.aijavamentor.domain.AiFeedback;
 import com.aijavamentor.exception.AiParseException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -24,10 +24,7 @@ public class AiResponseParser {
 
     private static final String FIELD_QUESTIONS = "questions";
 
-    /**
-     * Убирает markdown блоки из ответа AI.
-     */
-    public String cleanMarkdown(String response) {
+    private String cleanMarkdown(String response) {
         return response
                 .replaceAll("(?s)```json\\s*", "")
                 .replaceAll("(?s)```\\s*", "")
@@ -35,18 +32,19 @@ public class AiResponseParser {
     }
 
     /**
-     * Парсит JSON ответ AI в объект AiFeedbackResponse.
+     * Парсит JSON ответ AI в доменный объект AiFeedback.
      *
      * @param response сырой ответ от AI
      * @return распарсенный фидбек
      * @throws AiParseException если парсинг не удался
      */
-    public AiFeedbackResponse parseFeedback(String response) {
+    public AiFeedback parseFeedback(String response) {
         try {
             String cleaned = cleanMarkdown(response);
-            return objectMapper.readValue(cleaned, AiFeedbackResponse.class);
+            return objectMapper.readValue(cleaned, AiFeedback.class);
         } catch (Exception e) {
-            log.error("Failed to parse AI feedback: {}", response, e);
+            log.error("Failed to parse AI feedback", e);
+            log.debug("Raw AI feedback response: {}", response);
             throw AiParseException.feedbackParseFailed();
         }
     }
@@ -57,6 +55,7 @@ public class AiResponseParser {
      *
      * @param response сырой JSON ответ от AI
      * @return список вопросов
+     * @throws AiParseException если парсинг не удался
      */
     public List<String> parseQuestions(String response) {
         try {
@@ -66,7 +65,8 @@ public class AiResponseParser {
             root.get(FIELD_QUESTIONS).forEach(node -> questions.add(node.asText()));
             return questions;
         } catch (Exception e) {
-            log.error("Failed to parse questions batch: {}", response, e);
+            log.error("Failed to parse questions batch", e);
+            log.debug("Raw questions batch response: {}", response);
             throw AiParseException.questionsParseFailed();
         }
     }

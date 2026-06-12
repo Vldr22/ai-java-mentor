@@ -2,6 +2,7 @@ package com.aijavamentor.ai_client;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.core.http.StreamResponse;
 import com.anthropic.models.messages.*;
 import com.aijavamentor.exception.AiServiceException;
 import com.aijavamentor.properties.AiProperties;
@@ -11,6 +12,7 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
 
 /**
  * AI клиент для Anthropic Claude API.
@@ -31,12 +33,14 @@ public class AnthropicAiClient implements AiClient {
     private final PromptLoader promptLoader;
     private final PromptResolver promptResolver;
     private final AnthropicClient client;
+    private final ExecutorService streamingExecutor;
 
     public AnthropicAiClient(AiProperties aiProperties, PromptLoader promptLoader,
-                             PromptResolver promptResolver) {
+                             PromptResolver promptResolver, ExecutorService streamingExecutor) {
         this.props = aiProperties.anthropic();
         this.promptLoader = promptLoader;
         this.promptResolver = promptResolver;
+        this.streamingExecutor = streamingExecutor;
         this.client = AnthropicOkHttpClient.builder()
                 .apiKey(props.apiKey())
                 .build();
@@ -45,6 +49,10 @@ public class AnthropicAiClient implements AiClient {
 
     /**
      * Генерирует батч вопросов по теме за один API запрос.
+     *
+     * @param topicName тема
+     * @param count     количество вопросов в батче
+     * @return сырой текст ответа модели
      */
     @Override
     public String generateQuestions(String topicName, int count) {
@@ -60,25 +68,32 @@ public class AnthropicAiClient implements AiClient {
     }
 
     /**
-     * Оценивает ответ пользователя синхронно.
+     * Генерирует фидбек по ответу пользователя синхронно.
+     *
+     * @param request запрос на генерацию фидбека
+     * @return сырой текст ответа модели
      */
     @Override
-    public String evaluateAnswerSync(AiEvaluationRequest request) {
-        return callApi(buildEvaluationApiRequest(request));
+    public String generateFeedbackSync(AiFeedbackRequest request) {
+        return callApi(buildFeedbackApiRequest(request));
     }
 
     /**
-     * Оценивает ответ пользователя в режиме стриминга.
+     * Генерирует фидбек по ответу пользователя в режиме стриминга.
      * Отправляет дельты текста в SseEmitter по мере генерации.
      * Накапливает полный текст и возвращает его по завершению стрима.
+     *
+     * @param request запрос на генерацию фидбека
+     * @param emitter SSE-эмиттер для отправки дельт текста клиенту
+     * @return future с полным накопленным текстом ответа модели
      */
     @Override
-    public CompletableFuture<String> evaluateAnswerStream(AiEvaluationRequest request, SseEmitter emitter) {
-        AnthropicApiCall apiCall = buildEvaluationApiRequest(request);
+    public CompletableFuture<String> generateFeedbackStream(AiFeedbackRequest request, SseEmitter emitter) {
+        AnthropicApiCall apiCall = buildFeedbackApiRequest(request);
 
         return CompletableFuture.supplyAsync(() -> {
             StringBuilder accumulated = new StringBuilder();
-            try (var stream = client.messages().createStreaming(buildParams(apiCall))) {
+            try (StreamResponse<RawMessageStreamEvent> stream = client.messages().createStreaming(buildParams(apiCall))) {
                 stream.stream()
                         .peek(event -> event.messageDelta()
                                 .ifPresent(delta -> logUsage(delta.usage())))
@@ -90,7 +105,7 @@ public class AnthropicAiClient implements AiClient {
                             try {
                                 emitter.send(SseEmitter.event().data(chunk));
                             } catch (Exception e) {
-                                log.error("Error sending SSE event: {}", e.getMessage());
+                                log.error("Error sending SSE event: {}", e.getMessage(), e);
                             }
                         });
             } catch (Exception e) {
@@ -99,19 +114,19 @@ public class AnthropicAiClient implements AiClient {
                 throw AiServiceException.streamFailed(PROVIDER_NAME);
             }
             return accumulated.toString();
-        });
+        }, streamingExecutor);
     }
 
-    private AnthropicApiCall buildEvaluationApiRequest(AiEvaluationRequest request) {
+    private AnthropicApiCall buildFeedbackApiRequest(AiFeedbackRequest request) {
         String userPrompt = promptLoader.getPrompt(
-                promptResolver.resolveEvaluatePrompt(request.mode()), Map.of(
+                promptResolver.resolveFeedbackPrompt(request.mode()), Map.of(
                         PARAM_QUESTION, request.question(),
                         PARAM_USER_ANSWER, request.userAnswer()
                 ));
         return new AnthropicApiCall(
                 userPrompt,
                 promptResolver.resolveSystemPrompt(request.mode()),
-                props.maxTokens().evaluateAnswer()
+                props.maxTokens().generateFeedback()
         );
     }
 
