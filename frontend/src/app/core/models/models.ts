@@ -66,11 +66,19 @@ export interface TopicStats {
 }
 
 // ===== Requests =====
-export interface AnswerRequest {
+export interface QuizAnswerRequest {
   questionId: string;
-  userAnswer?: string;
-  selfEvaluation?: SelfEvaluation;
+  userAnswer: string;
+  mode: 'QUIZ';
 }
+
+export interface FlashcardAnswerRequest {
+  questionId: string;
+  selfEvaluation: SelfEvaluation;
+  mode: 'FLASHCARD';
+}
+
+export type AnswerRequest = QuizAnswerRequest | FlashcardAnswerRequest;
 
 // ===== Responses =====
 export interface ExplanationBlock {
