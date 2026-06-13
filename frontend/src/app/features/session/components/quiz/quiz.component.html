@@ -9,6 +9,7 @@
     <div class="quiz__actions">
       <button
         class="btn-primary"
+        [class.is-loading]="isSubmitting()"
         [disabled]="isSubmitting() || !answerValue().trim()"
         (click)="answered.emit(answerValue())">
         @if (isSubmitting()) {
