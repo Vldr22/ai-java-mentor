@@ -53,7 +53,7 @@
     background: color-mix(in srgb, var(--ai) 80%, white);
   }
 
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
+  &:disabled { opacity: 0.4; cursor: progress; }
 }
 
 .btn-unknown {
@@ -78,5 +78,5 @@
     background: var(--accent-hover);
   }
 
-  &:disabled { opacity: 0.4; cursor: not-allowed; }
+  &:disabled { opacity: 0.4; cursor: progress; }
 }

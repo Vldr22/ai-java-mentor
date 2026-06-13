@@ -158,6 +158,12 @@ button {
   }
 }
 
+// Курсор загрузки: progress во время async-операции (не not-allowed)
+.btn-primary.is-loading:disabled,
+.btn-secondary.is-loading:disabled {
+  cursor: progress;
+}
+
 // ===== Global Utilities =====
 .page-loader {
   display: flex;

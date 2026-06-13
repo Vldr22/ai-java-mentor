@@ -71,7 +71,8 @@ export class SessionStateService {
 
     this.api.submitAnswerStream(this.sessionId(), {
       questionId: this.question()!.questionId,
-      userAnswer
+      userAnswer,
+      mode: 'QUIZ'
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
@@ -98,7 +99,8 @@ export class SessionStateService {
 
     this.api.submitAnswer(this.sessionId(), {
       questionId: this.question()!.questionId,
-      selfEvaluation: evaluation
+      selfEvaluation: evaluation,
+      mode: 'FLASHCARD'
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
