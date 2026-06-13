@@ -17,9 +17,9 @@
       <div class="session__content">
 
         <header class="session__header">
-          <button class="btn-back" (click)="goHome()">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-            Назад
+          <button class="btn-back" (click)="requestAbandon()">
+            <span class="material-symbols-outlined" aria-hidden="true">logout</span>
+            Прервать сессию
           </button>
           <span class="session__progress-label">
             {{ state.questionNumber() }} / {{ state.maxQuestions() }}
@@ -73,5 +73,15 @@
         </button>
       </div>
     }
+  }
+
+  @if (showAbandonConfirm()) {
+    <ajm-confirm-dialog
+      title="Прервать сессию?"
+      message="Прогресс этой сессии не сохранится в статистику."
+      confirmLabel="Прервать"
+      cancelLabel="Отмена"
+      (confirmed)="confirmAbandon()"
+      (cancelled)="cancelAbandon()"/>
   }
 </div>

@@ -1,0 +1,44 @@
+.confirm-dialog {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  max-width: 420px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+
+  &__backdrop {
+    position: fixed;
+    inset: 0;
+    background: color-mix(in srgb, var(--bg) 70%, transparent);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-md);
+    z-index: 100;
+  }
+
+  &__title {
+    margin: 0;
+    font-family: var(--font-display), sans-serif;
+    font-size: var(--font-size-xl);
+    font-weight: 700;
+    color: var(--text);
+  }
+
+  &__message {
+    margin: 0;
+    font-size: var(--font-size-md);
+    color: var(--muted);
+    line-height: 1.6;
+  }
+
+  &__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+    margin-top: var(--spacing-xs);
+  }
+}

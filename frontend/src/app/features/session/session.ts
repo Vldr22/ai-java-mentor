@@ -1,17 +1,18 @@
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NavigationService } from '@core/services/navigation.service';
 import {LearningMode, SessionLength} from '@core/models/models';
 import { SessionStateService } from './session-state.service';
 import {QuizComponent} from '@features/session/components/quiz/quiz.component';
 import {FlashcardComponent} from '@features/session/components/flashcard/flashcard.component';
+import {ConfirmDialogComponent} from '@shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
   selector: 'ajm-session',
   templateUrl: './session.html',
   styleUrl: './session.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [QuizComponent, FlashcardComponent],
+  imports: [QuizComponent, FlashcardComponent, ConfirmDialogComponent],
   providers: [SessionStateService]
 })
 export class SessionComponent implements OnInit {
@@ -19,6 +20,8 @@ export class SessionComponent implements OnInit {
   private readonly nav = inject(NavigationService);
 
   protected readonly state = inject(SessionStateService);
+
+  protected readonly showAbandonConfirm = signal(false);
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('id');
@@ -33,5 +36,21 @@ export class SessionComponent implements OnInit {
 
   protected goHome(): void {
     this.nav.goHome();
+  }
+
+  protected requestAbandon(): void {
+    if (this.state.answeredCount() === 0) {
+      this.nav.goHome();
+      return;
+    }
+    this.showAbandonConfirm.set(true);
+  }
+
+  protected confirmAbandon(): void {
+    this.nav.goHome();
+  }
+
+  protected cancelAbandon(): void {
+    this.showAbandonConfirm.set(false);
   }
 }

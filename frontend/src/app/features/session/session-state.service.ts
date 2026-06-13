@@ -25,6 +25,7 @@ export class SessionStateService {
   readonly isStreaming = signal(false);
   readonly isSubmitting = signal(false);
   readonly isSessionCompleted = signal(false);
+  readonly answeredCount = signal(0);
 
   // ===== Computed =====
   readonly maxQuestions = computed(() => {
@@ -83,6 +84,7 @@ export class SessionStateService {
             this.isSubmitting.set(false);
             this.isStreaming.set(false);
             this.isSessionCompleted.set(event.complete.sessionCompleted);
+            this.answeredCount.update(n => n + 1);
           }
         },
         error: () => {
@@ -106,6 +108,7 @@ export class SessionStateService {
       .subscribe({
         next: answer => {
           this.isSubmitting.set(false);
+          this.answeredCount.update(n => n + 1);
           if (answer.sessionCompleted) {
             this.finishSession();
           } else {
