@@ -56,7 +56,10 @@
                [innerHTML]="block.content | markdown">
           </div>
         } @else if (block.type === 'code') {
-          <pre class="feedback__code"><code [innerHTML]="highlightCode(block.content, block.language || 'java')"></code></pre>
+          <div class="feedback__code-block">
+            <span class="feedback__code-lang">{{ block.language || 'java' }}</span>
+            <pre class="feedback__code"><code [innerHTML]="highlightCode(block.content, block.language || 'java')"></code></pre>
+          </div>
         }
       }
     </div>

@@ -2,6 +2,7 @@ import {ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input, 
 import {MarkdownPipe} from '@shared/pipes/markdown.pipe';
 import {AiFeedbackResponse, Question} from '@core/models/models';
 import {highlightCode} from '@shared/utils/highlight.utils';
+import {parseAiFeedback} from '@shared/utils/feedback.utils';
 
 @Component({
   selector: 'ajm-quiz',
@@ -24,16 +25,7 @@ export class QuizComponent {
   protected readonly answerValue = signal('');
   protected readonly highlightCode = highlightCode;
 
-  protected readonly parsedFeedback = computed<AiFeedbackResponse | null>(() => {
-    if (this.isStreaming() || !this.streamingText()) return null;
-    try {
-      const cleaned = this.streamingText()
-        .replace(/```json\s*/g, '')
-        .replace(/```\s*$/g, '')
-        .trim();
-      return JSON.parse(cleaned) as AiFeedbackResponse;
-    } catch {
-      return null;
-    }
-  });
+  protected readonly parsedFeedback = computed<AiFeedbackResponse | null>(() =>
+    this.isStreaming() ? null : parseAiFeedback(this.streamingText())
+  );
 }
