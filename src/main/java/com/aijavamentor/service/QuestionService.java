@@ -5,6 +5,7 @@ import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.exception.InsufficientQuestionsException;
 import com.aijavamentor.exception.ResourceNotFoundException;
+import com.aijavamentor.properties.QuizProperties;
 import com.aijavamentor.repository.QuestionRepository;
 import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.service.cache.QuestionRankingService;
@@ -35,6 +36,7 @@ public class QuestionService {
     private final QuestionCacheService questionCacheService;
     private final QuestionGenerationService questionGenerationService;
     private final MongoTemplate mongoTemplate;
+    private final QuizProperties quizProperties;
 
     /**
      * Возвращает вопрос по идентификатору из Redis, при miss — из MongoDB.
@@ -104,7 +106,7 @@ public class QuestionService {
         if (before == null) {
             return;
         }
-        if (score > before.getBestScore()) {
+        if (score >= quizProperties.exemplaryMinScore() && score > before.getBestScore()) {
             mongoTemplate.updateFirst(query, Update.update("bestAnswer", userAnswer), Question.class);
         }
         rankingService.incrementScore(topicName, questionId);

@@ -9,8 +9,10 @@ import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.response.AiFeedbackResponse;
 import com.aijavamentor.dto.response.AnswerResponse;
+import com.aijavamentor.dto.response.AnsweredQuestionSummary;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
+import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -37,6 +39,36 @@ public class MappingService {
                 session.getTotalQuestions(),
                 session.getAverageScore(),
                 message
+        );
+    }
+
+    /**
+     * Маппинг Session + ответов → SessionResultResponse.
+     */
+    public SessionResultResponse toSessionResultResponse(Session session,
+                                                         List<AnsweredQuestionSummary> answers,
+                                                         String message) {
+        return new SessionResultResponse(
+                session.getId(),
+                session.getTopicName().name(),
+                session.getMode(),
+                session.getSessionLength(),
+                session.getTotalQuestions(),
+                session.getAverageScore(),
+                message,
+                answers
+        );
+    }
+
+    /**
+     * Маппинг Question + нормализованный балл → AnsweredQuestionSummary.
+     * Балл считает стратегия режима через {@code answerScore} — едина валюта 0-10 для всех режимов.
+     */
+    public AnsweredQuestionSummary toAnsweredQuestionSummary(Question question, int score) {
+        return new AnsweredQuestionSummary(
+                question.getId(),
+                question.getContent(),
+                score
         );
     }
 

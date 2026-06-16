@@ -3,6 +3,7 @@ import {MarkdownPipe} from '@shared/pipes/markdown.pipe';
 import {AiFeedbackResponse, Question} from '@core/models/models';
 import {highlightCode} from '@shared/utils/highlight.utils';
 import {parseAiFeedback} from '@shared/utils/feedback.utils';
+import {getScoreClass} from '@shared/utils/score.utils';
 
 @Component({
   selector: 'ajm-quiz',
@@ -27,5 +28,9 @@ export class QuizComponent {
 
   protected readonly parsedFeedback = computed<AiFeedbackResponse | null>(() =>
     this.isStreaming() ? null : parseAiFeedback(this.streamingText())
+  );
+
+  protected readonly feedbackScoreClass = computed(() =>
+    this.parsedFeedback() ? getScoreClass(this.parsedFeedback()!.score) : ''
   );
 }

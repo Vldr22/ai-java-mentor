@@ -1,3 +1,5 @@
+@import 'highlight.js/styles/atom-one-dark.css';
+
 // ===== CSS Variables =====
 :root {
   // Surfaces
@@ -163,6 +165,11 @@ button {
 .btn-secondary.is-loading:disabled {
   cursor: progress;
 }
+
+// ===== Score Colors =====
+.score--high { color: var(--success); }
+.score--mid  { color: var(--warning); }
+.score--low  { color: var(--error); }
 
 // ===== Global Utilities =====
 .page-loader {

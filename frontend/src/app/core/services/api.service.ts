@@ -6,6 +6,7 @@ import {environment} from '@env/environment';
 import {
   CommonResponse,
   Session,
+  SessionResult,
   Question,
   AnswerRequest,
   AnswerResponse,
@@ -49,9 +50,9 @@ export class ApiService {
     return this.sse.post(`${this.base}/sessions/${sessionId}/answers/stream`, body);
   }
 
-  finishSession(sessionId: string): Observable<Session> {
+  finishSession(sessionId: string): Observable<SessionResult> {
     return this.http
-      .post<CommonResponse<Session>>(`${this.base}/sessions/${sessionId}/finish`, {})
+      .post<CommonResponse<SessionResult>>(`${this.base}/sessions/${sessionId}/finish`, {})
       .pipe(map(r => r.data));
   }
 

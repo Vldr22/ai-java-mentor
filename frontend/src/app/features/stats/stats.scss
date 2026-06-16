@@ -50,6 +50,47 @@
   }
 }
 
+// ===== Answers List =====
+.answers-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-xs);
+}
+
+.answer-row {
+  display: grid;
+  grid-template-columns: 24px 1fr auto;
+  align-items: center;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-md);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+
+  &__num {
+    font-size: var(--font-size-xs);
+    color: var(--muted);
+    text-align: center;
+  }
+
+  &__question {
+    font-size: var(--font-size-sm);
+    color: var(--text);
+    line-height: 1.4;
+  }
+
+  &__score {
+    font-family: var(--font-display), sans-serif;
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    white-space: nowrap;
+  }
+
+  &__eval {
+    font-size: 18px;
+  }
+}
+
 // ===== Stat Card =====
 .stat-card {
   background: var(--surface);

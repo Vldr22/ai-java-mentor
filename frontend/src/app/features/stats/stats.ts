@@ -1,8 +1,8 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { NavigationService } from '@core/services/navigation.service';
-import { Session } from '@core/models/models';
-import { getScoreWidth } from '@shared/utils/score.utils';
+import { SessionResult } from '@core/models/models';
+import { getScoreClass, getScoreWidth } from '@shared/utils/score.utils';
 
 @Component({
   selector: 'ajm-stats',
@@ -16,13 +16,21 @@ export class StatsComponent implements OnInit {
   private readonly nav = inject(NavigationService);
 
   protected readonly topicName = signal<string>('');
-  protected readonly session = signal<Session | null>(null);
+  protected readonly session = signal<SessionResult | null>(null);
 
   protected readonly getScoreWidth = getScoreWidth;
 
+  protected scoreClass(score: number): string {
+    return `answer-row__score ${getScoreClass(score)}`;
+  }
+
+  protected evalClass(score: number): string {
+    return `answer-row__eval material-symbols-outlined ${getScoreClass(score)}`;
+  }
+
   ngOnInit(): void {
     const topic = this.route.snapshot.paramMap.get('topicName');
-    const session = history.state?.session as Session | undefined;
+    const session = history.state?.session as SessionResult | undefined;
 
     if (!topic) {
       this.nav.goHome();
