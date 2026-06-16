@@ -86,8 +86,8 @@
   }
 
   &__text {
-    font-size: var(--font-size-md);
-    color: var(--text);
+    font-size: var(--font-size-lg);
+    color: var(--text-strong);
     line-height: 1.7;
   }
 
@@ -105,9 +105,9 @@
   }
 
   &__sub-text {
-    font-size: var(--font-size-md);
-    color: var(--text);
-    line-height: 1.7;
+    font-size: var(--font-size-lg);
+    color: var(--text-strong);
+    line-height: 1.8;
   }
 
   &__code-block {
