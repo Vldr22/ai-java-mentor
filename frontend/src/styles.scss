@@ -36,6 +36,7 @@
   --font-text:    system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   // Shape
+  --radius-sm: 7px;
   --radius:    10px;
   --radius-lg: 14px;
 
@@ -104,44 +105,12 @@ button {
 }
 
 // ===== Global Buttons =====
-.btn-primary {
+// Общая геометрия всех кнопок — варианты добавляют только цвет и паддинг
+%btn {
   display: inline-flex;
   align-items: center;
   gap: var(--spacing-xs);
-  background: var(--accent);
-  color: var(--bg);
-  border: none;
-  border-radius: 7px;
-  padding: 9px var(--spacing-lg);
-  font-family: var(--font-mono), monospace;
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  cursor: pointer;
-  transition: background 0.15s;
-
-  .material-symbols-outlined {
-    font-size: var(--icon-size-md);
-  }
-
-  &:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
-}
-
-.btn-secondary {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
-  background: var(--surface-2);
-  color: var(--muted);
-  border: 1px solid var(--border);
-  border-radius: 7px;
-  padding: 9px var(--spacing-lg);
+  border-radius: var(--radius-sm);
   font-family: var(--font-mono), monospace;
   font-size: var(--font-size-md);
   cursor: pointer;
@@ -151,15 +120,73 @@ button {
     font-size: var(--icon-size-md);
   }
 
-  &:hover:not(:disabled) {
-    color: var(--text);
-    border-color: var(--border-hover);
-  }
-
   &:disabled {
     opacity: 0.4;
     cursor: not-allowed;
   }
+}
+
+.btn-primary {
+  @extend %btn;
+  background: var(--accent);
+  color: var(--bg);
+  border: none;
+  padding: 9px var(--spacing-lg);
+  font-weight: 700;
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+}
+
+.btn-secondary {
+  @extend %btn;
+  background: var(--surface-2);
+  color: var(--muted);
+  border: 1px solid var(--border);
+  padding: 9px var(--spacing-lg);
+
+  &:hover:not(:disabled) {
+    color: var(--text);
+    border-color: var(--border-hover);
+  }
+}
+
+// Самооценка в режиме карточек — те же primary-кнопки на всю ширину, разный цвет
+.btn-known,
+.btn-unknown {
+  @extend %btn;
+  justify-content: center;
+  color: var(--bg);
+  border: none;
+  padding: 9px var(--spacing-lg);
+  font-weight: 700;
+
+  &:disabled {
+    cursor: progress;
+  }
+}
+
+.btn-known {
+  background: var(--ai);
+
+  &:hover:not(:disabled) {
+    background: color-mix(in srgb, var(--ai) 80%, white);
+  }
+}
+
+.btn-unknown {
+  background: var(--accent);
+
+  &:hover:not(:disabled) {
+    background: var(--accent-hover);
+  }
+}
+
+// Модификатор: кнопка на всю ширину контейнера с центрированным содержимым
+.btn-block {
+  width: 100%;
+  justify-content: center;
 }
 
 // Курсор загрузки: progress во время async-операции (не not-allowed)
@@ -195,22 +222,11 @@ button {
 }
 
 .btn-back {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--spacing-xs);
+  @extend %btn;
   background: none;
   border: 1px solid var(--border);
-  border-radius: var(--radius);
   color: var(--muted);
-  font-family: var(--font-mono), monospace;
-  font-size: var(--font-size-md);
   padding: var(--spacing-sm) var(--spacing-md);
-  cursor: pointer;
-  transition: all 0.15s;
-
-  .material-symbols-outlined {
-    font-size: var(--icon-size-md);
-  }
 
   &:hover {
     color: var(--text);

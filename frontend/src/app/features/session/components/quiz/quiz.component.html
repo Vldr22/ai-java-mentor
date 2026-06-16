@@ -8,7 +8,7 @@
       [disabled]="isSubmitting()"></textarea>
     <div class="quiz__actions">
       <button
-        class="btn-primary"
+        class="btn-primary btn-block"
         [class.is-loading]="isSubmitting()"
         [disabled]="isSubmitting() || !answerValue().trim()"
         (click)="answered.emit(answerValue())">
@@ -64,7 +64,7 @@
       }
     </div>
     <div class="feedback__actions">
-      <button class="btn-primary" (click)="next.emit()">
+      <button class="btn-primary btn-block" (click)="next.emit()">
         @if (isLastQuestion()) {
           <span class="material-symbols-outlined" aria-hidden="true">flag</span>
           Завершить сессию
