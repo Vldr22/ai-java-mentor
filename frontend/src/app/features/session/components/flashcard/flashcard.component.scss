@@ -28,55 +28,10 @@
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--spacing-sm);
+
+    // Одиночная кнопка "Показать ответ" занимает всю ширину грида
+    .btn-primary {
+      grid-column: 1 / -1;
+    }
   }
-}
-
-.btn-known {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-xs);
-  background: var(--ai);
-  color: var(--bg);
-  border: none;
-  border-radius: 7px;
-  padding: 11px;
-  font-family: var(--font-mono), monospace;
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s;
-
-  .material-symbols-outlined { font-size: var(--icon-size-lg); }
-
-  &:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--ai) 80%, white);
-  }
-
-  &:disabled { opacity: 0.4; cursor: progress; }
-}
-
-.btn-unknown {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--spacing-xs);
-  background: var(--accent);
-  color: var(--bg);
-  border: none;
-  border-radius: 7px;
-  padding: 11px;
-  font-family: var(--font-mono), monospace;
-  font-size: var(--font-size-md);
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.15s;
-
-  .material-symbols-outlined { font-size: var(--icon-size-lg); }
-
-  &:hover:not(:disabled) {
-    background: var(--accent-hover);
-  }
-
-  &:disabled { opacity: 0.4; cursor: progress; }
 }
