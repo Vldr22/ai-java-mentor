@@ -11,6 +11,7 @@ public record QuizProperties(
         int batchSize,
         int refillThreshold,
         int maxBatchSize,
-        int cacheTtlDays
+        int cacheTtlDays,
+        int exemplaryMinScore
 ) {
 }

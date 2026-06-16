@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { Session, TopicName, LearningMode, SessionLength } from '@core/models/models';
+import { SessionResult, TopicName, LearningMode, SessionLength } from '@core/models/models';
 
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
@@ -17,7 +17,7 @@ export class NavigationService {
     }).catch(() => {});
   }
 
-  goToStats(topicName: TopicName, session: Session): void {
+  goToStats(topicName: TopicName, session: SessionResult): void {
     this.router.navigate(['/stats', topicName], {
       state: { session }
     }).catch(() => {});

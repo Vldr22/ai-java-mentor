@@ -4,6 +4,7 @@ import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.request.StartSessionRequest;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
+import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.facade.LearningFacade;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -61,7 +62,7 @@ public class SessionController {
     @ApiResponse(responseCode = "200", description = "Сессия завершена")
     @ApiResponse(responseCode = "404", description = "Сессия не найдена")
     @PostMapping("/{sessionId}/finish")
-    public CommonResponse<SessionResponse> finishSession(@PathVariable String sessionId) {
+    public CommonResponse<SessionResultResponse> finishSession(@PathVariable String sessionId) {
         return CommonResponse.success(learningFacade.finishSession(sessionId));
     }
 

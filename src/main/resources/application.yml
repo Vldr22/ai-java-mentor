@@ -19,6 +19,7 @@ app:
     refill-threshold: 10
     max-batch-size: 20
     cache-ttl-days: 7
+    exemplary-min-score: 8
 
   ai:
     provider: ANTHROPIC

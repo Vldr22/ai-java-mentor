@@ -51,6 +51,16 @@ export interface Session {
   message?: string;
 }
 
+export interface AnsweredQuestionSummary {
+  questionId: string;
+  questionContent: string;
+  score: number;
+}
+
+export interface SessionResult extends Session {
+  answers: AnsweredQuestionSummary[];
+}
+
 export interface Question {
   questionId: string;
   content: string;

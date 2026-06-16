@@ -34,6 +34,26 @@
           <div class="stat-card__label">Вопросов отвечено</div>
         </div>
       </div>
+
+      @if (session()!.answers?.length) {
+        <div class="answers-list">
+          @for (item of session()!.answers; track item.questionId; let i = $index) {
+            <div class="answer-row">
+              <span class="answer-row__num">{{ i + 1 }}</span>
+              <span class="answer-row__question">{{ item.questionContent }}</span>
+              @if (session()!.mode === 'FLASHCARD') {
+                <span [class]="evalClass(item.score)">
+                  {{ item.score === 10 ? 'check_circle' : 'cancel' }}
+                </span>
+              } @else {
+                <span [class]="scoreClass(item.score)">
+                  {{ item.score }}/10
+                </span>
+              }
+            </div>
+          }
+        </div>
+      }
     } @else {
       <div class="stats__empty">
         <p>Данные сессии недоступны.</p>

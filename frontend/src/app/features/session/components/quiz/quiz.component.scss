@@ -81,9 +81,8 @@
     font-weight: 700;
     padding: 3px 14px;
     border-radius: 20px;
-    border: 1px solid var(--accent);
-    color: var(--accent);
-    background: var(--accent-muted);
+    border: 1px solid currentColor;
+    background: color-mix(in srgb, currentColor 12%, transparent);
   }
 
   &__text {
@@ -142,6 +141,11 @@
       font-family: var(--font-mono), monospace;
       font-size: var(--font-size-md);
       line-height: 1.6;
+
+      &.hljs {
+        background: none;
+        padding: 0;
+      }
     }
   }
 

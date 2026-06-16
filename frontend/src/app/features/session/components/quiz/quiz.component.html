@@ -41,7 +41,7 @@
   <div class="feedback">
     <div class="feedback__header">
       <span class="feedback__label">✦ AI Feedback</span>
-      <span class="feedback__score">
+      <span class="feedback__score" [class]="feedbackScoreClass()">
         {{ parsedFeedback()!.score }} / 10
       </span>
     </div>

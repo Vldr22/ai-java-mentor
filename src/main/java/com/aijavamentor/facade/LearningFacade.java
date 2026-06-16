@@ -9,8 +9,10 @@ import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
+import com.aijavamentor.dto.response.AnsweredQuestionSummary;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
+import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.exception.LearningModeMismatchException;
 import com.aijavamentor.exception.StreamingNotSupportedException;
 import com.aijavamentor.service.*;
@@ -23,6 +25,8 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 /**
  * Фасад для управления процессом обучения.
@@ -96,7 +100,7 @@ public class LearningFacade {
      * @param sessionId идентификатор сессии
      * @return завершённая сессия с итоговым баллом
      */
-    public SessionResponse finishSession(String sessionId) {
+    public SessionResultResponse finishSession(String sessionId) {
         log.debug("Finishing session: {}", sessionId);
         Session session = sessionService.getSession(sessionId);
         List<Answer> answers = answerService.getAnswersBySessionId(sessionId);
@@ -108,7 +112,9 @@ public class LearningFacade {
                 finished.getTotalQuestions(),
                 averageScore
         );
-        return mappingService.toSessionResponse(finished, SuccessMessages.SESSION_FINISHED);
+
+        List<AnsweredQuestionSummary> summaries = buildAnswerSummaries(session, answers);
+        return mappingService.toSessionResultResponse(finished, summaries, SuccessMessages.SESSION_FINISHED);
     }
 
     /**
@@ -168,6 +174,27 @@ public class LearningFacade {
         sessionService.incrementTotalQuestions(sessionId);
         Session updated = sessionService.getSession(sessionId);
         return sessionService.isSessionCompleted(updated);
+    }
+
+    /**
+     * Собирает сводку отвеченных вопросов для итогов сессии.
+     * Порядок сохраняется по questionIds сессии (репозиторий ответов его не гарантирует);
+     * балл по каждому вопросу нормализует стратегия режима через {@code answerScore} —
+     * единая шкала 0-10 для всех режимов. Вопросы без ответа отфильтровываются.
+     */
+    private List<AnsweredQuestionSummary> buildAnswerSummaries(Session session, List<Answer> answers) {
+        LearningModeStrategy<SubmitAnswerRequest> strategy = strategyFor(session.getMode());
+        Map<String, Answer> answerByQuestionId = answers.stream()
+                .collect(Collectors.toMap(Answer::getQuestionId, Function.identity()));
+        return session.getQuestionIds().stream()
+                .filter(answerByQuestionId::containsKey)
+                .map(questionId -> {
+                    Answer answer = answerByQuestionId.get(questionId);
+                    int score = strategy.answerScore(answer);
+                    Question question = questionService.getQuestionById(questionId);
+                    return mappingService.toAnsweredQuestionSummary(question, score);
+                })
+                .toList();
     }
 
     private void ensureModeMatches(Session session, SubmitAnswerRequest request) {
