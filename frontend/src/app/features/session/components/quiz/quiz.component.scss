@@ -22,6 +22,17 @@
     &:disabled { opacity: 0.5; }
   }
 
+  &__counter {
+    margin-top: calc(-1 * var(--spacing-sm));
+    align-self: flex-end;
+    font-family: var(--font-mono), monospace;
+    font-size: var(--font-size-xs);
+    color: var(--dim);
+    transition: color 0.15s;
+
+    &--limit { color: var(--accent); }
+  }
+
   &__actions {
     display: flex;
     gap: var(--spacing-sm);

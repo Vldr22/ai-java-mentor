@@ -12,7 +12,7 @@ import {
   AnswerResponse,
   TopicStats,
   TopicName,
-  LearningMode, SessionLength, ContentType
+  LearningMode, SessionLength, ContentType, ClientConfig
 } from '@core/models/models';
 import {SseEvent, SseService} from '@core/services/sse.service';
 
@@ -65,6 +65,12 @@ export class ApiService {
   getAllTopicStats(contentType: ContentType): Observable<TopicStats[]> {
     return this.http
       .get<CommonResponse<TopicStats[]>>(`${this.base}/topics/stats`, { params: { contentType } })
+      .pipe(map(r => r.data));
+  }
+
+  getClientConfig(): Observable<ClientConfig> {
+    return this.http
+      .get<CommonResponse<ClientConfig>>(`${this.base}/config`)
       .pipe(map(r => r.data));
   }
 }
