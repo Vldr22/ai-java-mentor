@@ -3,9 +3,14 @@
     <textarea
       class="quiz__input"
       placeholder="Напиши свой ответ..."
-      [value]="answerValue()"
       (input)="answerValue.set($any($event.target).value)"
+      [attr.maxlength]="maxAnswerLength()"
       [disabled]="isSubmitting()"></textarea>
+    @if (maxAnswerLength() !== null) {
+      <div class="quiz__counter" [class.quiz__counter--limit]="answerValue().length >= maxAnswerLength()!">
+        {{ answerValue().length }} / {{ maxAnswerLength() }}
+      </div>
+    }
     <div class="quiz__actions">
       <button
         class="btn-primary btn-block"

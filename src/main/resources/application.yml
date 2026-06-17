@@ -13,6 +13,9 @@ server:
   port: 8080
 
 app:
+  validation:
+    max-answer-length: 1000
+
   quiz:
     ai-feedback-enabled: ${AI_FEEDBACK_ENABLED:false}
     cache-ttl-days: 7

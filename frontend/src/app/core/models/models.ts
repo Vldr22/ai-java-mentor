@@ -79,6 +79,10 @@ export interface TopicStats {
   lastPracticedAt?: string;
 }
 
+export interface ClientConfig {
+  maxAnswerLength: number;
+}
+
 // ===== Requests =====
 export interface QuizAnswerRequest {
   questionId: string;

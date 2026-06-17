@@ -1,6 +1,7 @@
 package com.aijavamentor.dto.request;
 
 import com.aijavamentor.domain.enums.LearningMode;
+import com.aijavamentor.validation.AnswerLength;
 import jakarta.validation.constraints.NotBlank;
 
 /**
@@ -11,6 +12,7 @@ public record CodeReviewAnswerRequest(
         String questionId,
 
         @NotBlank(message = "Ответ не может быть пустым")
+        @AnswerLength
         String userAnswer
 ) implements SubmitAnswerRequest {
 

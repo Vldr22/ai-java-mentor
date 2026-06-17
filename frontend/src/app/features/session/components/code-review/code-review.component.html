@@ -6,9 +6,14 @@
     <textarea
       class="code-review__input"
       placeholder="Опиши проблемы в коде: что не так, почему это проблема, как починить..."
-      [value]="reviewValue()"
       (input)="reviewValue.set($any($event.target).value)"
+      [attr.maxlength]="maxAnswerLength()"
       [disabled]="isSubmitting()"></textarea>
+    @if (maxAnswerLength() !== null) {
+      <div class="code-review__counter" [class.code-review__counter--limit]="reviewValue().length >= maxAnswerLength()!">
+        {{ reviewValue().length }} / {{ maxAnswerLength() }}
+      </div>
+    }
     <div class="code-review__actions">
       <button
         class="btn-primary btn-block"
