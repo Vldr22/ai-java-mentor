@@ -1,8 +1,8 @@
-import {ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, signal, computed} from '@angular/core';
+import {ChangeDetectionStrategy, Component, DestroyRef, effect, inject, Injector, OnInit, signal, computed} from '@angular/core';
 import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
 import {ApiService} from '@core/services/api.service';
 import {NavigationService} from '@core/services/navigation.service';
-import {TopicName, LearningMode, TopicStats, SessionLength} from '@core/models/models';
+import {TopicName, LearningMode, TopicStats, SessionLength, ContentType} from '@core/models/models';
 import {buildTopicGroups} from '@shared/utils/topic.utils';
 import {pluralize} from '@shared/utils/plural.utils';
 import {LEARNING_MODE} from '@shared/constants/ui-enums';
@@ -17,6 +17,7 @@ export class HomeComponent implements OnInit {
   private readonly api = inject(ApiService);
   private readonly nav = inject(NavigationService);
   private readonly destroyRef = inject(DestroyRef);
+  private readonly injector = inject(Injector);
 
   protected readonly isLoading = signal(false);
   protected readonly isStatsLoading = signal(true);
@@ -25,9 +26,13 @@ export class HomeComponent implements OnInit {
 
   private readonly statsMap = signal<Map<string, TopicStats>>(new Map());
 
+  private readonly contentTypeForMode = computed<ContentType>(() =>
+    this.selectedMode() === 'CODE_REVIEW' ? 'CODE_REVIEW' : 'THEORY'
+  );
+
   protected readonly topicGroups = computed(() => {
     const map = this.statsMap();
-    return buildTopicGroups().map(group => ({
+    return buildTopicGroups(this.selectedMode()).map(group => ({
       ...group,
       topics: group.topics.map(topic => ({
         ...topic,
@@ -36,11 +41,18 @@ export class HomeComponent implements OnInit {
     }));
   });
 
+  protected readonly sessionLengthLabels = computed((): Record<SessionLength, string> => {
+    if (this.selectedMode() === 'CODE_REVIEW') {
+      return { SHORT: '3 задачи', MEDIUM: '5 задач', LONG: '8 задач' };
+    }
+    return { SHORT: '5 вопросов', MEDIUM: '10 вопросов', LONG: '20 вопросов' };
+  });
+
   protected readonly LearningMode = LEARNING_MODE;
   protected readonly pluralize = pluralize;
 
   ngOnInit(): void {
-    this.loadAllStats();
+    effect(() => this.loadAllStats(this.contentTypeForMode()), { injector: this.injector });
   }
 
   protected selectMode(mode: LearningMode): void {
@@ -61,8 +73,9 @@ export class HomeComponent implements OnInit {
       });
   }
 
-  private loadAllStats(): void {
-    this.api.getAllTopicStats()
+  private loadAllStats(contentType: ContentType): void {
+    this.isStatsLoading.set(true);
+    this.api.getAllTopicStats(contentType)
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
         next: stats => {

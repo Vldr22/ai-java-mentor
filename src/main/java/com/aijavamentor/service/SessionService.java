@@ -98,7 +98,7 @@ public class SessionService {
      * @return true если количество отвеченных вопросов достигло лимита
      */
     public boolean isSessionCompleted(Session session) {
-        return session.getTotalQuestions() >= session.getSessionLength().getMaxQuestions();
+        return session.getTotalQuestions() >= session.getSessionLength().getMaxQuestions(session.getMode().getContentType());
     }
 
     private Session buildSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {

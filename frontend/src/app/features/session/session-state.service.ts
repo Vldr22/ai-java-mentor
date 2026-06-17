@@ -29,7 +29,10 @@ export class SessionStateService {
 
   // ===== Computed =====
   readonly maxQuestions = computed(() => {
-    const map: Record<SessionLength, number> = { SHORT: 5, MEDIUM: 10, LONG: 20 };
+    const isCodeReview = this.sessionMode() === 'CODE_REVIEW';
+    const map: Record<SessionLength, number> = isCodeReview
+      ? { SHORT: 3, MEDIUM: 5, LONG: 8 }
+      : { SHORT: 5, MEDIUM: 10, LONG: 20 };
     return map[this.sessionLength()];
   });
 
@@ -70,10 +73,11 @@ export class SessionStateService {
     this.streamingText.set('');
     this.isStreaming.set(true);
 
+    const mode = this.sessionMode();
     this.api.submitAnswerStream(this.sessionId(), {
       questionId: this.question()!.questionId,
       userAnswer,
-      mode: 'QUIZ'
+      mode: mode === 'CODE_REVIEW' ? 'CODE_REVIEW' : 'QUIZ'
     })
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({

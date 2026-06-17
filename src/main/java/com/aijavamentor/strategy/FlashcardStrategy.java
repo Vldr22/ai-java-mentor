@@ -1,4 +1,4 @@
-package com.aijavamentor.strategy.flashcard;
+package com.aijavamentor.strategy;
 
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
@@ -7,7 +7,6 @@ import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SelfEvaluation;
 import com.aijavamentor.dto.request.FlashcardAnswerRequest;
 import com.aijavamentor.service.AnswerService;
-import com.aijavamentor.strategy.LearningModeStrategy;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;

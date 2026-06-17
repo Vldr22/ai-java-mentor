@@ -16,7 +16,7 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * Загружает промпты из файлов при старте приложения.
  * Кэширует их в памяти для быстрого доступа.
- * Поддерживает все режимы обучения: QUIZ, LIVECODING (планируется).
+ * Поддерживает все режимы обучения: QUIZ, CODE_REVIEW, LIVECODING (планируется).
  */
 @Slf4j
 @Component
@@ -29,6 +29,11 @@ public class PromptLoader implements ResourceLoaderAware {
     public static final String SYSTEM_PROMPT_QUIZ = "system-prompt-quiz";
     public static final String FEEDBACK_QUIZ = "feedback-quiz";
     public static final String GENERATE_QUESTION_QUIZ = "generate-question-quiz";
+
+    // CODE_REVIEW
+    public static final String SYSTEM_PROMPT_CODE_REVIEW = "system-prompt-code-review";
+    public static final String FEEDBACK_CODE_REVIEW = "feedback-code-review";
+    public static final String GENERATE_QUESTION_CODE_REVIEW = "generate-question-code-review";
 
     private ResourceLoader resourceLoader;
     private final Map<String, String> prompts = new ConcurrentHashMap<>();
@@ -43,6 +48,9 @@ public class PromptLoader implements ResourceLoaderAware {
         prompts.put(SYSTEM_PROMPT_QUIZ, loadFile(SYSTEM_PROMPT_QUIZ));
         prompts.put(FEEDBACK_QUIZ, loadFile(FEEDBACK_QUIZ));
         prompts.put(GENERATE_QUESTION_QUIZ, loadFile(GENERATE_QUESTION_QUIZ));
+        prompts.put(SYSTEM_PROMPT_CODE_REVIEW, loadFile(SYSTEM_PROMPT_CODE_REVIEW));
+        prompts.put(FEEDBACK_CODE_REVIEW, loadFile(FEEDBACK_CODE_REVIEW));
+        prompts.put(GENERATE_QUESTION_CODE_REVIEW, loadFile(GENERATE_QUESTION_CODE_REVIEW));
         log.debug("Loaded {} prompts", prompts.size());
     }
 

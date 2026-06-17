@@ -1,5 +1,6 @@
 package com.aijavamentor.controller;
 
+import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
 import com.aijavamentor.facade.TopicStatsFacade;
@@ -10,6 +11,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
@@ -27,8 +29,8 @@ public class TopicStatsController {
             description = "Возвращает список статистики по всем темам у которых есть данные.")
     @ApiResponse(responseCode = "200", description = "Статистика получена")
     @GetMapping("/stats")
-    public CommonResponse<List<TopicStatsResponse>> getAllStats() {
-        return CommonResponse.success(topicStatsFacade.getAllStats());
+    public CommonResponse<List<TopicStatsResponse>> getAllStats(@RequestParam ContentType contentType) {
+        return CommonResponse.success(topicStatsFacade.getAllStats(contentType));
     }
 
     // ======== STATS ========
@@ -37,7 +39,9 @@ public class TopicStatsController {
     @ApiResponse(responseCode = "200", description = "Статистика получена")
     @ApiResponse(responseCode = "404", description = "Статистика по теме не найдена")
     @GetMapping("/{topicName}/stats")
-    public CommonResponse<TopicStatsResponse> getStats(@PathVariable String topicName) {
-        return CommonResponse.success(topicStatsFacade.getStats(topicName));
+    public CommonResponse<TopicStatsResponse> getStats(
+            @PathVariable String topicName,
+            @RequestParam ContentType contentType) {
+        return CommonResponse.success(topicStatsFacade.getStats(topicName, contentType));
     }
 }

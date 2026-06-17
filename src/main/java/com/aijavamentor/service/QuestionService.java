@@ -2,7 +2,10 @@ package com.aijavamentor.service;
 
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
+import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.constants.QuestionKeys;
+import com.aijavamentor.dto.internal.QuestionStatsUpdate;
 import com.aijavamentor.exception.InsufficientQuestionsException;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.properties.QuizProperties;
@@ -23,7 +26,7 @@ import java.util.List;
 /**
  * Сервис доступа к вопросам в рамках сессии.
  * Отвечает за подготовку списка вопросов для сессии, выдачу вопросов
- * (cache-aside Redis → MongoDB) и обновление статистики использования.
+ * (cache-aside Redis -> MongoDB) и обновление статистики использования.
  * Наполнение пула вопросов делегируется {@link QuestionGenerationService}.
  */
 @Slf4j
@@ -41,8 +44,6 @@ public class QuestionService {
     /**
      * Возвращает вопрос по идентификатору из Redis, при miss — из MongoDB.
      *
-     * @param questionId идентификатор вопроса
-     * @return вопрос
      * @throws com.aijavamentor.exception.ResourceNotFoundException если вопрос не найден
      */
     public Question getQuestionById(String questionId) {
@@ -56,13 +57,14 @@ public class QuestionService {
      * Обеспечивает достаточное количество вопросов в базе не превышая лимит темы,
      * выбирает наименее использованные из Redis и кэширует полные объекты.
      *
-     * @param topicName тема
-     * @param count     необходимое количество вопросов
+     * @param topicName   тема
+     * @param contentType тип контента
+     * @param count       необходимое количество вопросов
      * @return список questionId для сессии
      */
-    public List<String> prepareSessionQuestions(TopicName topicName, int count) {
-        questionGenerationService.ensureAvailable(topicName, count);
-        List<String> questionIds = rankingService.getQuestionIdsForSession(topicName.name(), count);
+    public List<String> prepareSessionQuestions(TopicName topicName, ContentType contentType, int count) {
+        questionGenerationService.ensureAvailable(topicName, contentType, count);
+        List<String> questionIds = rankingService.getQuestionIdsForSession(topicName.name(), contentType, count);
         if (questionIds.size() < count) {
             throw InsufficientQuestionsException.forTopic(topicName.name(), count, questionIds.size());
         }
@@ -72,10 +74,7 @@ public class QuestionService {
 
     /**
      * Возвращает следующий вопрос сессии по индексу totalQuestions.
-     * Сначала пробует Redis, при miss — MongoDB.
-     *
-     * @param session текущая сессия
-     * @return вопрос
+     * Сначала пробует Redis, при miss — из MongoDB.
      */
     public Question getQuestionForSession(Session session) {
         List<String> questionIds = session.getQuestionIds();
@@ -89,29 +88,27 @@ public class QuestionService {
      * синхронизирует score в Redis.
      * Вопрос — общий ресурс пула: на него параллельно отвечают разные пользователи,
      * read-modify-save здесь привёл бы к потере обновлений usedCount.
-     *
-     * @param questionId идентификатор вопроса
-     * @param topicName  название темы
-     * @param score      балл за текущий ответ (0 для FLASHCARD)
-     * @param userAnswer текст ответа (null для FLASHCARD)
      */
-    public void updateQuestionStats(String questionId, String topicName, int score, String userAnswer) {
-        Query query = Query.query(Criteria.where("_id").is(questionId));
-        Update update = new Update()
-                .inc("usedCount", 1)
-                .set("lastUsedAt", LocalDateTime.now())
-                .max("bestScore", score);
+    public void updateQuestionStats(QuestionStatsUpdate update) {
+        Query query = Query.query(Criteria.where(QuestionKeys.ID).is(update.questionId()));
+        Update mongoUpdate = new Update()
+                .inc(QuestionKeys.USED_COUNT, 1)
+                .set(QuestionKeys.LAST_USED_AT, LocalDateTime.now())
+                .max(QuestionKeys.BEST_SCORE, update.score());
 
-        Question before = mongoTemplate.findAndModify(query, update, Question.class);
+        Question before = mongoTemplate.findAndModify(query, mongoUpdate, Question.class);
+
         if (before == null) {
             return;
         }
-        if (score >= quizProperties.exemplaryMinScore() && score > before.getBestScore()) {
-            mongoTemplate.updateFirst(query, Update.update("bestAnswer", userAnswer), Question.class);
+
+        if (update.score() >= quizProperties.exemplaryMinScore() && update.score() > before.getBestScore()) {
+            mongoTemplate.updateFirst(query, Update.update(QuestionKeys.BEST_ANSWER, update.userAnswer()), Question.class);
         }
-        rankingService.incrementScore(topicName, questionId);
+
+        rankingService.incrementScore(update.topicName(), update.contentType(), update.questionId());
         log.debug("Updated stats for question: {}, usedCount: {}, score: {}",
-                questionId, before.getUsedCount() + 1, score);
+                update.questionId(), before.getUsedCount() + 1, update.score());
     }
 
     private void cacheQuestionObjects(List<String> questionIds) {

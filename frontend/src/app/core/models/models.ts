@@ -20,7 +20,9 @@ export type TopicName =
   // Tools
   | 'DOCKER' | 'GIT' | 'KAFKA' | 'REDIS' | 'CI_CD' | 'KUBERNETES';
 
-export type LearningMode = 'QUIZ' | 'FLASHCARD';
+export type ContentType = 'THEORY' | 'CODE_REVIEW';
+
+export type LearningMode = 'QUIZ' | 'FLASHCARD' | 'CODE_REVIEW';
 
 export type SessionLength = 'SHORT' | 'MEDIUM' | 'LONG';
 
@@ -64,11 +66,13 @@ export interface SessionResult extends Session {
 export interface Question {
   questionId: string;
   content: string;
+  contentType: ContentType;
   referenceAnswer?: string;
 }
 
 export interface TopicStats {
   topicName: string;
+  contentType: ContentType;
   totalSessions: number;
   totalQuestions: number;
   averageScore?: number;
@@ -88,7 +92,13 @@ export interface FlashcardAnswerRequest {
   mode: 'FLASHCARD';
 }
 
-export type AnswerRequest = QuizAnswerRequest | FlashcardAnswerRequest;
+export interface CodeReviewAnswerRequest {
+  questionId: string;
+  userAnswer: string;
+  mode: 'CODE_REVIEW';
+}
+
+export type AnswerRequest = QuizAnswerRequest | FlashcardAnswerRequest | CodeReviewAnswerRequest;
 
 // ===== Responses =====
 export interface ExplanationBlock {

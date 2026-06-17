@@ -81,6 +81,7 @@ public class MappingService {
         return new QuestionResponse(
                 question.getId(),
                 question.getContent(),
+                question.getContentType(),
                 referenceAnswer
         );
     }
@@ -122,6 +123,7 @@ public class MappingService {
     public TopicStatsResponse toTopicStatsResponse(TopicStats stats) {
         return new TopicStatsResponse(
                 stats.getTopicName(),
+                stats.getContentType(),
                 stats.getTotalSessions(),
                 stats.getTotalQuestions(),
                 stats.getAverageScore(),

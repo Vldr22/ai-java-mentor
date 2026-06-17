@@ -37,27 +37,42 @@
           </div>
         </div>
 
-        <div class="question-card">
-          <div class="question-card__meta">
-            <span class="question-card__badge">Вопрос</span>
+        @if (state.sessionMode() !== 'CODE_REVIEW') {
+          <div class="question-card">
+            <div class="question-card__meta">
+              <span class="question-card__badge">Вопрос</span>
+            </div>
+            <p class="question-card__text">{{ state.question()!.content }}</p>
           </div>
-          <p class="question-card__text">{{ state.question()!.content }}</p>
-        </div>
+        }
 
-        @if (state.sessionMode() === 'QUIZ') {
-          <ajm-quiz
-            [question]="state.question()!"
-            [streamingText]="state.streamingText()"
-            [isStreaming]="state.isStreaming()"
-            [isSubmitting]="state.isSubmitting()"
-            [isLastQuestion]="state.isSessionCompleted()"
-            (answered)="state.streamAnswer($event)"
-            (next)="state.loadNextQuestion()"/>
-        } @else {
-          <ajm-flashcard
-            [question]="state.question()!"
-            [isSubmitting]="state.isSubmitting()"
-            (evaluated)="state.submitSelfEvaluation($event)"/>
+        @switch (state.sessionMode()) {
+          @case ('QUIZ') {
+            <ajm-quiz
+              [question]="state.question()!"
+              [streamingText]="state.streamingText()"
+              [isStreaming]="state.isStreaming()"
+              [isSubmitting]="state.isSubmitting()"
+              [isLastQuestion]="state.isSessionCompleted()"
+              (answered)="state.streamAnswer($event)"
+              (next)="state.loadNextQuestion()"/>
+          }
+          @case ('FLASHCARD') {
+            <ajm-flashcard
+              [question]="state.question()!"
+              [isSubmitting]="state.isSubmitting()"
+              (evaluated)="state.submitSelfEvaluation($event)"/>
+          }
+          @case ('CODE_REVIEW') {
+            <ajm-code-review
+              [question]="state.question()!"
+              [streamingText]="state.streamingText()"
+              [isStreaming]="state.isStreaming()"
+              [isSubmitting]="state.isSubmitting()"
+              [isLastQuestion]="state.isSessionCompleted()"
+              (answered)="state.streamAnswer($event)"
+              (next)="state.loadNextQuestion()"/>
+          }
         }
 
 
