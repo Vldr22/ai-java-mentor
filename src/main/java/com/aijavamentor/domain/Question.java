@@ -1,9 +1,10 @@
 package com.aijavamentor.domain;
 
+import com.aijavamentor.domain.enums.ContentType;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.*;
 import org.springframework.data.annotation.Id;
-import org.springframework.data.mongodb.core.index.Indexed;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
@@ -14,14 +15,16 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "questions")
+@CompoundIndex(name = "topic_content_type_idx", def = "{'topicName': 1, 'contentType': 1}")
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class Question {
 
     @Id
     private String id;
 
-    @Indexed
     private String topicName;
+
+    private ContentType contentType;
 
     private String content;
 

@@ -31,7 +31,7 @@
           <div class="stat-card__val stat-card__val--questions">
             {{ session()!.totalQuestions }}
           </div>
-          <div class="stat-card__label">Вопросов отвечено</div>
+          <div class="stat-card__label">{{ session()!.mode === 'CODE_REVIEW' ? 'Заданий выполнено' : 'Вопросов отвечено' }}</div>
         </div>
       </div>
 
@@ -39,8 +39,10 @@
         <div class="answers-list">
           @for (item of session()!.answers; track item.questionId; let i = $index) {
             <div class="answer-row">
-              <span class="answer-row__num">{{ i + 1 }}</span>
-              <span class="answer-row__question">{{ item.questionContent }}</span>
+              <span class="answer-row__num">{{ session()!.mode !== 'CODE_REVIEW' ? (i + 1) : '' }}</span>
+              <span class="answer-row__question">
+                {{ session()!.mode === 'CODE_REVIEW' ? 'Блок кода #' + (i + 1) : item.questionContent }}
+              </span>
               @if (session()!.mode === 'FLASHCARD') {
                 <span [class]="evalClass(item.score)">
                   {{ item.score === 10 ? 'check_circle' : 'cancel' }}

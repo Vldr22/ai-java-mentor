@@ -1,6 +1,7 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.domain.TopicStats;
+import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.repository.TopicStatsRepository;
 import lombok.RequiredArgsConstructor;
@@ -29,8 +30,8 @@ public class TopicStatsService {
     private final TopicStatsRepository topicStatsRepository;
     private final MongoTemplate mongoTemplate;
 
-    public List<TopicStats> getAllStats() {
-        return topicStatsRepository.findAll();
+    public List<TopicStats> getAllStats(ContentType contentType) {
+        return topicStatsRepository.findAllByContentType(contentType);
     }
 
     /**
@@ -41,15 +42,19 @@ public class TopicStatsService {
      * @param sessionTotalQuestions количество вопросов в сессии
      * @param averageScore          средний балл завершённой сессии
      */
-    public void updateStats(TopicName topicName, int sessionTotalQuestions, double averageScore) {
-        log.debug("Updating topic stats for: {}", topicName);
-        Query query = Query.query(Criteria.where("topicName").is(topicName.name()));
+    public void updateStats(TopicName topicName, ContentType contentType, int sessionTotalQuestions, double averageScore) {
+        log.debug("Updating topic stats for: {}, contentType: {}", topicName, contentType);
+        Query query = Query.query(
+                Criteria.where("topicName").is(topicName.name())
+                        .and("contentType").is(contentType)
+        );
         Update update = new Update()
                 .inc("totalSessions", 1)
                 .inc("totalQuestions", sessionTotalQuestions)
                 .inc("totalScore", averageScore)
                 .set("lastPracticedAt", LocalDateTime.now())
-                .setOnInsert("topicName", topicName.name());
+                .setOnInsert("topicName", topicName.name())
+                .setOnInsert("contentType", contentType);
 
         TopicStats updated = mongoTemplate.findAndModify(query, update,
                 FindAndModifyOptions.options().returnNew(true).upsert(true), TopicStats.class);
@@ -67,8 +72,8 @@ public class TopicStatsService {
      * @param topicName название темы
      * @return статистика или empty если нет данных
      */
-    public Optional<TopicStats> getStats(String topicName) {
-        return topicStatsRepository.findByTopicName(topicName);
+    public Optional<TopicStats> getStats(String topicName, ContentType contentType) {
+        return topicStatsRepository.findByTopicNameAndContentType(topicName, contentType);
     }
 
     private double calculateAverage(double totalScore, int totalSessions) {

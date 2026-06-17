@@ -1,5 +1,6 @@
 package com.aijavamentor.ai_client;
 
+import com.aijavamentor.domain.enums.ContentType;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
 import com.anthropic.core.http.StreamResponse;
@@ -55,8 +56,8 @@ public class AnthropicAiClient implements AiClient {
      * @return сырой текст ответа модели
      */
     @Override
-    public String generateQuestions(String topicName, int count) {
-        String userPrompt = promptLoader.getPrompt(PromptLoader.GENERATE_QUESTION_QUIZ, Map.of(
+    public String generateQuestions(String topicName, ContentType contentType, int count) {
+        String userPrompt = promptLoader.getPrompt(promptResolver.resolveGenerationPrompt(contentType), Map.of(
                 PARAM_TOPIC_NAME, topicName,
                 PARAM_COUNT, String.valueOf(count)
         ));

@@ -11,10 +11,11 @@ import com.fasterxml.jackson.annotation.JsonTypeInfo;
 @JsonTypeInfo(use = JsonTypeInfo.Id.NAME, property = "mode", visible = true)
 @JsonSubTypes({
         @JsonSubTypes.Type(value = QuizAnswerRequest.class, name = "QUIZ"),
-        @JsonSubTypes.Type(value = FlashcardAnswerRequest.class, name = "FLASHCARD")
+        @JsonSubTypes.Type(value = FlashcardAnswerRequest.class, name = "FLASHCARD"),
+        @JsonSubTypes.Type(value = CodeReviewAnswerRequest.class, name = "CODE_REVIEW")
 })
 public sealed interface SubmitAnswerRequest
-        permits QuizAnswerRequest, FlashcardAnswerRequest {
+        permits QuizAnswerRequest, FlashcardAnswerRequest, CodeReviewAnswerRequest {
 
     String questionId();
 

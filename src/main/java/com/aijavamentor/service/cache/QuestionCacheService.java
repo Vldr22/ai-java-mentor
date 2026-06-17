@@ -1,5 +1,6 @@
 package com.aijavamentor.service.cache;
 
+import com.aijavamentor.constants.CacheConstants;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.properties.QuizProperties;
 import lombok.RequiredArgsConstructor;
@@ -22,9 +23,6 @@ import java.util.Optional;
 @RequiredArgsConstructor
 public class QuestionCacheService {
 
-
-    private static final String KEY_PREFIX = "question:";
-
     private final RedissonClient redissonClient;
     private final QuizProperties quizProperties;
     private final ObjectMapper objectMapper;
@@ -35,7 +33,7 @@ public class QuestionCacheService {
     public void cache(Question question) {
         try {
             String json = objectMapper.writeValueAsString(question);
-            RBucket<String> bucket = redissonClient.getBucket(KEY_PREFIX + question.getId());
+            RBucket<String> bucket = redissonClient.getBucket(CacheConstants.QUESTION_CACHE_KEY + question.getId());
             bucket.set(json, Duration.ofDays(quizProperties.cacheTtlDays()));
             log.debug("Cached question: {}", question.getId());
         } catch (Exception e) {
@@ -49,7 +47,7 @@ public class QuestionCacheService {
      */
     public Optional<Question> get(String questionId) {
         try {
-            RBucket<String> bucket = redissonClient.getBucket(KEY_PREFIX + questionId);
+            RBucket<String> bucket = redissonClient.getBucket(CacheConstants.QUESTION_CACHE_KEY + questionId);
             String json = bucket.get();
             if (json == null) {
                 log.debug("Cache miss: {}", questionId);

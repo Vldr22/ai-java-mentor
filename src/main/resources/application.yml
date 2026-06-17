@@ -15,11 +15,18 @@ server:
 app:
   quiz:
     ai-feedback-enabled: ${AI_FEEDBACK_ENABLED:false}
-    batch-size: 20
-    refill-threshold: 10
-    max-batch-size: 20
     cache-ttl-days: 7
     exemplary-min-score: 8
+
+    theory:
+      batch-size: 20
+      refill-threshold: 10
+      max-batch-size: 20
+
+    code-review:
+      batch-size: 5
+      refill-threshold: 3
+      max-batch-size: 5
 
   ai:
     provider: ANTHROPIC

@@ -25,10 +25,19 @@ public class AiResponseParser {
     private static final String FIELD_QUESTIONS = "questions";
 
     private String cleanMarkdown(String response) {
-        return response
-                .replaceAll("(?s)```json\\s*", "")
-                .replaceAll("(?s)```\\s*", "")
-                .trim();
+        String trimmed = response.trim();
+        if (trimmed.startsWith("```")) {
+            int firstNewline = trimmed.indexOf('\n');
+            if (firstNewline != -1) {
+                String withoutOpening = trimmed.substring(firstNewline + 1);
+                int closingFence = withoutOpening.lastIndexOf("\n```");
+                if (closingFence != -1) {
+                    return withoutOpening.substring(0, closingFence).trim();
+                }
+                return withoutOpening.trim();
+            }
+        }
+        return trimmed;
     }
 
     /**

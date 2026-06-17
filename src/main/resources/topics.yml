@@ -52,8 +52,18 @@ app:
 
 
     code-review:
-      default-limit: 40
-      limits: { }
+      default-limit: 20
+      limits:
+        MULTITHREADING: 20
+        SPRING_CORE: 30
+        TRANSACTIONS: 25
+        HIBERNATE: 25
+        DESIGN_PATTERNS: 25
+        COLLECTIONS: 25
+        EXCEPTIONS: 20
+        REST: 20
+        STREAMS: 20
+        SPRING_SECURITY: 20
 
     live-coding:
       default-limit: 40

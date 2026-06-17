@@ -21,6 +21,13 @@
           <span class="material-symbols-outlined" aria-hidden="true">style</span>
           Flashcard
         </button>
+        <button
+          class="mode-switcher__btn"
+          [class.mode-switcher__btn--active]="selectedMode() === LearningMode.CODE_REVIEW"
+          (click)="selectMode(LearningMode.CODE_REVIEW)">
+          <span class="material-symbols-outlined" aria-hidden="true">rate_review</span>
+          Code Review
+        </button>
       </div>
 
       <div class="mode-switcher">
@@ -28,19 +35,19 @@
           class="mode-switcher__btn"
           [class.mode-switcher__btn--active]="selectedLength() === 'SHORT'"
           (click)="selectLength('SHORT')">
-          5 вопросов
+          {{ sessionLengthLabels().SHORT }}
         </button>
         <button
           class="mode-switcher__btn"
           [class.mode-switcher__btn--active]="selectedLength() === 'MEDIUM'"
           (click)="selectLength('MEDIUM')">
-          10 вопросов
+          {{ sessionLengthLabels().MEDIUM }}
         </button>
         <button
           class="mode-switcher__btn"
           [class.mode-switcher__btn--active]="selectedLength() === 'LONG'"
           (click)="selectLength('LONG')">
-          20 вопросов
+          {{ sessionLengthLabels().LONG }}
         </button>
       </div>
     </div>

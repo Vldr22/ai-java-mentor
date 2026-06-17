@@ -1,5 +1,6 @@
 package com.aijavamentor.ai_client;
 
+import com.aijavamentor.domain.enums.ContentType;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.concurrent.CompletableFuture;
@@ -10,7 +11,7 @@ import java.util.concurrent.CompletableFuture;
  */
 public interface AiClient {
 
-    String generateQuestions(String topicName, int count);
+    String generateQuestions(String topicName, ContentType contentType, int count);
 
     String generateFeedbackSync(AiFeedbackRequest request);
 

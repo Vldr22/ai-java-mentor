@@ -7,6 +7,7 @@ import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.dto.internal.QuestionStatsUpdate;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.AnsweredQuestionSummary;
@@ -74,7 +75,8 @@ public class LearningFacade {
         Session session = sessionService.getSession(sessionId);
         List<String> questionIds = questionService.prepareSessionQuestions(
                 session.getTopicName(),
-                session.getSessionLength().getMaxQuestions()
+                session.getMode().getContentType(),
+                session.getSessionLength().getMaxQuestions(session.getMode().getContentType())
         );
         sessionService.setQuestionIds(sessionId, questionIds);
         return mappingService.toSessionResponse(session, SuccessMessages.SESSION_PREPARED);
@@ -109,6 +111,7 @@ public class LearningFacade {
         Session finished = sessionService.finishSession(sessionId, averageScore);
         topicStatsService.updateStats(
                 session.getTopicName(),
+                session.getMode().getContentType(),
                 finished.getTotalQuestions(),
                 averageScore
         );
@@ -165,12 +168,13 @@ public class LearningFacade {
      */
     private boolean recordAnswer(String sessionId, Session session, Answer answer) {
         int score = answer.getScore() != null ? answer.getScore() : 0;
-        questionService.updateQuestionStats(
+        questionService.updateQuestionStats(new QuestionStatsUpdate(
                 answer.getQuestionId(),
                 session.getTopicName().name(),
+                session.getMode().getContentType(),
                 score,
                 answer.getUserAnswer()
-        );
+        ));
         sessionService.incrementTotalQuestions(sessionId);
         Session updated = sessionService.getSession(sessionId);
         return sessionService.isSessionCompleted(updated);

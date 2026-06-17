@@ -5,6 +5,7 @@ import {LearningMode, SessionLength} from '@core/models/models';
 import { SessionStateService } from './session-state.service';
 import {QuizComponent} from '@features/session/components/quiz/quiz.component';
 import {FlashcardComponent} from '@features/session/components/flashcard/flashcard.component';
+import {CodeReviewComponent} from '@features/session/components/code-review/code-review.component';
 import {ConfirmDialogComponent} from '@shared/components/confirm-dialog/confirm-dialog.component';
 
 @Component({
@@ -12,7 +13,7 @@ import {ConfirmDialogComponent} from '@shared/components/confirm-dialog/confirm-
   templateUrl: './session.html',
   styleUrl: './session.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [QuizComponent, FlashcardComponent, ConfirmDialogComponent],
+  imports: [QuizComponent, FlashcardComponent, CodeReviewComponent, ConfirmDialogComponent],
   providers: [SessionStateService]
 })
 export class SessionComponent implements OnInit {
