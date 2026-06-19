@@ -74,10 +74,12 @@ public class MappingService {
 
     /**
      * Маппинг Question → QuestionResponse.
-     * В FLASHCARD режиме возвращает referenceAnswer, в QUIZ — null.
+     * В FLASHCARD режиме эталоном служит лучший ответ из пула ({@code bestAnswer}) —
+     * реальный ответ, который оценен AI-оценкой ≥ exemplaryMinScore;
+     * Пока пул не накопил такой ответ, эталон null — фронт показывает заглушку.
      */
     public QuestionResponse toQuestionResponse(Question question, LearningMode mode) {
-        String referenceAnswer = mode == LearningMode.FLASHCARD ? question.getReferenceAnswer() : null;
+        String referenceAnswer = mode == LearningMode.FLASHCARD ? question.getBestAnswer() : null;
         return new QuestionResponse(
                 question.getId(),
                 question.getContent(),
