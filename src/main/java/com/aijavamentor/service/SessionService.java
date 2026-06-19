@@ -1,5 +1,6 @@
 package com.aijavamentor.service;
 
+import com.aijavamentor.constants.SessionKeys;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
@@ -84,8 +85,8 @@ public class SessionService {
      */
     public void incrementTotalQuestions(String sessionId) {
         mongoTemplate.updateFirst(
-                Query.query(Criteria.where("_id").is(sessionId)),
-                new Update().inc("totalQuestions", 1),
+                Query.query(Criteria.where(SessionKeys.ID).is(sessionId)),
+                new Update().inc(SessionKeys.TOTAL_QUESTIONS, 1),
                 Session.class
         );
         log.debug("Incremented totalQuestions for session: {}", sessionId);
