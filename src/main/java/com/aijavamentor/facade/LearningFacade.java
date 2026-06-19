@@ -163,11 +163,13 @@ public class LearningFacade {
     }
 
     /**
-     * Инвариантный хвост обработки ответа: статистика вопроса, инкремент счётчика
-     * сессии и проверка завершения. Общий для синхронного и стримингового путей.
+     * Общий хвост обработки ответа: обновляет статистику вопроса, увеличивает счётчик
+     * отвеченных в сессии и проверяет, завершена ли сессия. Используется и синхронным,
+     * и стриминговым путём.
      */
     private boolean recordAnswer(String sessionId, Session session, Answer answer) {
         int score = answer.getScore() != null ? answer.getScore() : 0;
+
         questionService.updateQuestionStats(new QuestionStatsUpdate(
                 answer.getQuestionId(),
                 session.getTopicName().name(),
@@ -175,8 +177,8 @@ public class LearningFacade {
                 score,
                 answer.getUserAnswer()
         ));
-        sessionService.incrementTotalQuestions(sessionId);
-        Session updated = sessionService.getSession(sessionId);
+
+        Session updated = sessionService.incrementTotalQuestions(sessionId);
         return sessionService.isSessionCompleted(updated);
     }
 

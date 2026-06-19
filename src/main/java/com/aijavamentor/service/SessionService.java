@@ -9,6 +9,7 @@ import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.repository.SessionRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.mongodb.core.FindAndModifyOptions;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
@@ -79,17 +80,21 @@ public class SessionService {
     }
 
     /**
-     * Атомарно инкрементирует счётчик отвеченных вопросов в сессии.
+     * Атомарно инкрементирует счётчик отвеченных вопросов в сессии
+     * и возвращает обновлённую сессию — без повторного чтения.
      *
      * @param sessionId идентификатор сессии
+     * @return сессия с уже инкрементированным счётчиком
      */
-    public void incrementTotalQuestions(String sessionId) {
-        mongoTemplate.updateFirst(
+    public Session incrementTotalQuestions(String sessionId) {
+        Session updated = mongoTemplate.findAndModify(
                 Query.query(Criteria.where(SessionKeys.ID).is(sessionId)),
                 new Update().inc(SessionKeys.TOTAL_QUESTIONS, 1),
+                FindAndModifyOptions.options().returnNew(true),
                 Session.class
         );
         log.debug("Incremented totalQuestions for session: {}", sessionId);
+        return updated;
     }
 
     /**
