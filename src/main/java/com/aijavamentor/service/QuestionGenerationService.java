@@ -2,11 +2,11 @@ package com.aijavamentor.service;
 
 import com.aijavamentor.ai_client.AiClient;
 import com.aijavamentor.ai_client.AiResponseParser;
-import com.aijavamentor.constants.CacheConstants;
+import com.aijavamentor.constants.CacheKeys;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
-import com.aijavamentor.properties.QuizProperties;
+import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.properties.TopicsProperties;
 import com.aijavamentor.repository.QuestionRepository;
 import com.aijavamentor.service.cache.QuestionRankingService;
@@ -18,7 +18,9 @@ import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.Collectors;
 
 /**
  * Сервис наполнения пула вопросов по теме и типу контента.
@@ -35,7 +37,7 @@ public class QuestionGenerationService {
     private final QuestionRepository questionRepository;
     private final AiClient aiClient;
     private final AiResponseParser aiResponseParser;
-    private final QuizProperties quizProperties;
+    private final QuestionProperties questionProperties;
     private final TopicsProperties topicsProperties;
     private final QuestionRankingService rankingService;
     private final RedissonClient redissonClient;
@@ -60,7 +62,7 @@ public class QuestionGenerationService {
     public void deleteAllByTopic(TopicName topicName) {
         log.info("Deleting all questions for topic: {}", topicName);
         questionRepository.deleteByTopicName(topicName.name());
-        rankingService.evictAll(topicName.name());
+        rankingService.removeAll(topicName.name());
     }
 
     /**
@@ -70,7 +72,7 @@ public class QuestionGenerationService {
      * генерации при одновременных стартах сессий.
      */
     private void refillUnderLock(TopicName topicName, ContentType contentType, int count) {
-        RLock lock = redissonClient.getLock(lockKey(topicName, contentType));
+        RLock lock = redissonClient.getLock(CacheKeys.generationLock(topicName, contentType));
         boolean acquired = false;
         try {
             acquired = lock.tryLock(GENERATION_LOCK_WAIT_SECONDS, TimeUnit.SECONDS);
@@ -93,10 +95,6 @@ public class QuestionGenerationService {
                 lock.unlock();
             }
         }
-    }
-
-    private String lockKey(TopicName topicName, ContentType contentType) {
-        return CacheConstants.GENERATION_LOCK_KEY + topicName.name() + ":" + contentType.name();
     }
 
     private boolean isRefillNeeded(long total, int count, TopicName topicName, ContentType contentType) {
@@ -136,21 +134,23 @@ public class QuestionGenerationService {
 
     private void rebuildRankingCache(String topicName, ContentType contentType) {
         List<Question> all = questionRepository.findByTopicNameAndContentType(topicName, contentType);
-        rankingService.evict(topicName, contentType);
+        rankingService.remove(topicName, contentType);
         cacheScores(topicName, contentType, all);
     }
 
     private void cacheScores(String topicName, ContentType contentType, List<Question> questions) {
-        List<QuestionRankingService.QuestionScore> scores = questions.stream()
-                .map(q -> new QuestionRankingService.QuestionScore(q.getId(), q.getUsedCount()))
-                .toList();
+        Map<String, Integer> scores = questions.stream()
+                .collect(Collectors.toMap(
+                        Question::getId,
+                        Question::getUsedCount
+                ));
         rankingService.addQuestions(topicName, contentType, scores);
     }
 
-    private QuizProperties.GenerationConfig generationConfigFor(ContentType contentType) {
+    private QuestionProperties.GenerationConfig generationConfigFor(ContentType contentType) {
         return switch (contentType) {
-            case THEORY -> quizProperties.theory();
-            case CODE_REVIEW -> quizProperties.codeReview();
+            case THEORY -> questionProperties.theory();
+            case CODE_REVIEW -> questionProperties.codeReview();
         };
     }
 

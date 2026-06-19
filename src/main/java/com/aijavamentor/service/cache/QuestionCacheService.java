@@ -1,14 +1,14 @@
 package com.aijavamentor.service.cache;
 
-import com.aijavamentor.constants.CacheConstants;
+import com.aijavamentor.constants.CacheKeys;
 import com.aijavamentor.domain.Question;
-import com.aijavamentor.properties.QuizProperties;
+import com.aijavamentor.properties.QuestionProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.stereotype.Service;
-import com.fasterxml.jackson.databind.ObjectMapper;
 import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
+import org.redisson.codec.TypedJsonJacksonCodec;
+import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -24,18 +24,16 @@ import java.util.Optional;
 public class QuestionCacheService {
 
     private final RedissonClient redissonClient;
-    private final QuizProperties quizProperties;
-    private final ObjectMapper objectMapper;
+    private final QuestionProperties questionProperties;
+    private final TypedJsonJacksonCodec questionCodec;
 
     /**
-     * Сохраняет полный объект вопроса в Redis.
+     * Сохраняет полный объект вопроса в Redis. Кэширование best-effort —
+     * сбой записи логируется и не прерывает вызывающий код (вопрос остаётся в MongoDB).
      */
     public void cache(Question question) {
         try {
-            String json = objectMapper.writeValueAsString(question);
-            RBucket<String> bucket = redissonClient.getBucket(CacheConstants.QUESTION_CACHE_KEY + question.getId());
-            bucket.set(json, Duration.ofDays(quizProperties.cacheTtlDays()));
-            log.debug("Cached question: {}", question.getId());
+            bucket(question.getId()).set(question, Duration.ofDays(questionProperties.cacheTtlDays()));
         } catch (Exception e) {
             log.warn("Failed to cache question: {}", question.getId(), e);
         }
@@ -43,21 +41,18 @@ public class QuestionCacheService {
 
     /**
      * Возвращает вопрос из Redis.
-     * Optional.empty() при cache miss или ошибке десериализации — fallback в MongoDB.
+     * Optional.empty() при cache miss или повреждённой записи — fallback в MongoDB.
      */
     public Optional<Question> get(String questionId) {
         try {
-            RBucket<String> bucket = redissonClient.getBucket(CacheConstants.QUESTION_CACHE_KEY + questionId);
-            String json = bucket.get();
-            if (json == null) {
-                log.debug("Cache miss: {}", questionId);
-                return Optional.empty();
-            }
-            log.debug("Cache hit: {}", questionId);
-            return Optional.of(objectMapper.readValue(json, Question.class));
+            return Optional.ofNullable(bucket(questionId).get());
         } catch (Exception e) {
-            log.warn("Failed to deserialize question: {}", questionId, e);
+            log.warn("Failed to read question from cache: {}", questionId, e);
             return Optional.empty();
         }
+    }
+
+    private RBucket<Question> bucket(String questionId) {
+        return redissonClient.getBucket(CacheKeys.question(questionId), questionCodec);
     }
 }
