@@ -28,8 +28,6 @@ public class Question {
 
     private String content;
 
-    private String referenceAnswer;
-
     private int usedCount;
 
     private int bestScore;
