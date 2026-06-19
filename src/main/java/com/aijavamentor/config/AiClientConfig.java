@@ -14,7 +14,6 @@ import java.util.concurrent.Executors;
 
 /**
  * Конфигурация AI клиента.
- * Выбирает реализацию на основе app.ai.provider.
  */
 @Slf4j
 @Configuration
@@ -29,6 +28,9 @@ public class AiClientConfig {
         return Executors.newVirtualThreadPerTaskExecutor();
     }
 
+    /**
+     * Выбирает реализацию на основе app.ai.provider.
+     */
     @Bean
     public AiClient aiClient(AiProperties aiProperties, PromptLoader promptLoader,
                              PromptResolver promptResolver, ExecutorService aiStreamingExecutor) {

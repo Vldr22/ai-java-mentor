@@ -8,11 +8,6 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
 
-app:
-  ai:
-    anthropic:
-      api-key: ${ANTHROPIC_API_KEY:}
-
 springdoc:
   swagger-ui:
     enabled: false

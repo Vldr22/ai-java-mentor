@@ -8,11 +8,6 @@ spring:
       port: 6379
       password: secret
 
-app:
-  ai:
-    anthropic:
-      api-key: ${ANTHROPIC_API_KEY:}
-
 springdoc:
   swagger-ui:
     enabled: true
