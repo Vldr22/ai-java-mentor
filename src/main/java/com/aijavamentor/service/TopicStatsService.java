@@ -1,5 +1,6 @@
 package com.aijavamentor.service;
 
+import com.aijavamentor.constants.TopicStatsKeys;
 import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
@@ -35,6 +36,16 @@ public class TopicStatsService {
     }
 
     /**
+     * Возвращает статистику по теме.
+     *
+     * @param topicName название темы
+     * @return статистика или empty если нет данных
+     */
+    public Optional<TopicStats> getStats(String topicName, ContentType contentType) {
+        return topicStatsRepository.findByTopicNameAndContentType(topicName, contentType);
+    }
+
+    /**
      * Атомарно обновляет статистику по теме после завершения сессии.
      * Создаёт запись если её ещё нет.
      *
@@ -44,36 +55,35 @@ public class TopicStatsService {
      */
     public void updateStats(TopicName topicName, ContentType contentType, int sessionTotalQuestions, double averageScore) {
         log.debug("Updating topic stats for: {}, contentType: {}", topicName, contentType);
-        Query query = Query.query(
-                Criteria.where("topicName").is(topicName.name())
-                        .and("contentType").is(contentType)
-        );
-        Update update = new Update()
-                .inc("totalSessions", 1)
-                .inc("totalQuestions", sessionTotalQuestions)
-                .inc("totalScore", averageScore)
-                .set("lastPracticedAt", LocalDateTime.now())
-                .setOnInsert("topicName", topicName.name())
-                .setOnInsert("contentType", contentType);
 
-        TopicStats updated = mongoTemplate.findAndModify(query, update,
+        Query query = Query.query(
+                Criteria.where(TopicStatsKeys.TOPIC_NAME).is(topicName.name())
+                        .and(TopicStatsKeys.CONTENT_TYPE).is(contentType)
+        );
+
+        TopicStats updated = mongoTemplate.findAndModify(query,
+                buildStatsUpdate(topicName, contentType, sessionTotalQuestions, averageScore),
                 FindAndModifyOptions.options().returnNew(true).upsert(true), TopicStats.class);
 
         Objects.requireNonNull(updated);
 
-        mongoTemplate.updateFirst(query,
-                Update.update("averageScore", calculateAverage(updated.getTotalScore(), updated.getTotalSessions())),
-                TopicStats.class);
+        mongoTemplate.updateFirst(query, recalculatedAverage(updated), TopicStats.class);
     }
 
-    /**
-     * Возвращает статистику по теме.
-     *
-     * @param topicName название темы
-     * @return статистика или empty если нет данных
-     */
-    public Optional<TopicStats> getStats(String topicName, ContentType contentType) {
-        return topicStatsRepository.findByTopicNameAndContentType(topicName, contentType);
+    private Update buildStatsUpdate(TopicName topicName, ContentType contentType,
+                                    int sessionTotalQuestions, double averageScore) {
+        return new Update()
+                .inc(TopicStatsKeys.TOTAL_SESSIONS, 1)
+                .inc(TopicStatsKeys.TOTAL_QUESTIONS, sessionTotalQuestions)
+                .inc(TopicStatsKeys.TOTAL_SCORE, averageScore)
+                .set(TopicStatsKeys.LAST_PRACTICED_AT, LocalDateTime.now())
+                .setOnInsert(TopicStatsKeys.TOPIC_NAME, topicName.name())
+                .setOnInsert(TopicStatsKeys.CONTENT_TYPE, contentType);
+    }
+
+    private Update recalculatedAverage(TopicStats stats) {
+        return Update.update(TopicStatsKeys.AVERAGE_SCORE,
+                calculateAverage(stats.getTotalScore(), stats.getTotalSessions()));
     }
 
     private double calculateAverage(double totalScore, int totalSessions) {

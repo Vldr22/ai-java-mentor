@@ -5,10 +5,10 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class QuestionKeys {
 
-    public final String ID           = "_id";
-    public final String USED_COUNT   = "usedCount";
+    public final String ID = "_id";
+    public final String USED_COUNT = "usedCount";
     public final String LAST_USED_AT = "lastUsedAt";
-    public final String BEST_SCORE   = "bestScore";
-    public final String BEST_ANSWER  = "bestAnswer";
+    public final String BEST_SCORE = "bestScore";
+    public final String BEST_ANSWER = "bestAnswer";
 
 }
