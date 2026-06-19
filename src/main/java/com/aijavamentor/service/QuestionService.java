@@ -8,7 +8,7 @@ import com.aijavamentor.constants.QuestionKeys;
 import com.aijavamentor.dto.internal.QuestionStatsUpdate;
 import com.aijavamentor.exception.InsufficientQuestionsException;
 import com.aijavamentor.exception.ResourceNotFoundException;
-import com.aijavamentor.properties.QuizProperties;
+import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.repository.QuestionRepository;
 import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.service.cache.QuestionRankingService;
@@ -39,7 +39,7 @@ public class QuestionService {
     private final QuestionCacheService questionCacheService;
     private final QuestionGenerationService questionGenerationService;
     private final MongoTemplate mongoTemplate;
-    private final QuizProperties quizProperties;
+    private final QuestionProperties questionProperties;
 
     /**
      * Возвращает вопрос по идентификатору из Redis, при miss — из MongoDB.
@@ -102,7 +102,7 @@ public class QuestionService {
             return;
         }
 
-        if (update.score() >= quizProperties.exemplaryMinScore() && update.score() > before.getBestScore()) {
+        if (update.score() >= questionProperties.exemplaryMinScore() && update.score() > before.getBestScore()) {
             mongoTemplate.updateFirst(query, Update.update(QuestionKeys.BEST_ANSWER, update.userAnswer()), Question.class);
         }
 

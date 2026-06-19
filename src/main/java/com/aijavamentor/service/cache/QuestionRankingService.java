@@ -1,8 +1,8 @@
 package com.aijavamentor.service.cache;
 
-import com.aijavamentor.constants.CacheConstants;
+import com.aijavamentor.constants.CacheKeys;
 import com.aijavamentor.domain.enums.ContentType;
-import com.aijavamentor.properties.QuizProperties;
+import com.aijavamentor.properties.QuestionProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RScoredSortedSet;
@@ -19,8 +19,6 @@ import java.util.stream.Collectors;
 
 /**
  * Сервис ранжирования вопросов по частоте использования.
- * Хранит questionId со score=usedCount в Redis ScoredSortedSet.
- * Ключ: {@code questions:{topicName}:{contentType}}.
  * Позволяет выбирать наименее использованные вопросы для новой сессии.
  */
 @Slf4j
@@ -29,21 +27,22 @@ import java.util.stream.Collectors;
 public class QuestionRankingService {
 
     private final RedissonClient redissonClient;
-    private final QuizProperties quizProperties;
+    private final QuestionProperties questionProperties;
 
     /**
      * Добавляет вопросы в рейтинг атомарно.
      */
-    public void addQuestions(String topicName, ContentType contentType, List<QuestionScore> questions) {
+    public void addQuestions(String topicName, ContentType contentType, Map<String, Integer> questions) {
         RScoredSortedSet<String> set = getSortedSet(topicName, contentType);
-        Map<String, Double> scores = questions.stream()
-                .collect(Collectors.toMap(
-                        QuestionScore::questionId,
-                        q -> (double) q.usedCount()
-                ));
+
+        Map<String, Double> scores = questions.entrySet().stream()
+                        .collect(Collectors.toMap(
+                                Map.Entry::getKey,
+                                e -> e.getValue().doubleValue()
+                        ));
+
         set.addAll(scores);
-        set.expire(Duration.ofDays(quizProperties.cacheTtlDays()));
-        log.debug("Added {} questions to ranking for topic: {}, contentType: {}", questions.size(), topicName, contentType);
+        set.expire(Duration.ofDays(questionProperties.cacheTtlDays()));
     }
 
     /**
@@ -51,12 +50,13 @@ public class QuestionRankingService {
      */
     public List<String> getQuestionIdsForSession(String topicName, ContentType contentType, int count) {
         RScoredSortedSet<String> set = getSortedSet(topicName, contentType);
+
         if (set.isEmpty()) {
             log.debug("Ranking cache miss for topic: {}, contentType: {}", topicName, contentType);
             return new ArrayList<>();
         }
+
         Collection<String> ids = set.valueRange(0, count - 1);
-        log.debug("Selected {} question ids for session, topic: {}, contentType: {}", ids.size(), topicName, contentType);
         return new ArrayList<>(ids);
     }
 
@@ -65,23 +65,20 @@ public class QuestionRankingService {
      */
     public void incrementScore(String topicName, ContentType contentType, String questionId) {
         getSortedSet(topicName, contentType).addScore(questionId, 1);
-        log.debug("Incremented score for question: {} in topic: {}, contentType: {}", questionId, topicName, contentType);
     }
 
     /**
-     * Инвалидирует рейтинг по теме и типу контента.
+     * Удаляет рейтинг по теме и типу контента из Redis.
      */
-    public void evict(String topicName, ContentType contentType) {
+    public void remove(String topicName, ContentType contentType) {
         getSortedSet(topicName, contentType).delete();
-        log.debug("Evicted ranking for topic: {}, contentType: {}", topicName, contentType);
     }
 
     /**
-     * Инвалидирует рейтинг по теме для всех типов контента.
-     * Используется при admin-удалении темы целиком.
+     * Удаляет рейтинг по теме для всех типов контента.
      */
-    public void evictAll(String topicName) {
-        Arrays.stream(ContentType.values()).forEach(ct -> evict(topicName, ct));
+    public void removeAll(String topicName) {
+        Arrays.stream(ContentType.values()).forEach(ct -> remove(topicName, ct));
     }
 
     public boolean isEmpty(String topicName, ContentType contentType) {
@@ -89,9 +86,7 @@ public class QuestionRankingService {
     }
 
     private RScoredSortedSet<String> getSortedSet(String topicName, ContentType contentType) {
-        return redissonClient.getScoredSortedSet(
-                CacheConstants.QUESTION_RANKING_KEY + topicName + ":" + contentType.name());
+        return redissonClient.getScoredSortedSet(CacheKeys.ranking(topicName, contentType));
     }
 
-    public record QuestionScore(String questionId, int usedCount) {}
 }

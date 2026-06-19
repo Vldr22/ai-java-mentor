@@ -16,8 +16,7 @@ app:
   validation:
     max-answer-length: 1000
 
-  quiz:
-    ai-feedback-enabled: ${AI_FEEDBACK_ENABLED:false}
+  questions:
     cache-ttl-days: 7
     exemplary-min-score: 8
 
@@ -34,7 +33,7 @@ app:
   ai:
     provider: ANTHROPIC
     anthropic:
-      api-key: ${ANTHROPIC_API_KEY:}
+      api-key: ${ANTHROPIC_API_KEY}
       model: HAIKU
       max-tokens:
         generate-questions: 2048
