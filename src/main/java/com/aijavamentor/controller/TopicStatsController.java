@@ -1,6 +1,7 @@
 package com.aijavamentor.controller;
 
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
 import com.aijavamentor.facade.TopicStatsFacade;
@@ -40,7 +41,7 @@ public class TopicStatsController {
     @ApiResponse(responseCode = "404", description = "Статистика по теме не найдена")
     @GetMapping("/{topicName}/stats")
     public CommonResponse<TopicStatsResponse> getStats(
-            @PathVariable String topicName,
+            @PathVariable TopicName topicName,
             @RequestParam ContentType contentType) {
         return CommonResponse.success(topicStatsFacade.getStats(topicName, contentType));
     }

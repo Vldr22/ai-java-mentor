@@ -21,13 +21,12 @@ public class TopicStats {
     private String id;
 
     private String topicName;
+
     private ContentType contentType;
 
     private int totalSessions;
 
     private int totalQuestions;
-
-    private Double averageScore;
 
     private double totalScore;
 

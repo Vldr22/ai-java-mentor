@@ -1,6 +1,7 @@
 package com.aijavamentor.facade;
 
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.response.TopicStatsResponse;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.service.MappingService;
@@ -28,16 +29,9 @@ public class TopicStatsFacade {
                 .toList();
     }
 
-    /**
-     * Возвращает статистику по теме.
-     *
-     * @param topicName название темы
-     * @return статистика по теме
-     * @throws ResourceNotFoundException если статистика по теме не найдена
-     */
-    public TopicStatsResponse getStats(String topicName, ContentType contentType) {
+    public TopicStatsResponse getStats(TopicName topicName, ContentType contentType) {
         return topicStatsService.getStats(topicName, contentType)
                 .map(mappingService::toTopicStatsResponse)
-                .orElseThrow(() -> ResourceNotFoundException.topicStatsByName(topicName));
+                .orElseThrow(() -> ResourceNotFoundException.topicStatsByName(topicName.name()));
     }
 }

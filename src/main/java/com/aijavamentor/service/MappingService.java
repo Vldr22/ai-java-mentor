@@ -14,6 +14,7 @@ import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
+import com.aijavamentor.utils.ScoreCalculator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
@@ -121,6 +122,7 @@ public class MappingService {
 
     /**
      * Маппинг TopicStats → TopicStatsResponse.
+     * Средний балл считается на лету из totalScore/totalSessions — не хранится в БД.
      */
     public TopicStatsResponse toTopicStatsResponse(TopicStats stats) {
         return new TopicStatsResponse(
@@ -128,7 +130,7 @@ public class MappingService {
                 stats.getContentType(),
                 stats.getTotalSessions(),
                 stats.getTotalQuestions(),
-                stats.getAverageScore(),
+                ScoreCalculator.average(stats.getTotalScore(), stats.getTotalSessions()),
                 stats.getLastPracticedAt()
         );
     }
