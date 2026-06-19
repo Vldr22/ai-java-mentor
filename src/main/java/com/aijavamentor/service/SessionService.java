@@ -7,6 +7,7 @@ import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.repository.SessionRepository;
+import com.aijavamentor.utils.ScoreCalculator;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.mongodb.core.FindAndModifyOptions;
@@ -31,80 +32,56 @@ public class SessionService {
     private final SessionRepository sessionRepository;
     private final MongoTemplate mongoTemplate;
 
-    /**
-     * Создаёт новую сессию обучения по теме.
-     *
-     * @param topicName     название темы
-     * @param mode          режим обучения
-     * @param sessionLength длина сессии
-     * @return созданная сессия
-     */
-    public Session startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
-        log.debug("Starting session for topic: {}, mode: {}, length: {}", topicName, mode, sessionLength);
-        Session session = buildSession(topicName, mode, sessionLength);
-        return sessionRepository.save(session);
-    }
-
     public Session getSession(String sessionId) {
         return sessionRepository.findById(sessionId)
                 .orElseThrow(() -> ResourceNotFoundException.sessionById(sessionId));
     }
 
+    public Session startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
+        return sessionRepository.save(buildSession(topicName, mode, sessionLength));
+    }
+
     /**
-     * Сохраняет список вопросов сессии после её создания.
-     *
-     * @param sessionId   идентификатор сессии
-     * @param questionIds список ID вопросов для сессии
+     * Записывает выбранные вопросы в сессию точечным апдейтом.
      */
     public void setQuestionIds(String sessionId, List<String> questionIds) {
-        Session session = getSession(sessionId);
-        session.setQuestionIds(questionIds);
-        sessionRepository.save(session);
+        mongoTemplate.updateFirst(queryById(sessionId),
+                new Update().set(SessionKeys.QUESTION_IDS, questionIds),
+                Session.class);
         log.debug("Set {} question ids for session: {}", questionIds.size(), sessionId);
     }
 
     /**
-     * Завершает сессию. Средний балл считается через калькулятор в фасаде.
-     *
-     * @param sessionId    идентификатор сессии
-     * @param averageScore средний балл рассчитанный калькулятором
-     * @return завершённая сессия
+     * Завершает сессию: проставляет время окончания и итоговый средний балл,
+     * возвращает обновлённую сессию одним атомарным апдейтом.
      */
     public Session finishSession(String sessionId, double averageScore) {
-        log.debug("Finishing session: {}", sessionId);
-        Session session = getSession(sessionId);
-        session.setFinishedAt(LocalDateTime.now());
-        double rounded = Math.round(averageScore * 100.0) / 100.0;
-        session.setAverageScore(rounded);
-        return sessionRepository.save(session);
+        return mongoTemplate.findAndModify(queryById(sessionId),
+                new Update()
+                        .set(SessionKeys.FINISHED_AT, LocalDateTime.now())
+                        .set(SessionKeys.AVERAGE_SCORE, ScoreCalculator.round(averageScore)),
+                FindAndModifyOptions.options().returnNew(true),
+                Session.class);
     }
 
     /**
-     * Атомарно инкрементирует счётчик отвеченных вопросов в сессии
-     * и возвращает обновлённую сессию — без повторного чтения.
-     *
-     * @param sessionId идентификатор сессии
-     * @return сессия с уже инкрементированным счётчиком
+     * Атомарно инкрементирует счётчик отвеченных вопросов и возвращает
+     * обновлённую сессию — без повторного чтения.
      */
     public Session incrementTotalQuestions(String sessionId) {
-        Session updated = mongoTemplate.findAndModify(
-                Query.query(Criteria.where(SessionKeys.ID).is(sessionId)),
+        return mongoTemplate.findAndModify(queryById(sessionId),
                 new Update().inc(SessionKeys.TOTAL_QUESTIONS, 1),
                 FindAndModifyOptions.options().returnNew(true),
-                Session.class
-        );
-        log.debug("Incremented totalQuestions for session: {}", sessionId);
-        return updated;
+                Session.class);
     }
 
-    /**
-     * Проверяет достигнут ли лимит вопросов в сессии.
-     *
-     * @param session сессия обучения
-     * @return true если количество отвеченных вопросов достигло лимита
-     */
     public boolean isSessionCompleted(Session session) {
-        return session.getTotalQuestions() >= session.getSessionLength().getMaxQuestions(session.getMode().getContentType());
+        int maxQuestions = session.getSessionLength().getMaxQuestions(session.getMode().getContentType());
+        return session.getTotalQuestions() >= maxQuestions;
+    }
+
+    private Query queryById(String sessionId) {
+        return Query.query(Criteria.where(SessionKeys.ID).is(sessionId));
     }
 
     private Session buildSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
