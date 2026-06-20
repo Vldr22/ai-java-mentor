@@ -12,8 +12,7 @@ import org.springframework.stereotype.Component;
 import java.util.List;
 
 /**
- * Фасад для статистики по темам обучения.
- * Единая точка входа для контроллеров.
+ * Фасад статистики по темам.
  */
 @Component
 @RequiredArgsConstructor

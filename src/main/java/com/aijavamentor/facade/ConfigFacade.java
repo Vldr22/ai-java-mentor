@@ -6,8 +6,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
 /**
- * Фасад клиентской конфигурации.
- * Единая точка сборки параметров, которые нужны фронтенду.
+ * Фасад клиентской конфигурации — параметры для фронтенда.
  */
 @Component
 @RequiredArgsConstructor

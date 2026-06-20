@@ -27,9 +27,7 @@ public interface LearningModeStrategy<T extends SubmitAnswerRequest> {
     Answer process(T request, Question question, Session session);
 
     /**
-     * Балл за один ответ.
-     * В QUIZ — от AI,
-     * в FLASHCARD — от самооценки.
+     * Балл за один ответ — источник зависит от режима.
      */
     int answerScore(Answer answer);
 

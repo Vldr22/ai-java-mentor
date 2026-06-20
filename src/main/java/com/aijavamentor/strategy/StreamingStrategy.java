@@ -8,8 +8,8 @@ import com.aijavamentor.dto.request.SubmitAnswerRequest;
 
 /**
  * Дополнительная способность режима — стриминговый фидбек по ответу через AI.
- * Реализуют только режимы, где ответ оценивает AI (сейчас QUIZ). Диспетч в
- * {@code LearningFacade} проверяет наличие этой способности через {@code instanceof}.
+ * Реализуют режимы с AI-оценкой ответа (через {@link AbstractAiFeedbackStrategy}).
+ * {@code LearningFacade} выбирает эту способность через {@code instanceof}.
  *
  * @param <T> тип запроса ответа для этого режима
  */
