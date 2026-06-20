@@ -4,6 +4,7 @@ import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
+import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
@@ -16,7 +17,12 @@ import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.exception.LearningModeMismatchException;
 import com.aijavamentor.exception.StreamingNotSupportedException;
-import com.aijavamentor.service.*;
+import com.aijavamentor.service.AiFeedbackStreamer;
+import com.aijavamentor.service.AnswerService;
+import com.aijavamentor.service.MappingService;
+import com.aijavamentor.service.QuestionService;
+import com.aijavamentor.service.SessionService;
+import com.aijavamentor.service.TopicStatsService;
 import com.aijavamentor.strategy.LearningModeStrategy;
 import com.aijavamentor.strategy.StreamingStrategy;
 import lombok.RequiredArgsConstructor;
@@ -26,14 +32,13 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Фасад для управления процессом обучения.
- * Единая точка входа для контроллеров.
- * Владеет инвариантным жизненным циклом сессии, делегируя зависящие от режима
- * шаги в {@link LearningModeStrategy}. Не содержит mode-специфичной логики.
+ * Фасад процесса обучения. Владеет инвариантным жизненным циклом сессии,
+ * делегируя зависящие от режима шаги в {@link LearningModeStrategy}.
  */
 @Slf4j
 @Component
@@ -49,13 +54,7 @@ public class LearningFacade {
     private final Map<LearningMode, LearningModeStrategy<?>> learningStrategies;
 
     /**
-     * Создаёт новую сессию обучения. Возвращает sessionId немедленно,
-     * без подготовки вопросов — см. {@link #prepareSession}.
-     *
-     * @param topicName     тема
-     * @param mode          режим обучения
-     * @param sessionLength длина сессии
-     * @return созданная сессия
+     * Создаёт сессию; вопросы готовятся отдельным шагом.
      */
     public SessionResponse startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
         log.debug("Starting session — topic: {}, mode: {}, sessionLength: {}", topicName, mode, sessionLength);
@@ -64,29 +63,22 @@ public class LearningFacade {
     }
 
     /**
-     * Подготавливает уникальный список вопросов для сессии.
-     * Вызывается отдельно после создания сессии — может занять время при генерации новых вопросов.
-     *
-     * @param sessionId идентификатор сессии
-     * @return сессия с подготовленными вопросами
+     * Подготавливает вопросы для сессии. Может занять время при генерации новых.
      */
     public SessionResponse prepareSession(String sessionId) {
         log.debug("Preparing session: {}", sessionId);
         Session session = sessionService.getSession(sessionId);
+        ContentType contentType = session.getMode().getContentType();
+        int maxQuestions = session.getSessionLength().getMaxQuestions(contentType);
+
         List<String> questionIds = questionService.prepareSessionQuestions(
-                session.getTopicName(),
-                session.getMode().getContentType(),
-                session.getSessionLength().getMaxQuestions(session.getMode().getContentType())
-        );
+                session.getTopicName(), contentType, maxQuestions);
         sessionService.setQuestionIds(sessionId, questionIds);
         return mappingService.toSessionResponse(session, SuccessMessages.SESSION_PREPARED);
     }
 
     /**
-     * Возвращает следующий вопрос в рамках сессии.
-     *
-     * @param sessionId идентификатор сессии
-     * @return следующий вопрос сессии
+     * Следующий вопрос сессии.
      */
     public QuestionResponse getNextQuestion(String sessionId) {
         Session session = sessionService.getSession(sessionId);
@@ -97,10 +89,7 @@ public class LearningFacade {
     }
 
     /**
-     * Завершает сессию, считает итоговый результат и обновляет статистику по теме.
-     *
-     * @param sessionId идентификатор сессии
-     * @return завершённая сессия с итоговым баллом
+     * Завершает сессию: считает итоговый балл и обновляет статистику темы.
      */
     public SessionResultResponse finishSession(String sessionId) {
         log.debug("Finishing session: {}", sessionId);
@@ -121,11 +110,8 @@ public class LearningFacade {
     }
 
     /**
-     * Обрабатывает ответ пользователя и возвращает результат.
+     * Обрабатывает ответ пользователя.
      *
-     * @param sessionId идентификатор сессии
-     * @param request   ответ пользователя
-     * @return результат обработки ответа
      * @throws LearningModeMismatchException если режим запроса не совпадает с режимом сессии
      */
     public AnswerResponse submitAnswer(String sessionId, SubmitAnswerRequest request) {
@@ -134,17 +120,14 @@ public class LearningFacade {
         ensureModeMatches(session, request);
 
         Answer answer = strategyFor(session.getMode()).process(request, question, session);
-        boolean sessionCompleted = recordAnswer(sessionId, session, answer);
+        boolean sessionCompleted = recordAnswer(session, answer);
         return mappingService.toAnswerResponse(answer, sessionCompleted);
     }
 
     /**
-     * Запускает стриминговый фидбек по ответу. Поддерживается только режимами,
-     * стратегия которых реализует {@link StreamingStrategy} (сейчас QUIZ).
+     * Запускает стриминговый фидбек по ответу — только для режимов, чья стратегия
+     * реализует {@link StreamingStrategy}.
      *
-     * @param sessionId идентификатор сессии
-     * @param request   ответ пользователя
-     * @return SseEmitter для стриминга фидбека клиенту
      * @throws StreamingNotSupportedException если режим сессии не поддерживает стриминг
      * @throws LearningModeMismatchException  если режим запроса не совпадает с режимом сессии
      */
@@ -159,7 +142,7 @@ public class LearningFacade {
         }
         return feedbackStreamer.stream(
                 castStreaming(streamingCandidate), request, question, session,
-                (answer, s) -> recordAnswer(sessionId, s, answer));
+                (answer, s) -> recordAnswer(s, answer));
     }
 
     /**
@@ -167,7 +150,7 @@ public class LearningFacade {
      * отвеченных в сессии и проверяет, завершена ли сессия. Используется и синхронным,
      * и стриминговым путём.
      */
-    private boolean recordAnswer(String sessionId, Session session, Answer answer) {
+    private boolean recordAnswer(Session session, Answer answer) {
         int score = answer.getScore() != null ? answer.getScore() : 0;
 
         questionService.updateQuestionStats(new QuestionStatsUpdate(
@@ -178,7 +161,7 @@ public class LearningFacade {
                 answer.getUserAnswer()
         ));
 
-        Session updated = sessionService.incrementTotalQuestions(sessionId);
+        Session updated = sessionService.incrementTotalQuestions(session.getId());
         return sessionService.isSessionCompleted(updated);
     }
 
@@ -193,14 +176,16 @@ public class LearningFacade {
         Map<String, Answer> answerByQuestionId = answers.stream()
                 .collect(Collectors.toMap(Answer::getQuestionId, Function.identity()));
         return session.getQuestionIds().stream()
-                .filter(answerByQuestionId::containsKey)
-                .map(questionId -> {
-                    Answer answer = answerByQuestionId.get(questionId);
-                    int score = strategy.answerScore(answer);
-                    Question question = questionService.getQuestionById(questionId);
-                    return mappingService.toAnsweredQuestionSummary(question, score);
-                })
+                .map(answerByQuestionId::get)
+                .filter(Objects::nonNull)
+                .map(answer -> toSummary(answer, strategy))
                 .toList();
+    }
+
+    private AnsweredQuestionSummary toSummary(Answer answer, LearningModeStrategy<SubmitAnswerRequest> strategy) {
+        int score = strategy.answerScore(answer);
+        Question question = questionService.getQuestionById(answer.getQuestionId());
+        return mappingService.toAnsweredQuestionSummary(question, score);
     }
 
     private void ensureModeMatches(Session session, SubmitAnswerRequest request) {
@@ -210,9 +195,8 @@ public class LearningFacade {
     }
 
     /**
-     * Достаёт стратегию по режиму. Каст безопасен по инварианту регистрации:
-     * ключ Map равен {@link LearningModeStrategy#mode()} стратегии, поэтому реальный
-     * тип запроса всегда совпадает с {@code T} стратегии (Effective Java, Item 33).
+     * Каст безопасен: ключ Map равен {@link LearningModeStrategy#mode()} стратегии,
+     * значит тип запроса совпадает с {@code T}.
      */
     @SuppressWarnings("unchecked")
     private LearningModeStrategy<SubmitAnswerRequest> strategyFor(LearningMode mode) {
@@ -220,8 +204,7 @@ public class LearningFacade {
     }
 
     /**
-     * Каст безопасен по тому же инварианту, что {@link #strategyFor}: стратегия
-     * получена по ключу режима, реальный тип запроса всегда совпадает с {@code T}.
+     * Каст безопасен по тому же инварианту, что {@link #strategyFor}.
      */
     @SuppressWarnings("unchecked")
     private StreamingStrategy<SubmitAnswerRequest> castStreaming(StreamingStrategy<?> streaming) {

@@ -31,8 +31,6 @@ public class Session {
 
     private int totalQuestions;
 
-    private int correctAnswers;
-
     private Double averageScore;
 
     private List<String> questionIds;
