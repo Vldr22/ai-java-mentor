@@ -21,16 +21,12 @@ import org.springframework.stereotype.Service;
 import java.util.List;
 
 /**
- * Сервис маппинга доменных объектов в DTO.
- * Централизует всю логику конвертации в одном месте.
+ * Маппинг доменных объектов в DTO — вся конвертация в одном месте.
  */
 @Service
 @RequiredArgsConstructor
 public class MappingService {
 
-    /**
-     * Маппинг Session → SessionResponse.
-     */
     public SessionResponse toSessionResponse(Session session, String message) {
         return new SessionResponse(
                 session.getId(),
@@ -43,9 +39,6 @@ public class MappingService {
         );
     }
 
-    /**
-     * Маппинг Session + ответов → SessionResultResponse.
-     */
     public SessionResultResponse toSessionResultResponse(Session session,
                                                          List<AnsweredQuestionSummary> answers,
                                                          String message) {
@@ -62,8 +55,7 @@ public class MappingService {
     }
 
     /**
-     * Маппинг Question + нормализованный балл → AnsweredQuestionSummary.
-     * Балл считает стратегия режима через {@code answerScore} — едина валюта 0-10 для всех режимов.
+     * Балл уже нормализован стратегией режима ({@code answerScore}) — единая шкала 0-10.
      */
     public AnsweredQuestionSummary toAnsweredQuestionSummary(Question question, int score) {
         return new AnsweredQuestionSummary(
@@ -74,10 +66,8 @@ public class MappingService {
     }
 
     /**
-     * Маппинг Question → QuestionResponse.
-     * В FLASHCARD режиме эталоном служит лучший ответ из пула ({@code bestAnswer}) —
-     * реальный ответ, который оценен AI-оценкой ≥ exemplaryMinScore;
-     * Пока пул не накопил такой ответ, эталон null — фронт показывает заглушку.
+     * В FLASHCARD эталоном служит лучший ответ из пула ({@code bestAnswer}) — реальный ответ,
+     * оценённый AI ≥ exemplaryMinScore. Пока пул его не накопил, эталон null — фронт показывает заглушку.
      */
     public QuestionResponse toQuestionResponse(Question question, LearningMode mode) {
         String referenceAnswer = mode == LearningMode.FLASHCARD ? question.getBestAnswer() : null;
@@ -89,9 +79,6 @@ public class MappingService {
         );
     }
 
-    /**
-     * Маппинг Answer → AnswerResponse.
-     */
     public AnswerResponse toAnswerResponse(Answer answer, boolean sessionCompleted) {
         return new AnswerResponse(
                 answer.getId(),
@@ -104,24 +91,6 @@ public class MappingService {
     }
 
     /**
-     * Маппинг AiFeedback → AiFeedbackResponse.
-     * Возвращает null для FLASHCARD-ответов, где AI фидбек не заполняется.
-     */
-    private AiFeedbackResponse toAiFeedbackResponse(AiFeedback feedback) {
-        if (feedback == null) {
-            return null;
-        }
-        List<AiFeedbackResponse.ExplanationBlock> explanation = feedback.explanation() == null
-                ? null
-                : feedback.explanation().stream()
-                        .map(block -> new AiFeedbackResponse.ExplanationBlock(
-                                block.type(), block.content(), block.language()))
-                        .toList();
-        return new AiFeedbackResponse(feedback.score(), feedback.feedback(), explanation);
-    }
-
-    /**
-     * Маппинг TopicStats → TopicStatsResponse.
      * Средний балл считается на лету из totalScore/totalSessions — не хранится в БД.
      */
     public TopicStatsResponse toTopicStatsResponse(TopicStats stats) {
@@ -133,5 +102,22 @@ public class MappingService {
                 ScoreCalculator.average(stats.getTotalScore(), stats.getTotalSessions()),
                 stats.getLastPracticedAt()
         );
+    }
+
+    /**
+     * null для FLASHCARD-ответов — там AI-фидбек не заполняется.
+     */
+    // TODO: подключить MapStruct — заменить ручной маппинг (дублирование record домен↔DTO + null-safety)
+    private AiFeedbackResponse toAiFeedbackResponse(AiFeedback feedback) {
+        if (feedback == null) {
+            return null;
+        }
+        List<AiFeedbackResponse.ExplanationBlock> explanation = feedback.explanation() == null
+                ? null
+                : feedback.explanation().stream()
+                        .map(block -> new AiFeedbackResponse.ExplanationBlock(
+                                block.type(), block.content(), block.language()))
+                        .toList();
+        return new AiFeedbackResponse(feedback.score(), feedback.feedback(), explanation);
     }
 }
