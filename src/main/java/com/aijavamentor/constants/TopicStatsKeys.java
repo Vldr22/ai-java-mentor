@@ -2,6 +2,9 @@ package com.aijavamentor.constants;
 
 import lombok.experimental.UtilityClass;
 
+/**
+ * Имена полей документа TopicStats в Mongo.
+ */
 @UtilityClass
 public class TopicStatsKeys {
 
