@@ -1,7 +1,5 @@
 package com.aijavamentor.service;
 
-import com.aijavamentor.ai_client.AiClient;
-import com.aijavamentor.ai_client.AiResponseParser;
 import com.aijavamentor.constants.CacheKeys;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.enums.ContentType;
@@ -16,35 +14,32 @@ import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
 import org.springframework.stereotype.Service;
 
-import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 import java.util.stream.Collectors;
 
 /**
- * Сервис наполнения пула вопросов по теме и типу контента.
- * Генерирует новые вопросы через AI, если их не хватает, не превышая лимит темы,
- * и поддерживает актуальным кэш порядка вопросов в Redis для выборки в сессию.
+ * Управление пулом вопросов по теме и типу контента: доливает при нехватке (не превышая
+ * лимит), генерацию делегирует {@link QuestionGenerator}, держит актуальным рейтинг вопросов в Redis.
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
-public class QuestionGenerationService {
+public class QuestionPoolService {
 
     private static final long GENERATION_LOCK_WAIT_SECONDS = 20;
 
     private final QuestionRepository questionRepository;
-    private final AiClient aiClient;
-    private final AiResponseParser aiResponseParser;
+    private final QuestionGenerator questionGenerator;
     private final QuestionProperties questionProperties;
     private final TopicsProperties topicsProperties;
     private final QuestionRankingService rankingService;
     private final RedissonClient redissonClient;
 
     /**
-     * Проверяет, что по теме и типу контента достаточно вопросов и кэш порядка вопросов в Redis заполнен.
-     * Если вопросов не хватает — генерирует ещё под локом; если кэш пуст — восстанавливает его.
+     * Гарантирует, что по теме хватает вопросов и рейтинг в Redis заполнен:
+     * при нехватке доливает, при пустом рейтинге восстанавливает.
      */
     public void ensureAvailable(TopicName topicName, ContentType contentType, int count) {
         int total = questionRepository.countByTopicNameAndContentType(topicName.name(), contentType);
@@ -56,20 +51,17 @@ public class QuestionGenerationService {
     }
 
     /**
-     * Удаляет все вопросы по теме из MongoDB и очищает кэш порядка вопросов в Redis
-     * для всех типов контента. Используется для сброса темы перед перегенерацией.
+     * Удаляет все вопросы темы из Mongo и её рейтинг в Redis (все типы контента).
      */
     public void deleteAllByTopic(TopicName topicName) {
-        log.info("Deleting all questions for topic: {}", topicName);
         questionRepository.deleteByTopicName(topicName.name());
         rankingService.removeAll(topicName.name());
     }
 
     /**
-     * Долив пула под распределённым локом — single-flight на {@code (topic, contentType)}.
-     * Первый поток генерирует, остальные ждут и после освобождения видят наполненный пул
-     * (double-check внутри лока) и генерацию не запускают. Защита от параллельных батчей
-     * генерации при одновременных стартах сессий.
+     * Долив пула под блокировкой: по теме одновременно генерирует только один поток,
+     * остальные ждут и, увидев уже наполненный пул, генерацию не запускают.
+     * Повторная проверка под блокировкой — вдруг пул успел наполнить другой поток.
      */
     private void refillUnderLock(TopicName topicName, ContentType contentType, int count) {
         RLock lock = redissonClient.getLock(CacheKeys.generationLock(topicName, contentType));
@@ -81,12 +73,7 @@ public class QuestionGenerationService {
                         topicName, contentType);
                 return;
             }
-            int total = questionRepository.countByTopicNameAndContentType(topicName.name(), contentType);
-            if (isRefillNeeded(total, count, topicName, contentType)) {
-                refillQuestions(topicName, contentType);
-            } else if (rankingService.isEmpty(topicName.name(), contentType)) {
-                rebuildRankingCache(topicName.name(), contentType);
-            }
+            refillOrRebuild(topicName, contentType, count);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("Interrupted while waiting for generation lock, topic: {}, contentType: {}", topicName, contentType);
@@ -97,33 +84,36 @@ public class QuestionGenerationService {
         }
     }
 
+    private void refillOrRebuild(TopicName topicName, ContentType contentType, int count) {
+        int total = questionRepository.countByTopicNameAndContentType(topicName.name(), contentType);
+        if (isRefillNeeded(total, count, topicName, contentType)) {
+            refillQuestions(topicName, contentType);
+        } else if (rankingService.isEmpty(topicName.name(), contentType)) {
+            rebuildRankingCache(topicName.name(), contentType);
+        }
+    }
+
     private boolean isRefillNeeded(long total, int count, TopicName topicName, ContentType contentType) {
         int limit = limitFor(topicName, contentType);
+
         if (total >= limit) {
             log.debug("Topic {} ({}) has reached its limit of {}, skipping generation", topicName, contentType, limit);
             return false;
         }
+
         return total < count || total < generationConfigFor(contentType).refillThreshold();
     }
 
     private void generateAndSaveBatch(TopicName topicName, ContentType contentType, int requestedSize) {
-        int total = questionRepository.countByTopicNameAndContentType(topicName.name(), contentType);
-        int limit = limitFor(topicName, contentType);
-        int remaining = limit - total;
-        int size = Math.min(Math.min(requestedSize, generationConfigFor(contentType).maxBatchSize()), remaining);
-        log.debug("Generating batch of {} questions for topic: {}, contentType: {}", size, topicName, contentType);
-        List<String> contents = aiResponseParser.parseQuestions(
-                aiClient.generateQuestions(topicName.name(), contentType, size));
-        List<Question> batch = contents.stream()
-                .map(content -> Question.builder()
-                        .topicName(topicName.name())
-                        .contentType(contentType)
-                        .content(content)
-                        .usedCount(0)
-                        .createdAt(LocalDateTime.now())
-                        .build())
-                .toList();
+        int size = batchSize(topicName, contentType, requestedSize);
+        List<Question> batch = questionGenerator.generate(topicName, contentType, size);
         questionRepository.saveAll(batch);
+    }
+
+    private int batchSize(TopicName topicName, ContentType contentType, int requestedSize) {
+        int total = questionRepository.countByTopicNameAndContentType(topicName.name(), contentType);
+        int remaining = limitFor(topicName, contentType) - total;
+        return Math.min(Math.min(requestedSize, generationConfigFor(contentType).maxBatchSize()), remaining);
     }
 
     private void refillQuestions(TopicName topicName, ContentType contentType) {
@@ -133,18 +123,12 @@ public class QuestionGenerationService {
     }
 
     private void rebuildRankingCache(String topicName, ContentType contentType) {
-        List<Question> all = questionRepository.findByTopicNameAndContentType(topicName, contentType);
-        rankingService.remove(topicName, contentType);
-        cacheScores(topicName, contentType, all);
-    }
+        List<Question> questions = questionRepository.findByTopicNameAndContentType(topicName, contentType);
 
-    private void cacheScores(String topicName, ContentType contentType, List<Question> questions) {
         Map<String, Integer> scores = questions.stream()
-                .collect(Collectors.toMap(
-                        Question::getId,
-                        Question::getUsedCount
-                ));
-        rankingService.addQuestions(topicName, contentType, scores);
+                .collect(Collectors.toMap(Question::getId, Question::getUsedCount));
+
+        rankingService.replace(topicName, contentType, scores);
     }
 
     private QuestionProperties.GenerationConfig generationConfigFor(ContentType contentType) {

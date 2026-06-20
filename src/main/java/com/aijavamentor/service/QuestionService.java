@@ -26,8 +26,8 @@ import java.util.List;
 /**
  * Сервис доступа к вопросам в рамках сессии.
  * Отвечает за подготовку списка вопросов для сессии, выдачу вопросов
- * (cache-aside Redis -> MongoDB) и обновление статистики использования.
- * Наполнение пула вопросов делегируется {@link QuestionGenerationService}.
+ * (вопросы в Redis -> MongoDB) и обновление статистики использования.
+ * Наполнение пула вопросов делегируется {@link QuestionPoolService}.
  */
 @Slf4j
 @Service
@@ -37,14 +37,12 @@ public class QuestionService {
     private final QuestionRepository questionRepository;
     private final QuestionRankingService rankingService;
     private final QuestionCacheService questionCacheService;
-    private final QuestionGenerationService questionGenerationService;
+    private final QuestionPoolService questionPoolService;
     private final MongoTemplate mongoTemplate;
     private final QuestionProperties questionProperties;
 
     /**
-     * Возвращает вопрос по идентификатору из Redis, при miss — из MongoDB.
-     *
-     * @throws com.aijavamentor.exception.ResourceNotFoundException если вопрос не найден
+     * Вопрос по id: сначала Redis, при промахе — MongoDB.
      */
     public Question getQuestionById(String questionId) {
         return questionCacheService.get(questionId)
@@ -53,28 +51,23 @@ public class QuestionService {
     }
 
     /**
-     * Подготавливает список уникальных ID вопросов для новой сессии.
-     * Обеспечивает достаточное количество вопросов в базе не превышая лимит темы,
-     * выбирает наименее использованные из Redis и кэширует полные объекты.
-     *
-     * @param topicName   тема
-     * @param contentType тип контента
-     * @param count       необходимое количество вопросов
-     * @return список questionId для сессии
+     * Готовит id вопросов для сессии: добирает пул при нехватке, берёт наименее
+     * использованные и кэширует их объекты.
      */
     public List<String> prepareSessionQuestions(TopicName topicName, ContentType contentType, int count) {
-        questionGenerationService.ensureAvailable(topicName, contentType, count);
+        questionPoolService.ensureAvailable(topicName, contentType, count);
         List<String> questionIds = rankingService.getQuestionIdsForSession(topicName.name(), contentType, count);
+
         if (questionIds.size() < count) {
             throw InsufficientQuestionsException.forTopic(topicName.name(), count, questionIds.size());
         }
+
         cacheQuestionObjects(questionIds);
         return questionIds;
     }
 
     /**
-     * Возвращает следующий вопрос сессии по индексу totalQuestions.
-     * Сначала пробует Redis, при miss — из MongoDB.
+     * Следующий вопрос сессии — по числу уже отвеченных.
      */
     public Question getQuestionForSession(Session session) {
         List<String> questionIds = session.getQuestionIds();
@@ -83,11 +76,9 @@ public class QuestionService {
     }
 
     /**
-     * Атомарно обновляет статистику использования вопроса после ответа пользователя.
-     * Инкрементирует usedCount, обновляет лучший результат если score выше,
-     * синхронизирует score в Redis.
-     * Вопрос — общий ресурс пула: на него параллельно отвечают разные пользователи,
-     * read-modify-save здесь привёл бы к потере обновлений usedCount.
+     * Обновляет статистику вопроса после ответа: usedCount, время, лучший балл и эталонный ответ.
+     * Через findAndModify, а не read-modify-save: вопрос — общий ресурс пула, при параллельных
+     * ответах иначе терялись бы инкременты usedCount.
      */
     public void updateQuestionStats(QuestionStatsUpdate update) {
         Query query = Query.query(Criteria.where(QuestionKeys.ID).is(update.questionId()));
@@ -112,8 +103,6 @@ public class QuestionService {
     }
 
     private void cacheQuestionObjects(List<String> questionIds) {
-        questionIds.forEach(id ->
-                questionRepository.findById(id).ifPresent(questionCacheService::cache)
-        );
+        questionRepository.findAllById(questionIds).forEach(questionCacheService::cache);
     }
 }

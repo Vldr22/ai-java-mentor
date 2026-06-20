@@ -1,7 +1,7 @@
 package com.aijavamentor.facade;
 
 import com.aijavamentor.domain.enums.TopicName;
-import com.aijavamentor.service.QuestionGenerationService;
+import com.aijavamentor.service.QuestionPoolService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Component;
 @RequiredArgsConstructor
 public class AdminFacade {
 
-    private final QuestionGenerationService questionGenerationService;
+    private final QuestionPoolService questionPoolService;
 
     /**
      * Удаляет все вопросы по теме и инвалидирует Redis кэш.
@@ -23,6 +23,6 @@ public class AdminFacade {
      * @param topicName тема для очистки
      */
     public void deleteTopicQuestions(TopicName topicName) {
-        questionGenerationService.deleteAllByTopic(topicName);
+        questionPoolService.deleteAllByTopic(topicName);
     }
 }

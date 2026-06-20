@@ -46,6 +46,14 @@ public class QuestionRankingService {
     }
 
     /**
+     * Пересобирает рейтинг темы: удаляет старый и заполняет переданными вопросами.
+     */
+    public void replace(String topicName, ContentType contentType, Map<String, Integer> questions) {
+        remove(topicName, contentType);
+        addQuestions(topicName, contentType, questions);
+    }
+
+    /**
      * Выбирает N questionId с наименьшим usedCount для формирования сессии.
      */
     public List<String> getQuestionIdsForSession(String topicName, ContentType contentType, int count) {
@@ -68,13 +76,6 @@ public class QuestionRankingService {
     }
 
     /**
-     * Удаляет рейтинг по теме и типу контента из Redis.
-     */
-    public void remove(String topicName, ContentType contentType) {
-        getSortedSet(topicName, contentType).delete();
-    }
-
-    /**
      * Удаляет рейтинг по теме для всех типов контента.
      */
     public void removeAll(String topicName) {
@@ -83,6 +84,10 @@ public class QuestionRankingService {
 
     public boolean isEmpty(String topicName, ContentType contentType) {
         return getSortedSet(topicName, contentType).isEmpty();
+    }
+
+    private void remove(String topicName, ContentType contentType) {
+        getSortedSet(topicName, contentType).delete();
     }
 
     private RScoredSortedSet<String> getSortedSet(String topicName, ContentType contentType) {
