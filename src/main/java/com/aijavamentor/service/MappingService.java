@@ -95,7 +95,7 @@ public class MappingService {
      */
     public TopicStatsResponse toTopicStatsResponse(TopicStats stats) {
         return new TopicStatsResponse(
-                stats.getTopicName(),
+                stats.getTopicName().name(),
                 stats.getContentType(),
                 stats.getTotalSessions(),
                 stats.getTotalQuestions(),

@@ -34,7 +34,7 @@ public class TopicStatsService {
     }
 
     public Optional<TopicStats> getStats(TopicName topicName, ContentType contentType) {
-        return topicStatsRepository.findByTopicNameAndContentType(topicName.name(), contentType);
+        return topicStatsRepository.findByTopicNameAndContentType(topicName, contentType);
     }
 
     /**

@@ -11,6 +11,9 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
 import java.util.List;
 
+/**
+ * Сессия обучения по теме и режиму. Накапливает отвеченные вопросы и итоговый средний балл.
+ */
 @Getter
 @Setter
 @Builder
