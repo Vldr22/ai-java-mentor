@@ -2,6 +2,7 @@ package com.aijavamentor.repository;
 
 import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.TopicName;
 import org.springframework.data.mongodb.repository.MongoRepository;
 
 import java.util.List;
@@ -11,6 +12,6 @@ public interface TopicStatsRepository extends MongoRepository<TopicStats, String
 
     List<TopicStats> findAllByContentType(ContentType contentType);
 
-    Optional<TopicStats> findByTopicNameAndContentType(String topicName, ContentType contentType);
+    Optional<TopicStats> findByTopicNameAndContentType(TopicName topicName, ContentType contentType);
 
 }

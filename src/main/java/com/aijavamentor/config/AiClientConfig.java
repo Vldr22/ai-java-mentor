@@ -13,24 +13,18 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Конфигурация AI клиента.
+ * Бины AI-слоя: {@link AiClient} (реализация по app.ai.provider) и executor
+ * стримингового фидбека — по виртуальному потоку на запрос.
  */
 @Slf4j
 @Configuration
 public class AiClientConfig {
 
-    /**
-     * Исполнитель для асинхронного стриминга ответов AI — по одному виртуальному
-     * потоку на запрос, в соответствии с {@code spring.threads.virtual.enabled}.
-     */
     @Bean
     public ExecutorService aiStreamingExecutor() {
         return Executors.newVirtualThreadPerTaskExecutor();
     }
 
-    /**
-     * Выбирает реализацию на основе app.ai.provider.
-     */
     @Bean
     public AiClient aiClient(AiProperties aiProperties, PromptLoader promptLoader,
                              PromptResolver promptResolver, ExecutorService aiStreamingExecutor) {

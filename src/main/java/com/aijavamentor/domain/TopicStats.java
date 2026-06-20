@@ -1,6 +1,7 @@
 package com.aijavamentor.domain;
 
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.TopicName;
 import lombok.*;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
@@ -8,6 +9,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 
+/**
+ * Агрегированная статистика по паре (тема, тип контента). Средний балл вычисляется
+ * на чтении из сумм, в БД не хранится.
+ */
 @Getter
 @Setter
 @Builder
@@ -20,7 +25,7 @@ public class TopicStats {
     @Id
     private String id;
 
-    private String topicName;
+    private TopicName topicName;
 
     private ContentType contentType;
 

@@ -39,7 +39,7 @@ public class QuestionGenerator {
 
     private Question buildQuestion(TopicName topicName, ContentType contentType, String content) {
         return Question.builder()
-                .topicName(topicName.name())
+                .topicName(topicName)
                 .contentType(contentType)
                 .content(content)
                 .usedCount(0)

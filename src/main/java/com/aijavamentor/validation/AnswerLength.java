@@ -1,6 +1,6 @@
 package com.aijavamentor.validation;
 
-import com.aijavamentor.constants.ErrorMessages;
+import com.aijavamentor.constants.ValidationMessages;
 import jakarta.validation.Constraint;
 import jakarta.validation.Payload;
 
@@ -20,7 +20,7 @@ import java.lang.annotation.Target;
 @Retention(RetentionPolicy.RUNTIME)
 public @interface AnswerLength {
 
-    String message() default ErrorMessages.ANSWER_TOO_LONG;
+    String message() default ValidationMessages.ANSWER_TOO_LONG;
 
     Class<?>[] groups() default {};
 

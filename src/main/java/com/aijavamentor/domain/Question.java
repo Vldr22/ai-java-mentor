@@ -1,6 +1,7 @@
 package com.aijavamentor.domain;
 
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.TopicName;
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import lombok.*;
 import org.springframework.data.annotation.Id;
@@ -9,6 +10,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 
+/**
+ * Вопрос из пула темы. Лучший ответ, заработанный в QUIZ (оценка AI ≥ exemplaryMinScore),
+ * служит эталоном для FLASHCARD.
+ */
 @Getter
 @Setter
 @Builder
@@ -22,7 +27,7 @@ public class Question {
     @Id
     private String id;
 
-    private String topicName;
+    private TopicName topicName;
 
     private ContentType contentType;
 

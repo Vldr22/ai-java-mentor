@@ -2,6 +2,9 @@ package com.aijavamentor.constants;
 
 import lombok.experimental.UtilityClass;
 
+/**
+ * Имена полей документа Session в Mongo.
+ */
 @UtilityClass
 public class SessionKeys {
 

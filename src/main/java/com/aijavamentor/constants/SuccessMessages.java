@@ -2,6 +2,9 @@ package com.aijavamentor.constants;
 
 import lombok.experimental.UtilityClass;
 
+/**
+ * Сообщения об успешных операциях.
+ */
 @UtilityClass
 public class SuccessMessages {
 

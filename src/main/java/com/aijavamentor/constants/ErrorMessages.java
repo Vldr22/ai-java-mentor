@@ -2,6 +2,9 @@ package com.aijavamentor.constants;
 
 import lombok.experimental.UtilityClass;
 
+/**
+ * Тексты ошибок API.
+ */
 @UtilityClass
 public class ErrorMessages {
 
@@ -19,7 +22,6 @@ public class ErrorMessages {
 
     // ========== VALIDATION ==========
     public final String VALIDATION_FAILED = "Ошибка валидации";
-    public final String ANSWER_TOO_LONG = "Ответ превышает допустимую длину";
     public final String LEARNING_MODE_MISMATCH = "Режим запроса не совпадает с режимом сессии: ";
     public final String STREAMING_NOT_SUPPORTED = "Стриминг не поддерживается для режима: ";
 

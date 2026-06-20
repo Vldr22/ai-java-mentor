@@ -3,9 +3,7 @@ package com.aijavamentor.domain.enums;
 import lombok.Getter;
 
 /**
- * Режим обучения. Несёт свой тип контента ({@link ContentType}) — это фиксированный
- * доменный факт, единый источник маппинга mode -> contentType.
- * QUIZ и FLASHCARD делят общий THEORY-пул, CODE_REVIEW — свой.
+ * Режим обучения. Несёт свой {@link ContentType}.
  */
 @Getter
 public enum LearningMode {

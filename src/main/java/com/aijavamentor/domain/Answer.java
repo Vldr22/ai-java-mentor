@@ -8,6 +8,10 @@ import org.springframework.data.mongodb.core.mapping.Document;
 
 import java.time.LocalDateTime;
 
+/**
+ * Ответ пользователя на вопрос сессии. В QUIZ/CODE_REVIEW — оценка AI и фидбек,
+ * в FLASHCARD — самооценка.
+ */
 @Getter
 @Setter
 @Builder

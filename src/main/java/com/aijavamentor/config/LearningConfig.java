@@ -11,20 +11,12 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * Конфигурация стратегий обучения.
- * Собирает все реализации {@link LearningModeStrategy} в Map по режиму обучения,
- * чтобы фасад мог выбрать нужную стратегию по режиму запроса. Добавление нового
- * режима требует только новой реализации — конфигурация подхватит её автоматически.
+ * Собирает реализации {@link LearningModeStrategy} в Map по режиму —
+ * новый режим подхватывается автоматически.
  */
 @Configuration
 public class LearningConfig {
 
-    /**
-     * Создаёт Map стратегий по режиму обучения.
-     *
-     * @param strategies все реализации {@link LearningModeStrategy} в контексте
-     * @return Map режим → стратегия
-     */
     @Bean
     public Map<LearningMode, LearningModeStrategy<?>> learningStrategies(List<LearningModeStrategy<?>> strategies) {
         return strategies.stream()

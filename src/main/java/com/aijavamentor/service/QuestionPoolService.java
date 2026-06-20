@@ -42,11 +42,11 @@ public class QuestionPoolService {
      * при нехватке доливает, при пустом рейтинге восстанавливает.
      */
     public void ensureAvailable(TopicName topicName, ContentType contentType, int count) {
-        int total = questionRepository.countByTopicNameAndContentType(topicName.name(), contentType);
+        int total = questionRepository.countByTopicNameAndContentType(topicName, contentType);
         if (isRefillNeeded(total, count, topicName, contentType)) {
             refillUnderLock(topicName, contentType, count);
         } else if (rankingService.isEmpty(topicName.name(), contentType)) {
-            rebuildRankingCache(topicName.name(), contentType);
+            rebuildRankingCache(topicName, contentType);
         }
     }
 
@@ -54,7 +54,7 @@ public class QuestionPoolService {
      * Удаляет все вопросы темы из Mongo и её рейтинг в Redis (все типы контента).
      */
     public void deleteAllByTopic(TopicName topicName) {
-        questionRepository.deleteByTopicName(topicName.name());
+        questionRepository.deleteByTopicName(topicName);
         rankingService.removeAll(topicName.name());
     }
 
@@ -85,11 +85,11 @@ public class QuestionPoolService {
     }
 
     private void refillOrRebuild(TopicName topicName, ContentType contentType, int count) {
-        int total = questionRepository.countByTopicNameAndContentType(topicName.name(), contentType);
+        int total = questionRepository.countByTopicNameAndContentType(topicName, contentType);
         if (isRefillNeeded(total, count, topicName, contentType)) {
             refillQuestions(topicName, contentType);
         } else if (rankingService.isEmpty(topicName.name(), contentType)) {
-            rebuildRankingCache(topicName.name(), contentType);
+            rebuildRankingCache(topicName, contentType);
         }
     }
 
@@ -111,7 +111,7 @@ public class QuestionPoolService {
     }
 
     private int batchSize(TopicName topicName, ContentType contentType, int requestedSize) {
-        int total = questionRepository.countByTopicNameAndContentType(topicName.name(), contentType);
+        int total = questionRepository.countByTopicNameAndContentType(topicName, contentType);
         int remaining = limitFor(topicName, contentType) - total;
         return Math.min(Math.min(requestedSize, generationConfigFor(contentType).maxBatchSize()), remaining);
     }
@@ -119,16 +119,16 @@ public class QuestionPoolService {
     private void refillQuestions(TopicName topicName, ContentType contentType) {
         log.debug("Refilling questions for topic: {}, contentType: {}", topicName, contentType);
         generateAndSaveBatch(topicName, contentType, generationConfigFor(contentType).batchSize());
-        rebuildRankingCache(topicName.name(), contentType);
+        rebuildRankingCache(topicName, contentType);
     }
 
-    private void rebuildRankingCache(String topicName, ContentType contentType) {
+    private void rebuildRankingCache(TopicName topicName, ContentType contentType) {
         List<Question> questions = questionRepository.findByTopicNameAndContentType(topicName, contentType);
 
         Map<String, Integer> scores = questions.stream()
                 .collect(Collectors.toMap(Question::getId, Question::getUsedCount));
 
-        rankingService.replace(topicName, contentType, scores);
+        rankingService.replace(topicName.name(), contentType, scores);
     }
 
     private QuestionProperties.GenerationConfig generationConfigFor(ContentType contentType) {

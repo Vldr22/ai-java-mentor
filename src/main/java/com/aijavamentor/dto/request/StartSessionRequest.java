@@ -1,5 +1,6 @@
 package com.aijavamentor.dto.request;
 
+import com.aijavamentor.constants.ValidationMessages;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
@@ -7,13 +8,13 @@ import jakarta.validation.constraints.NotNull;
 
 public record StartSessionRequest(
 
-        @NotNull(message = "Тема не может быть пустой")
+        @NotNull(message = ValidationMessages.TOPIC_REQUIRED)
         TopicName topicName,
 
-        @NotNull(message = "Режим не может быть пустым")
+        @NotNull(message = ValidationMessages.MODE_REQUIRED)
         LearningMode mode,
 
-        @NotNull(message = "Длина сессии не может быть пустой")
+        @NotNull(message = ValidationMessages.SESSION_LENGTH_REQUIRED)
         SessionLength sessionLength
 ) {
 }
