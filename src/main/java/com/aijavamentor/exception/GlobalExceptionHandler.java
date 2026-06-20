@@ -34,7 +34,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(ResourceNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public CommonResponse<Void> handleNotFound(ResourceNotFoundException e) {
-        log.warn("Resource not found: {}", e.getMessage());
+        log.debug("Resource not found: {}", e.getMessage());
         return errorResponse(HttpStatus.NOT_FOUND, e.getMessage());
     }
 
@@ -55,7 +55,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(InsufficientQuestionsException.class)
     @ResponseStatus(HttpStatus.UNPROCESSABLE_ENTITY)
     public CommonResponse<Void> handleInsufficientQuestions(InsufficientQuestionsException e) {
-        log.warn("Insufficient questions — topic: {}, required: {}, available: {}",
+        log.debug("Insufficient questions — topic: {}, required: {}, available: {}",
                 e.getTopicName(), e.getRequired(), e.getAvailable());
         return errorResponse(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
@@ -63,14 +63,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(LearningModeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public CommonResponse<Void> handleLearningModeMismatch(LearningModeMismatchException e) {
-        log.warn("Learning mode mismatch — expected: {}, actual: {}", e.getExpected(), e.getActual());
+        log.debug("Learning mode mismatch — expected: {}, actual: {}", e.getExpected(), e.getActual());
         return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler(StreamingNotSupportedException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public CommonResponse<Void> handleStreamingNotSupported(StreamingNotSupportedException e) {
-        log.warn("Streaming not supported for mode: {}", e.getMode());
+        log.debug("Streaming not supported for mode: {}", e.getMode());
         return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
@@ -100,14 +100,14 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public CommonResponse<Void> handleMessageNotReadable(HttpMessageNotReadableException e) {
-        log.warn("Message not readable: {}", e.getMessage());
+        log.debug("Message not readable: {}", e.getMessage());
         return errorResponse(HttpStatus.BAD_REQUEST, ErrorMessages.INVALID_REQUEST_BODY);
     }
 
     @ExceptionHandler(MissingServletRequestParameterException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public CommonResponse<Void> handleMissingParameter(MissingServletRequestParameterException e) {
-        log.warn("Missing required parameter: {}", e.getParameterName());
+        log.debug("Missing required parameter: {}", e.getParameterName());
         return errorResponse(HttpStatus.BAD_REQUEST, ErrorMessages.MISSING_PARAMETER);
     }
 
@@ -115,7 +115,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public CommonResponse<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
         String requiredType = Objects.requireNonNull(e.getRequiredType()).getSimpleName();
-        log.warn("Type mismatch for parameter '{}': expected {}", e.getName(), requiredType);
+        log.debug("Type mismatch for parameter '{}': expected {}", e.getName(), requiredType);
         return errorResponse(HttpStatus.BAD_REQUEST, ErrorMessages.INVALID_PARAMETER_TYPE);
     }
 
@@ -123,7 +123,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
     public CommonResponse<Void> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
-        log.warn("Method not supported: {}", e.getMethod());
+        log.debug("Method not supported: {}", e.getMethod());
         return errorResponse(HttpStatus.METHOD_NOT_ALLOWED, ErrorMessages.METHOD_NOT_ALLOWED);
     }
 
@@ -137,7 +137,7 @@ public class GlobalExceptionHandler {
                 .map(error -> error.getField() + ": " + error.getDefaultMessage())
                 .orElse(ErrorMessages.VALIDATION_FAILED);
 
-        log.warn("Validation failed: {}", message);
+        log.debug("Validation failed: {}", message);
         return errorResponse(HttpStatus.BAD_REQUEST, message);
     }
 
@@ -150,7 +150,7 @@ public class GlobalExceptionHandler {
                 .map(ConstraintViolation::getMessage)
                 .orElse(ErrorMessages.VALIDATION_FAILED);
 
-        log.warn("Constraint violation: {}", message);
+        log.debug("Constraint violation: {}", message);
         return errorResponse(HttpStatus.BAD_REQUEST, message);
     }
 
@@ -158,7 +158,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(IllegalArgumentException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public CommonResponse<Void> handleIllegalArgument(IllegalArgumentException e) {
-        log.warn("Invalid argument: {}", e.getMessage());
+        log.debug("Invalid argument: {}", e.getMessage());
         return errorResponse(HttpStatus.BAD_REQUEST, ErrorMessages.INVALID_ARGUMENT);
     }
 

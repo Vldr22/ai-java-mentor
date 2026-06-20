@@ -27,7 +27,7 @@ public class QuestionGenerator {
      * Генерирует {@code size} вопросов по теме и типу контента (без сохранения).
      */
     public List<Question> generate(TopicName topicName, ContentType contentType, int size) {
-        log.debug("Generating batch of {} questions for topic: {}, contentType: {}", size, topicName, contentType);
+        log.info("Generating batch of {} questions for topic: {}, contentType: {}", size, topicName, contentType);
 
         List<String> contents = aiResponseParser.parseQuestions(
                 aiClient.generateQuestions(topicName.name(), contentType, size));

@@ -14,11 +14,11 @@ import lombok.extern.slf4j.Slf4j;
 import java.time.LocalDateTime;
 
 /**
- * Базовая стратегия режимов с AI-оценкой ответа (QUIZ, CODE_REVIEW).
+ * Базовая стратегия режимов с AI-оценкой ответа.
  * Инкапсулирует общий цикл: запрос фидбека у AI (синхронно или стримингом),
  * парсинг и сохранение {@link Answer}, балл из фидбека. Mode-специфика —
  * только извлечение текста ответа ({@link #userText}) и {@link #mode()}.
- * Режимы без AI-оценки (FLASHCARD) реализуют {@link LearningModeStrategy} напрямую.
+ * Режимы без AI-оценки реализуют {@link LearningModeStrategy} напрямую.
  *
  * @param <T> тип запроса ответа для режима
  */
@@ -53,8 +53,6 @@ public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
 
     @Override
     public Answer processStreamed(T request, Question question, Session session, String accumulatedText) {
-        log.debug("Processing streamed {} answer for session: {}, question: {}",
-                mode(), session.getId(), request.questionId());
         return save(request, session, accumulatedText);
     }
 
