@@ -38,3 +38,6 @@ app:
       max-tokens:
         generate-questions: 2048
         generate-feedback: 1024
+
+  streaming:
+    sse-timeout-ms: 180000

@@ -1,9 +1,16 @@
 package com.aijavamentor.domain.enums;
 
+import lombok.Getter;
+import lombok.RequiredArgsConstructor;
+
 /**
  * Провайдеры AI сервисов.
- * TODO: добавить поддержку OpenRouter, Groq и других провайдеров.
  */
+@Getter
+@RequiredArgsConstructor
 public enum AiProvider {
-    ANTHROPIC,
+
+    ANTHROPIC("Anthropic");
+
+    private final String displayName;
 }

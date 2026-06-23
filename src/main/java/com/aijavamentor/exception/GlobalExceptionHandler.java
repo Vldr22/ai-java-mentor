@@ -14,6 +14,7 @@ import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.async.AsyncRequestNotUsableException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
@@ -67,10 +68,10 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
-    @ExceptionHandler(StreamingNotSupportedException.class)
+    @ExceptionHandler(UnsupportedLearningModeException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public CommonResponse<Void> handleStreamingNotSupported(StreamingNotSupportedException e) {
-        log.debug("Streaming not supported for mode: {}", e.getMode());
+    public CommonResponse<Void> handleUnsupportedLearningMode(UnsupportedLearningModeException e) {
+        log.debug("Unsupported learning mode: {}", e.getMode());
         return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
@@ -152,6 +153,12 @@ public class GlobalExceptionHandler {
 
         log.debug("Constraint violation: {}", message);
         return errorResponse(HttpStatus.BAD_REQUEST, message);
+    }
+
+    // ========== CLIENT DISCONNECT ==========
+    @ExceptionHandler(AsyncRequestNotUsableException.class)
+    public void handleClientDisconnect(AsyncRequestNotUsableException e) {
+        log.debug("Client disconnected during async response: {}", e.getMessage());
     }
 
     // ========== GENERAL ==========

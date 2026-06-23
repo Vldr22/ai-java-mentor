@@ -21,6 +21,7 @@
         <jacoco.version>0.8.12</jacoco.version>
         <redisson.version>3.27.2</redisson.version>
         <anthropic.version>2.40.1</anthropic.version>
+        <commons-text.version>1.13.0</commons-text.version>
     </properties>
 
     <dependencies>
@@ -80,6 +81,13 @@
             <groupId>com.anthropic</groupId>
             <artifactId>anthropic-java</artifactId>
             <version>${anthropic.version}</version>
+        </dependency>
+
+        <!-- Apache Commons Text -->
+        <dependency>
+            <groupId>org.apache.commons</groupId>
+            <artifactId>commons-text</artifactId>
+            <version>${commons-text.version}</version>
         </dependency>
 
         <!-- Test -->
