@@ -9,8 +9,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
-import java.io.UncheckedIOException;
 import java.util.Map;
+import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * SSE-инфраструктура для стримингового фидбека. Mode-agnostic: получает готовый
@@ -29,18 +29,25 @@ public class AiFeedbackStreamer {
     private final StreamingProperties properties;
 
     /**
-     * Запускает стриминговый фидбек: отдельные куски текста уходят по мере генерации, по
+     * Запускает стриминговый фидбек: куски текста уходят клиенту по мере генерации, по
      * завершении вызывается {@code onComplete} и шлётся финальное событие.
      * Возвращает SseEmitter немедленно — обработка асинхронная. {@code sessionId} — для логов.
+     * При обрыве клиента генерация не прерывается: фидбек дописывается и сохраняется
+     * ({@code onComplete}), просто доставка прекращается.
      */
     public SseEmitter stream(String sessionId, AiFeedbackRequest request, FeedbackCompletion onComplete) {
         log.debug("Starting feedback stream for session: {}", sessionId);
         SseEmitter emitter = new SseEmitter(properties.sseTimeoutMs());
+        AtomicBoolean clientGone = new AtomicBoolean(false);
 
-        aiClient.generateFeedbackStream(request, chunk -> sendChunk(emitter, chunk))
+        aiClient.generateFeedbackStream(request, chunk -> sendChunk(emitter, chunk, clientGone))
                 .thenAccept(fullText -> {
                     boolean sessionCompleted = onComplete.apply(fullText);
-                    sendCompleteEvent(emitter, sessionId, sessionCompleted);
+
+                    if (!clientGone.get()) {
+                        sendCompleteEvent(emitter, sessionId, sessionCompleted);
+                    }
+
                 })
                 .exceptionally(e -> {
                     log.error("Feedback stream failed for session: {}", sessionId, e);
@@ -53,14 +60,19 @@ public class AiFeedbackStreamer {
 
     /**
      * Отправляет очередной кусок текста клиенту. При сбое доставки (клиент отключился)
-     * бросает {@link UncheckedIOException} — это прерывает стрим и останавливает генерацию,
-     * а не продолжает слать в мёртвый emitter.
+     * помечает соединение мёртвым и прекращает доставку — генерация при этом продолжается
+     * и ответ будет сохранён. Без спама в логах: фиксируем обрыв один раз.
      */
-    private void sendChunk(SseEmitter emitter, String chunk) {
+    private void sendChunk(SseEmitter emitter, String chunk, AtomicBoolean clientGone) {
+        if (clientGone.get()) {
+            return;
+        }
+
         try {
             emitter.send(SseEmitter.event().data(chunk));
         } catch (IOException e) {
-            throw new UncheckedIOException(e);
+            clientGone.set(true);
+            log.debug("Client disconnected, delivery stopped (generation continues)");
         }
     }
 

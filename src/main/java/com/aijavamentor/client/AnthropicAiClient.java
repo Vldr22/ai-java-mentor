@@ -78,7 +78,8 @@ public class AnthropicAiClient implements AiClient {
         StringBuilder accumulated = new StringBuilder();
         try (StreamResponse<RawMessageStreamEvent> stream = client.messages().createStreaming(params)) {
             stream.stream()
-                    .peek(event -> event.messageDelta().ifPresent(delta -> logUsage(delta.usage())))
+                    .peek(event ->
+                            event.messageDelta().ifPresent(delta -> logUsage(delta.usage())))
                     .flatMap(event -> event.contentBlockDelta().stream())
                     .flatMap(delta -> delta.delta().text().stream())
                     .forEach(text -> {
