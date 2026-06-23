@@ -1,4 +1,4 @@
-package com.aijavamentor.ai_client;
+package com.aijavamentor.client;
 
 /**
  * Внутренний запрос к Anthropic API.

@@ -1,7 +1,7 @@
 package com.aijavamentor.strategy;
 
-import com.aijavamentor.ai_client.AiClient;
-import com.aijavamentor.ai_client.AiResponseParser;
+import com.aijavamentor.client.AiClient;
+import com.aijavamentor.client.AiResponseParser;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.request.CodeReviewAnswerRequest;
 import com.aijavamentor.service.AnswerService;

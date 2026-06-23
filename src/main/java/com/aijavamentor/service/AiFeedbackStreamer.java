@@ -1,6 +1,6 @@
 package com.aijavamentor.service;
 
-import com.aijavamentor.ai_client.AiClient;
+import com.aijavamentor.client.AiClient;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;

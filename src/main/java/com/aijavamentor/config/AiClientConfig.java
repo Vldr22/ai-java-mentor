@@ -1,9 +1,9 @@
 package com.aijavamentor.config;
 
-import com.aijavamentor.ai_client.AiClient;
-import com.aijavamentor.ai_client.AnthropicAiClient;
-import com.aijavamentor.ai_client.PromptLoader;
-import com.aijavamentor.ai_client.PromptResolver;
+import com.aijavamentor.client.AiClient;
+import com.aijavamentor.client.AnthropicAiClient;
+import com.aijavamentor.client.PromptLoader;
+import com.aijavamentor.client.PromptResolver;
 import com.aijavamentor.properties.AiProperties;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;

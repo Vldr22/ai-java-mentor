@@ -1,6 +1,6 @@
 package com.aijavamentor.strategy;
 
-import com.aijavamentor.ai_client.AiFeedbackRequest;
+import com.aijavamentor.client.AiFeedbackRequest;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;

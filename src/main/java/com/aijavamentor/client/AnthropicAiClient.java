@@ -1,4 +1,4 @@
-package com.aijavamentor.ai_client;
+package com.aijavamentor.client;
 
 import com.aijavamentor.domain.enums.ContentType;
 import com.anthropic.client.AnthropicClient;
