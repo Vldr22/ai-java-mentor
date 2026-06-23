@@ -24,6 +24,7 @@ public class ErrorMessages {
     public final String VALIDATION_FAILED = "Ошибка валидации";
     public final String LEARNING_MODE_MISMATCH = "Режим запроса не совпадает с режимом сессии: ";
     public final String STREAMING_NOT_SUPPORTED = "Стриминг не поддерживается для режима: ";
+    public final String SYNC_NOT_SUPPORTED = "Режим требует потоковой обработки ответа: ";
 
     // ========== GENERAL ==========
     public final String INTERNAL_SERVER_ERROR = "Внутренняя ошибка сервера";

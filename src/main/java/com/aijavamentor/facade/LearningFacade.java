@@ -1,5 +1,6 @@
 package com.aijavamentor.facade;
 
+import com.aijavamentor.client.AiFeedbackRequest;
 import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
@@ -16,8 +17,9 @@ import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.exception.LearningModeMismatchException;
-import com.aijavamentor.exception.StreamingNotSupportedException;
-import com.aijavamentor.service.AiFeedbackStreamer;
+import com.aijavamentor.exception.UnsupportedLearningModeException;
+import com.aijavamentor.streaming.AiFeedbackStreamer;
+import com.aijavamentor.streaming.FeedbackCompletion;
 import com.aijavamentor.service.AnswerService;
 import com.aijavamentor.service.MappingService;
 import com.aijavamentor.service.QuestionService;
@@ -128,7 +130,7 @@ public class LearningFacade {
      * Запускает стриминговый фидбек по ответу — только для режимов, чья стратегия
      * реализует {@link StreamingStrategy}.
      *
-     * @throws StreamingNotSupportedException если режим сессии не поддерживает стриминг
+     * @throws UnsupportedLearningModeException если режим сессии не поддерживает стриминг
      * @throws LearningModeMismatchException  если режим запроса не совпадает с режимом сессии
      */
     public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request) {
@@ -137,12 +139,20 @@ public class LearningFacade {
         ensureModeMatches(session, request);
 
         LearningModeStrategy<?> strategy = learningStrategies.get(session.getMode());
+
         if (!(strategy instanceof StreamingStrategy<?> streamingCandidate)) {
-            throw StreamingNotSupportedException.forMode(session.getMode());
+            throw UnsupportedLearningModeException.streamingNotSupported(session.getMode());
         }
-        return feedbackStreamer.stream(
-                castStreaming(streamingCandidate), request, question, session,
-                (answer, s) -> recordAnswer(s, answer));
+
+        StreamingStrategy<SubmitAnswerRequest> streaming = castStreaming(streamingCandidate);
+        AiFeedbackRequest feedbackRequest = streaming.toFeedbackRequest(request, question);
+
+        FeedbackCompletion onComplete = fullText -> {
+            Answer answer = streaming.processStreamed(request, question, session, fullText);
+            return recordAnswer(session, answer);
+        };
+
+        return feedbackStreamer.stream(session.getId(), feedbackRequest, onComplete);
     }
 
     /**

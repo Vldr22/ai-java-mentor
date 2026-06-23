@@ -1,6 +1,5 @@
 package com.aijavamentor.strategy;
 
-import com.aijavamentor.client.AiClient;
 import com.aijavamentor.client.AiFeedbackRequest;
 import com.aijavamentor.client.AiResponseParser;
 import com.aijavamentor.domain.AiFeedback;
@@ -8,6 +7,7 @@ import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
+import com.aijavamentor.exception.UnsupportedLearningModeException;
 import com.aijavamentor.service.AnswerService;
 import lombok.extern.slf4j.Slf4j;
 
@@ -15,10 +15,10 @@ import java.time.LocalDateTime;
 
 /**
  * Базовая стратегия режимов с AI-оценкой ответа.
- * Инкапсулирует общий цикл: запрос фидбека у AI (синхронно или стримингом),
- * парсинг и сохранение {@link Answer}, балл из фидбека. Mode-специфика —
+ * Оценка идёт только стримингом: общий цикл — парсинг накопленного фидбека
+ * и сохранение {@link Answer}, балл из фидбека. Mode-специфика —
  * только извлечение текста ответа ({@link #userText}) и {@link #mode()}.
- * Режимы без AI-оценки реализуют {@link LearningModeStrategy} напрямую.
+ * Обычный путь не поддерживается ({@link #process} отклоняет его).
  *
  * @param <T> тип запроса ответа для режима
  */
@@ -26,14 +26,11 @@ import java.time.LocalDateTime;
 public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
         implements LearningModeStrategy<T>, StreamingStrategy<T> {
 
-    private final AiClient aiClient;
     private final AiResponseParser aiResponseParser;
     private final AnswerService answerService;
 
-    protected AbstractAiFeedbackStrategy(AiClient aiClient,
-                                         AiResponseParser aiResponseParser,
+    protected AbstractAiFeedbackStrategy(AiResponseParser aiResponseParser,
                                          AnswerService answerService) {
-        this.aiClient = aiClient;
         this.aiResponseParser = aiResponseParser;
         this.answerService = answerService;
     }
@@ -45,10 +42,7 @@ public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
 
     @Override
     public Answer process(T request, Question question, Session session) {
-        log.debug("Processing {} answer for session: {}, question: {}",
-                mode(), session.getId(), request.questionId());
-        String aiText = aiClient.generateFeedbackSync(toFeedbackRequest(request, question));
-        return save(request, session, aiText);
+        throw UnsupportedLearningModeException.syncNotSupported(mode());
     }
 
     @Override
@@ -58,7 +52,7 @@ public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
 
     @Override
     public AiFeedbackRequest toFeedbackRequest(T request, Question question) {
-        return new AiFeedbackRequest(question.getContent(), userText(request), mode());
+        return new AiFeedbackRequest(question.getContent(), userText(request), mode().getContentType());
     }
 
     @Override
@@ -73,7 +67,7 @@ public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
                 .questionId(request.questionId())
                 .userAnswer(userText(request))
                 .aiFeedback(feedback)
-                .score(feedback != null ? feedback.score() : 0)
+                .score(feedback.score())
                 .answeredAt(LocalDateTime.now())
                 .build();
         return answerService.save(answer);

@@ -6,8 +6,6 @@ import org.springframework.boot.context.properties.ConfigurationProperties;
 
 /**
  * Настройки AI провайдера.
- * Поддерживает Anthropic Claude API.
- * TODO: добавить поддержку других провайдеров (OpenRouter, Groq и др.)
  */
 @ConfigurationProperties(prefix = "app.ai")
 public record AiProperties(

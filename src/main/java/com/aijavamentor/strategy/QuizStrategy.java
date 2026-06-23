@@ -1,6 +1,5 @@
 package com.aijavamentor.strategy;
 
-import com.aijavamentor.client.AiClient;
 import com.aijavamentor.client.AiResponseParser;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.request.QuizAnswerRequest;
@@ -9,13 +8,13 @@ import org.springframework.stereotype.Component;
 
 /**
  * Стратегия режима QUIZ. Пользователь отвечает текстом, AI оценивает ответ
- * (синхронно или стримингом), балл берётся из фидбека AI.
+ * стримингом, балл берётся из фидбека AI.
  */
 @Component
 public class QuizStrategy extends AbstractAiFeedbackStrategy<QuizAnswerRequest> {
 
-    public QuizStrategy(AiClient aiClient, AiResponseParser aiResponseParser, AnswerService answerService) {
-        super(aiClient, aiResponseParser, answerService);
+    public QuizStrategy(AiResponseParser aiResponseParser, AnswerService answerService) {
+        super(aiResponseParser, answerService);
     }
 
     @Override
