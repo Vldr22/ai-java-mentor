@@ -26,6 +26,9 @@ public class Session {
     private String id;
 
     @Indexed
+    private String ownerId;
+
+    @Indexed
     private TopicName topicName;
 
     private LearningMode mode;

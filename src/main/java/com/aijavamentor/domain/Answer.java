@@ -24,6 +24,9 @@ public class Answer {
     private String id;
 
     @Indexed
+    private String ownerId;
+
+    @Indexed
     private String sessionId;
 
     private String questionId;
