@@ -19,11 +19,17 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "topic_stats")
-@CompoundIndex(name = "topic_content_type_idx", def = "{'topicName': 1, 'contentType': 1}", unique = true)
+@CompoundIndex(
+        name = "owner_topic_content_type_idx",
+        def = "{'ownerId': 1, 'topicName': 1, 'contentType': 1}",
+        unique = true
+)
 public class TopicStats {
 
     @Id
     private String id;
+
+    private String ownerId;
 
     private TopicName topicName;
 
