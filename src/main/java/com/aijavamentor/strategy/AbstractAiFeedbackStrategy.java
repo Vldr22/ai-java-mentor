@@ -63,6 +63,7 @@ public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
     private Answer save(T request, Session session, String aiText) {
         AiFeedback feedback = aiResponseParser.parseFeedback(aiText);
         Answer answer = Answer.builder()
+                .ownerId(session.getOwnerId())
                 .sessionId(session.getId())
                 .questionId(request.questionId())
                 .userAnswer(userText(request))

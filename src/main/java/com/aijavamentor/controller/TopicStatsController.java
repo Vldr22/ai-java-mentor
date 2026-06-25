@@ -5,10 +5,12 @@ import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
 import com.aijavamentor.facade.TopicStatsFacade;
+import com.aijavamentor.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -30,8 +32,10 @@ public class TopicStatsController {
             description = "Возвращает список статистики по всем темам у которых есть данные.")
     @ApiResponse(responseCode = "200", description = "Статистика получена")
     @GetMapping("/stats")
-    public CommonResponse<List<TopicStatsResponse>> getAllStats(@RequestParam ContentType contentType) {
-        return CommonResponse.success(topicStatsFacade.getAllStats(contentType));
+    public CommonResponse<List<TopicStatsResponse>> getAllStats(
+            @RequestParam ContentType contentType,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return CommonResponse.success(topicStatsFacade.getAllStats(user.ownerId(), contentType));
     }
 
     // ======== STATS ========
@@ -42,7 +46,8 @@ public class TopicStatsController {
     @GetMapping("/{topicName}/stats")
     public CommonResponse<TopicStatsResponse> getStats(
             @PathVariable TopicName topicName,
-            @RequestParam ContentType contentType) {
-        return CommonResponse.success(topicStatsFacade.getStats(topicName, contentType));
+            @RequestParam ContentType contentType,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return CommonResponse.success(topicStatsFacade.getStats(user.ownerId(), topicName, contentType));
     }
 }

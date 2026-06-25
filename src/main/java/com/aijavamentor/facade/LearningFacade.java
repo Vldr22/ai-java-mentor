@@ -58,18 +58,18 @@ public class LearningFacade {
     /**
      * Создаёт сессию; вопросы готовятся отдельным шагом.
      */
-    public SessionResponse startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
+    public SessionResponse startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength, String ownerId) {
         log.debug("Starting session — topic: {}, mode: {}, sessionLength: {}", topicName, mode, sessionLength);
-        Session session = sessionService.startSession(topicName, mode, sessionLength);
+        Session session = sessionService.startSession(topicName, mode, sessionLength, ownerId);
         return mappingService.toSessionResponse(session, SuccessMessages.SESSION_STARTED);
     }
 
     /**
      * Подготавливает вопросы для сессии. Может занять время при генерации новых.
      */
-    public SessionResponse prepareSession(String sessionId) {
+    public SessionResponse prepareSession(String sessionId, String ownerId) {
         log.debug("Preparing session: {}", sessionId);
-        Session session = sessionService.getSession(sessionId);
+        Session session = sessionService.getSession(sessionId, ownerId);
         ContentType contentType = session.getMode().getContentType();
         int maxQuestions = session.getSessionLength().getMaxQuestions(contentType);
 
@@ -82,8 +82,8 @@ public class LearningFacade {
     /**
      * Следующий вопрос сессии.
      */
-    public QuestionResponse getNextQuestion(String sessionId) {
-        Session session = sessionService.getSession(sessionId);
+    public QuestionResponse getNextQuestion(String sessionId, String ownerId) {
+        Session session = sessionService.getSession(sessionId, ownerId);
         return mappingService.toQuestionResponse(
                 questionService.getQuestionForSession(session),
                 session.getMode()
@@ -93,14 +93,15 @@ public class LearningFacade {
     /**
      * Завершает сессию: считает итоговый балл и обновляет статистику темы.
      */
-    public SessionResultResponse finishSession(String sessionId) {
+    public SessionResultResponse finishSession(String sessionId, String ownerId) {
         log.debug("Finishing session: {}", sessionId);
-        Session session = sessionService.getSession(sessionId);
+        Session session = sessionService.getSession(sessionId, ownerId);
         List<Answer> answers = answerService.getAnswersBySessionId(sessionId);
         double averageScore = strategyFor(session.getMode()).averageScore(answers);
 
         Session finished = sessionService.finishSession(sessionId, averageScore);
         topicStatsService.updateStats(
+                session.getOwnerId(),
                 session.getTopicName(),
                 session.getMode().getContentType(),
                 finished.getTotalQuestions(),
@@ -116,8 +117,8 @@ public class LearningFacade {
      *
      * @throws LearningModeMismatchException если режим запроса не совпадает с режимом сессии
      */
-    public AnswerResponse submitAnswer(String sessionId, SubmitAnswerRequest request) {
-        Session session = sessionService.getSession(sessionId);
+    public AnswerResponse submitAnswer(String sessionId, SubmitAnswerRequest request, String ownerId) {
+        Session session = sessionService.getSession(sessionId, ownerId);
         Question question = questionService.getQuestionById(request.questionId());
         ensureModeMatches(session, request);
 
@@ -133,8 +134,8 @@ public class LearningFacade {
      * @throws UnsupportedLearningModeException если режим сессии не поддерживает стриминг
      * @throws LearningModeMismatchException  если режим запроса не совпадает с режимом сессии
      */
-    public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request) {
-        Session session = sessionService.getSession(sessionId);
+    public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request, String ownerId) {
+        Session session = sessionService.getSession(sessionId, ownerId);
         Question question = questionService.getQuestionById(request.questionId());
         ensureModeMatches(session, request);
 

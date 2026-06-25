@@ -32,13 +32,13 @@ public class SessionService {
     private final SessionRepository sessionRepository;
     private final MongoTemplate mongoTemplate;
 
-    public Session getSession(String sessionId) {
-        return sessionRepository.findById(sessionId)
+    public Session getSession(String sessionId, String ownerId) {
+        return sessionRepository.findByIdAndOwnerId(sessionId, ownerId)
                 .orElseThrow(() -> ResourceNotFoundException.sessionById(sessionId));
     }
 
-    public Session startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
-        return sessionRepository.save(buildSession(topicName, mode, sessionLength));
+    public Session startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength, String ownerId) {
+        return sessionRepository.save(buildSession(topicName, mode, sessionLength, ownerId));
     }
 
     /**
@@ -84,8 +84,9 @@ public class SessionService {
         return Query.query(Criteria.where(SessionKeys.ID).is(sessionId));
     }
 
-    private Session buildSession(TopicName topicName, LearningMode mode, SessionLength sessionLength) {
+    private Session buildSession(TopicName topicName, LearningMode mode, SessionLength sessionLength, String ownerId) {
         return Session.builder()
+                .ownerId(ownerId)
                 .topicName(topicName)
                 .mode(mode)
                 .startedAt(LocalDateTime.now())

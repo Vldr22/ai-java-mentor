@@ -10,8 +10,9 @@ import org.springframework.data.mongodb.core.mapping.Document;
 import java.time.LocalDateTime;
 
 /**
- * Агрегированная статистика по паре (тема, тип контента). Средний балл вычисляется
- * на чтении из сумм, в БД не хранится.
+ * Персональная агрегированная статистика владельца по паре (тема, тип контента).
+ * Ключ — (ownerId, topicName, contentType). Средний балл вычисляется на чтении
+ * из сумм, в БД не хранится.
  */
 @Getter
 @Setter

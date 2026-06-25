@@ -10,8 +10,8 @@ import java.util.Optional;
 
 public interface TopicStatsRepository extends MongoRepository<TopicStats, String> {
 
-    List<TopicStats> findAllByContentType(ContentType contentType);
+    List<TopicStats> findAllByOwnerIdAndContentType(String ownerId, ContentType contentType);
 
-    Optional<TopicStats> findByTopicNameAndContentType(TopicName topicName, ContentType contentType);
+    Optional<TopicStats> findByOwnerIdAndTopicNameAndContentType(String ownerId, TopicName topicName, ContentType contentType);
 
 }

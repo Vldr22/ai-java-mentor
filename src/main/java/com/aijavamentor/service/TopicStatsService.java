@@ -29,40 +29,42 @@ public class TopicStatsService {
     private final TopicStatsRepository topicStatsRepository;
     private final MongoTemplate mongoTemplate;
 
-    public List<TopicStats> getAllStats(ContentType contentType) {
-        return topicStatsRepository.findAllByContentType(contentType);
+    public List<TopicStats> getAllStats(String ownerId, ContentType contentType) {
+        return topicStatsRepository.findAllByOwnerIdAndContentType(ownerId, contentType);
     }
 
-    public Optional<TopicStats> getStats(TopicName topicName, ContentType contentType) {
-        return topicStatsRepository.findByTopicNameAndContentType(topicName, contentType);
+    public Optional<TopicStats> getStats(String ownerId, TopicName topicName, ContentType contentType) {
+        return topicStatsRepository.findByOwnerIdAndTopicNameAndContentType(ownerId, topicName, contentType);
     }
 
     /**
-     * Обновляет статистику по теме после завершения сессии одним upsert.
-     * Создаёт запись, если её ещё нет. Средний балл не хранится — считается на чтении
-     * из totalScore/totalSessions ({@link MappingService}).
+     * Обновляет персональную статистику владельца по теме после завершения сессии
+     * одним upsert. Создаёт запись, если её ещё нет. Средний балл не хранится —
+     * считается на чтении из totalScore/totalSessions ({@link MappingService}).
      */
-    public void updateStats(TopicName topicName, ContentType contentType,
+    public void updateStats(String ownerId, TopicName topicName, ContentType contentType,
                             int sessionTotalQuestions, double sessionAverageScore) {
-        log.debug("Updating topic stats for: {}, contentType: {}", topicName, contentType);
+        log.debug("Updating topic stats for owner: {}, topic: {}, contentType: {}", ownerId, topicName, contentType);
 
         Query query = Query.query(
-                Criteria.where(TopicStatsKeys.TOPIC_NAME).is(topicName.name())
+                Criteria.where(TopicStatsKeys.OWNER_ID).is(ownerId)
+                        .and(TopicStatsKeys.TOPIC_NAME).is(topicName.name())
                         .and(TopicStatsKeys.CONTENT_TYPE).is(contentType)
         );
 
         mongoTemplate.upsert(query,
-                buildStatsUpdate(topicName, contentType, sessionTotalQuestions, sessionAverageScore),
+                buildStatsUpdate(ownerId, topicName, contentType, sessionTotalQuestions, sessionAverageScore),
                 TopicStats.class);
     }
 
-    private Update buildStatsUpdate(TopicName topicName, ContentType contentType,
+    private Update buildStatsUpdate(String ownerId, TopicName topicName, ContentType contentType,
                                     int sessionTotalQuestions, double sessionAverageScore) {
         return new Update()
                 .inc(TopicStatsKeys.TOTAL_SESSIONS, 1)
                 .inc(TopicStatsKeys.TOTAL_QUESTIONS, sessionTotalQuestions)
                 .inc(TopicStatsKeys.TOTAL_SCORE, sessionAverageScore)
                 .set(TopicStatsKeys.LAST_PRACTICED_AT, LocalDateTime.now())
+                .setOnInsert(TopicStatsKeys.OWNER_ID, ownerId)
                 .setOnInsert(TopicStatsKeys.TOPIC_NAME, topicName.name())
                 .setOnInsert(TopicStatsKeys.CONTENT_TYPE, contentType);
     }
