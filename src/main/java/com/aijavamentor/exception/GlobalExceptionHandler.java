@@ -75,6 +75,13 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
+    @ExceptionHandler(InvalidCredentialsException.class)
+    @ResponseStatus(HttpStatus.UNAUTHORIZED)
+    public CommonResponse<Void> handleInvalidCredentials(InvalidCredentialsException e) {
+        log.debug("Invalid credentials");
+        return errorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
+    }
+
     // ========== AI ==========
     @ExceptionHandler(RateLimitException.class)
     @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
