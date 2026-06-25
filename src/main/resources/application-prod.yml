@@ -8,6 +8,10 @@ spring:
       port: ${REDIS_PORT:6379}
       password: ${REDIS_PASSWORD}
 
+app:
+  security:
+    cookie-secure: true
+
 springdoc:
   swagger-ui:
     enabled: false

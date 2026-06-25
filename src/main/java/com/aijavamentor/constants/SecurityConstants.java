@@ -9,5 +9,9 @@ import lombok.experimental.UtilityClass;
 public class SecurityConstants {
 
     public final String ROLE_PREFIX = "ROLE_";
+    public final String ROLE_CLAIM = "role";
+    public final int MIN_KEY_BYTES = 32;
 
+    public final String COOKIE_NAME = "ACCESS_TOKEN";
+    public final String COOKIE_SAME_SITE = "Strict";
 }
