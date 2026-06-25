@@ -8,6 +8,10 @@ spring:
       port: 6379
       password: secret
 
+app:
+  security:
+    cookie-secure: false
+
 springdoc:
   swagger-ui:
     enabled: true

@@ -42,4 +42,12 @@ public class ErrorMessages {
     public final String AI_PARSE_QUESTIONS_FAILED = "Не удалось распарсить батч вопросов";
     public final String AI_RATE_LIMIT = "Превышен лимит запросов к AI сервису";
     public final String AI_NETWORK_ERROR = "Ошибка сети при обращении к AI сервису";
+
+    // ========== SECURITY ==========
+    public final String WEAK_KEY_MESSAGE = "Секретный ключ слишком короткий для HS256 (нужно минимум 32 байта)";
+    public final String INVALID_SECRET_KEY = "Некорректный секретный ключ";
+    public final String UNAUTHORIZED = "Требуется аутентификация";
+    public final String ACCESS_DENIED = "Доступ запрещён";
+    public final String INVALID_ACCESS_KEY = "Неверный ключ доступа";
+    public final String HASH_ALGORITHM_UNAVAILABLE = "Алгоритм хэширования недоступен";
 }
