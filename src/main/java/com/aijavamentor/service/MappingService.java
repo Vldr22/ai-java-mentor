@@ -1,15 +1,19 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.constants.SuccessMessages;
+import com.aijavamentor.domain.AccessKey;
 import com.aijavamentor.domain.AiFeedback;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.LearningMode;
+import com.aijavamentor.dto.internal.CreatedAccessKey;
+import com.aijavamentor.dto.response.AccessKeyResponse;
 import com.aijavamentor.dto.response.AiFeedbackResponse;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.AnsweredQuestionSummary;
+import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
@@ -101,6 +105,26 @@ public class MappingService {
                 stats.getTotalQuestions(),
                 ScoreCalculator.average(stats.getTotalScore(), stats.getTotalSessions()),
                 stats.getLastPracticedAt()
+        );
+    }
+
+    /**
+     * Сырой ключ показывается один раз при создании — в списке его уже нет.
+     */
+    public CreatedAccessKeyResponse toCreatedAccessKeyResponse(CreatedAccessKey created) {
+        return new CreatedAccessKeyResponse(
+                created.accessKey().getId(),
+                created.rawKey(),
+                created.accessKey().getDescription()
+        );
+    }
+
+    public AccessKeyResponse toAccessKeyResponse(AccessKey accessKey) {
+        return new AccessKeyResponse(
+                accessKey.getId(),
+                accessKey.getDescription(),
+                accessKey.getStatus(),
+                accessKey.getCreatedAt()
         );
     }
 

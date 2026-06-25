@@ -12,6 +12,7 @@ public class ErrorMessages {
     public final String QUESTION_NOT_FOUND = "Вопрос не найден: ";
     public final String SESSION_NOT_FOUND = "Сессия не найдена: ";
     public final String TOPIC_STATS_NOT_FOUND = "Статистика не найдена для темы: ";
+    public final String ACCESS_KEY_NOT_FOUND = "Ключ доступа не найден: ";
 
     // ========== REQUEST ==========
     public final String INVALID_REQUEST_BODY = "Некорректное тело запроса";

@@ -34,6 +34,13 @@ public class ResourceNotFoundException extends RuntimeException {
         );
     }
 
+    public static ResourceNotFoundException accessKeyById(String id) {
+        return new ResourceNotFoundException(
+                String.format("%s%s", ErrorMessages.ACCESS_KEY_NOT_FOUND, id),
+                id
+        );
+    }
+
     public static ResourceNotFoundException promptLoadFailed(String path) {
         return new ResourceNotFoundException(
                 String.format("%s%s", ErrorMessages.PROMPT_LOAD_FAILED, path),
