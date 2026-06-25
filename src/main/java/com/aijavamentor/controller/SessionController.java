@@ -6,12 +6,14 @@ import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.facade.LearningFacade;
+import com.aijavamentor.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
@@ -29,8 +31,10 @@ public class SessionController {
     @ApiResponse(responseCode = "404", description = "Сессия не найдена")
     @ApiResponse(responseCode = "422", description = "Недостаточно вопросов по теме")
     @PostMapping("/{sessionId}/prepare")
-    public CommonResponse<SessionResponse> prepareSession(@PathVariable String sessionId) {
-        return CommonResponse.success(learningFacade.prepareSession(sessionId));
+    public CommonResponse<SessionResponse> prepareSession(
+            @PathVariable String sessionId,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return CommonResponse.success(learningFacade.prepareSession(sessionId, user.ownerId()));
     }
 
     // ======== START ========
@@ -40,11 +44,15 @@ public class SessionController {
     @ApiResponse(responseCode = "400", description = "Некорректные данные запроса")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public CommonResponse<SessionResponse> startSession(@Valid @RequestBody StartSessionRequest request) {
+    public CommonResponse<SessionResponse> startSession(
+            @Valid @RequestBody StartSessionRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user) {
         return CommonResponse.success(learningFacade.startSession(
                 request.topicName(),
                 request.mode(),
-                request.sessionLength()));
+                request.sessionLength(),
+                user.ownerId())
+        );
     }
 
     // ======== NEXT QUESTION ========
@@ -52,8 +60,10 @@ public class SessionController {
     @ApiResponse(responseCode = "200", description = "Вопрос получен")
     @ApiResponse(responseCode = "404", description = "Сессия не найдена")
     @GetMapping("/{sessionId}/next-question")
-    public CommonResponse<QuestionResponse> getNextQuestion(@PathVariable String sessionId) {
-        return CommonResponse.success(learningFacade.getNextQuestion(sessionId));
+    public CommonResponse<QuestionResponse> getNextQuestion(
+            @PathVariable String sessionId,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return CommonResponse.success(learningFacade.getNextQuestion(sessionId, user.ownerId()));
     }
 
     // ======== FINISH ========
@@ -62,8 +72,10 @@ public class SessionController {
     @ApiResponse(responseCode = "200", description = "Сессия завершена")
     @ApiResponse(responseCode = "404", description = "Сессия не найдена")
     @PostMapping("/{sessionId}/finish")
-    public CommonResponse<SessionResultResponse> finishSession(@PathVariable String sessionId) {
-        return CommonResponse.success(learningFacade.finishSession(sessionId));
+    public CommonResponse<SessionResultResponse> finishSession(
+            @PathVariable String sessionId,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return CommonResponse.success(learningFacade.finishSession(sessionId, user.ownerId()));
     }
 
 }

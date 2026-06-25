@@ -21,15 +21,15 @@ public class TopicStatsFacade {
     private final TopicStatsService topicStatsService;
     private final MappingService mappingService;
 
-    public List<TopicStatsResponse> getAllStats(ContentType contentType) {
-        return topicStatsService.getAllStats(contentType)
+    public List<TopicStatsResponse> getAllStats(String ownerId, ContentType contentType) {
+        return topicStatsService.getAllStats(ownerId, contentType)
                 .stream()
                 .map(mappingService::toTopicStatsResponse)
                 .toList();
     }
 
-    public TopicStatsResponse getStats(TopicName topicName, ContentType contentType) {
-        return topicStatsService.getStats(topicName, contentType)
+    public TopicStatsResponse getStats(String ownerId, TopicName topicName, ContentType contentType) {
+        return topicStatsService.getStats(ownerId, topicName, contentType)
                 .map(mappingService::toTopicStatsResponse)
                 .orElseThrow(() -> ResourceNotFoundException.topicStatsByName(topicName.name()));
     }

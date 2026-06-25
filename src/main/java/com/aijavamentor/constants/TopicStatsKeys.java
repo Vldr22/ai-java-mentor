@@ -8,6 +8,7 @@ import lombok.experimental.UtilityClass;
 @UtilityClass
 public class TopicStatsKeys {
 
+    public final String OWNER_ID = "ownerId";
     public final String TOPIC_NAME = "topicName";
     public final String CONTENT_TYPE = "contentType";
     public final String TOTAL_SESSIONS = "totalSessions";

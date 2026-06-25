@@ -5,12 +5,14 @@ import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.facade.LearningFacade;
+import com.aijavamentor.security.AuthenticatedUser;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
@@ -31,9 +33,10 @@ public class AnswerController {
     @ResponseStatus(HttpStatus.CREATED)
     public CommonResponse<AnswerResponse> submitAnswer(
             @PathVariable String sessionId,
-            @Valid @RequestBody SubmitAnswerRequest request
+            @Valid @RequestBody SubmitAnswerRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user
     ) {
-        return CommonResponse.success(learningFacade.submitAnswer(sessionId, request));
+        return CommonResponse.success(learningFacade.submitAnswer(sessionId, request, user.ownerId()));
     }
 
     // ======== SUBMIT STREAM ========
@@ -44,9 +47,10 @@ public class AnswerController {
     @PostMapping("/{sessionId}/answers/stream")
     public SseEmitter submitAnswerStream(
             @PathVariable String sessionId,
-            @Valid @RequestBody SubmitAnswerRequest request
+            @Valid @RequestBody SubmitAnswerRequest request,
+            @AuthenticationPrincipal AuthenticatedUser user
     ) {
-        return learningFacade.submitAnswerStream(sessionId, request);
+        return learningFacade.submitAnswerStream(sessionId, request, user.ownerId());
     }
 
 }

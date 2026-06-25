@@ -34,6 +34,7 @@ public class FlashcardStrategy implements LearningModeStrategy<FlashcardAnswerRe
         log.debug("Processing FLASHCARD answer for session: {}, question: {}",
                 session.getId(), request.questionId());
         Answer answer = Answer.builder()
+                .ownerId(session.getOwnerId())
                 .sessionId(session.getId())
                 .questionId(request.questionId())
                 .selfEvaluation(request.selfEvaluation())
