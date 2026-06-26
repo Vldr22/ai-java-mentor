@@ -37,6 +37,11 @@ public class TopicStatsService {
         return topicStatsRepository.findByOwnerIdAndTopicNameAndContentType(ownerId, topicName, contentType);
     }
 
+    public void deleteStats(String ownerId, ContentType contentType) {
+        topicStatsRepository.deleteByOwnerIdAndContentType(ownerId, contentType);
+        log.debug("Deleted topic stats for owner: {}, contentType: {}", ownerId, contentType);
+    }
+
     /**
      * Обновляет персональную статистику владельца по теме после завершения сессии
      * одним upsert. Создаёт запись, если её ещё нет. Средний балл не хранится —

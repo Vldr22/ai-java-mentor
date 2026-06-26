@@ -14,6 +14,7 @@ import com.aijavamentor.dto.response.AiFeedbackResponse;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.AnsweredQuestionSummary;
 import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
+import com.aijavamentor.dto.response.QuestionPoolResponse;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
@@ -125,6 +126,16 @@ public class MappingService {
                 accessKey.getDescription(),
                 accessKey.getStatus(),
                 accessKey.getCreatedAt()
+        );
+    }
+
+    public QuestionPoolResponse toQuestionPoolResponse(Question question) {
+        return new QuestionPoolResponse(
+                question.getId(),
+                question.getContent(),
+                question.getUsedCount(),
+                question.getBestScore(),
+                question.getCreatedAt()
         );
     }
 

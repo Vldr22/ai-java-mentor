@@ -33,4 +33,8 @@ public class TopicStatsFacade {
                 .map(mappingService::toTopicStatsResponse)
                 .orElseThrow(() -> ResourceNotFoundException.topicStatsByName(topicName.name()));
     }
+
+    public void deleteStats(String ownerId, ContentType contentType) {
+        topicStatsService.deleteStats(ownerId, contentType);
+    }
 }

@@ -14,4 +14,6 @@ public interface TopicStatsRepository extends MongoRepository<TopicStats, String
 
     Optional<TopicStats> findByOwnerIdAndTopicNameAndContentType(String ownerId, TopicName topicName, ContentType contentType);
 
+    void deleteByOwnerIdAndContentType(String ownerId, ContentType contentType);
+
 }
