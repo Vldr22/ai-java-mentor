@@ -11,7 +11,6 @@ import org.springframework.stereotype.Service;
 
 import java.time.Duration;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -75,18 +74,14 @@ public class QuestionRankingService {
         getSortedSet(topicName, contentType).addScore(questionId, 1);
     }
 
-    /**
-     * Удаляет рейтинг по теме для всех типов контента.
-     */
-    public void removeAll(String topicName) {
-        Arrays.stream(ContentType.values()).forEach(ct -> remove(topicName, ct));
-    }
-
     public boolean isEmpty(String topicName, ContentType contentType) {
         return getSortedSet(topicName, contentType).isEmpty();
     }
 
-    private void remove(String topicName, ContentType contentType) {
+    /**
+     * Удаляет рейтинг темы по типу контента.
+     */
+    public void remove(String topicName, ContentType contentType) {
         getSortedSet(topicName, contentType).delete();
     }
 

@@ -16,6 +16,10 @@ app:
   validation:
     max-answer-length: 1000
 
+  pagination:
+    default-page-size: 20
+    max-page-size: 100
+
   questions:
     cache-ttl-days: 7
     exemplary-min-score: 8

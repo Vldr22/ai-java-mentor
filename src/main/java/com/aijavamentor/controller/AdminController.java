@@ -1,12 +1,17 @@
 package com.aijavamentor.controller;
 
+import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.CommonResponse;
+import com.aijavamentor.dto.PagedResponse;
 import com.aijavamentor.dto.request.CreateAccessKeyRequest;
 import com.aijavamentor.dto.request.UpdateAccessKeyStatusRequest;
 import com.aijavamentor.dto.response.AccessKeyResponse;
 import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
+import com.aijavamentor.dto.response.QuestionPoolResponse;
+import com.aijavamentor.dto.response.TopicStatsResponse;
 import com.aijavamentor.facade.AdminFacade;
+import com.aijavamentor.facade.TopicStatsFacade;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
@@ -24,18 +29,7 @@ import java.util.List;
 public class AdminController {
 
     private final AdminFacade adminFacade;
-
-    @Operation(
-            summary = "Удалить все вопросы по теме",
-            description = "Удаляет вопросы из MongoDB и инвалидирует Redis кэш. " +
-                    "При следующей сессии вопросы будут перегенерированы.")
-    @ApiResponse(responseCode = "204", description = "Вопросы удалены")
-    @ApiResponse(responseCode = "400", description = "Неизвестная тема")
-    @DeleteMapping("/topics/{topicName}/questions")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void deleteTopicQuestions(@PathVariable TopicName topicName) {
-        adminFacade.deleteTopicQuestions(topicName);
-    }
+    private final TopicStatsFacade topicStatsFacade;
 
     @Operation(summary = "Создать ключ доступа",
             description = "Генерирует ключ для роли USER. Сырой ключ возвращается один раз")
@@ -65,5 +59,52 @@ public class AdminController {
             @PathVariable String id,
             @Valid @RequestBody UpdateAccessKeyStatusRequest request) {
         adminFacade.updateAccessKeyStatus(id, request.status());
+    }
+
+    @Operation(
+            summary = "Удалить вопросы темы по типу контента",
+            description = "Удаляет вопросы выбранного типа из MongoDB и инвалидирует Redis-рейтинг. " +
+                    "При следующей сессии вопросы будут перегенерированы.")
+    @ApiResponse(responseCode = "204", description = "Вопросы удалены")
+    @ApiResponse(responseCode = "400", description = "Неизвестная тема или тип контента")
+    @DeleteMapping("/topics/{topicName}/questions")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteTopicQuestions(
+            @PathVariable TopicName topicName,
+            @RequestParam ContentType contentType) {
+        adminFacade.deleteTopicQuestions(topicName, contentType);
+    }
+
+    @Operation(summary = "Просмотр пула вопросов темы",
+            description = "Постраничный список вопросов выбранного типа: содержимое, частота использования, лучший балл.")
+    @ApiResponse(responseCode = "200", description = "Список получен")
+    @GetMapping("/topics/{topicName}/questions")
+    public CommonResponse<PagedResponse<QuestionPoolResponse>> getPoolQuestions(
+            @PathVariable TopicName topicName,
+            @RequestParam ContentType contentType,
+            @RequestParam(required = false) Integer page,
+            @RequestParam(required = false) Integer size) {
+        return CommonResponse.success(adminFacade.getPoolQuestions(topicName, contentType, page, size));
+    }
+
+    @Operation(summary = "Статистика владельца",
+            description = "Статистика по темам для указанного владельца: USER по id ключа или DEMO для демо-бакета.")
+    @ApiResponse(responseCode = "200", description = "Статистика получена")
+    @GetMapping("/owners/{ownerId}/stats")
+    public CommonResponse<List<TopicStatsResponse>> getOwnerStats(
+            @PathVariable String ownerId,
+            @RequestParam ContentType contentType) {
+        return CommonResponse.success(topicStatsFacade.getAllStats(ownerId, contentType));
+    }
+
+    @Operation(summary = "Очистить статистику владельца",
+            description = "Удаляет статистику по темам выбранного типа для указанного владельца (USER, DEMO или ADMIN).")
+    @ApiResponse(responseCode = "204", description = "Статистика очищена")
+    @DeleteMapping("/owners/{ownerId}/stats")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteOwnerStats(
+            @PathVariable String ownerId,
+            @RequestParam ContentType contentType) {
+        topicStatsFacade.deleteStats(ownerId, contentType);
     }
 }
