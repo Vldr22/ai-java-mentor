@@ -1,5 +1,8 @@
 package com.aijavamentor.domain;
 
+import com.aijavamentor.domain.enums.CodeLanguage;
+import com.aijavamentor.domain.enums.ExplanationType;
+
 import java.util.List;
 
 /**
@@ -11,8 +14,8 @@ public record AiFeedback(
         List<ExplanationBlock> explanation
 ) {
     public record ExplanationBlock(
-            String type,
+            ExplanationType type,
             String content,
-            String language
+            CodeLanguage language
     ) {}
 }

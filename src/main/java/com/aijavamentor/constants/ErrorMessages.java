@@ -41,6 +41,8 @@ public class ErrorMessages {
 
     public final String AI_PARSE_FEEDBACK_FAILED = "Не удалось распарсить AI фидбек";
     public final String AI_PARSE_QUESTIONS_FAILED = "Не удалось распарсить батч вопросов";
+    public final String UNKNOWN_EXPLANATION_TYPE = "Неизвестный тип блока объяснения: ";
+    public final String UNKNOWN_CODE_LANGUAGE = "Неизвестный язык code-блока: ";
     public final String AI_RATE_LIMIT = "Превышен лимит запросов к AI сервису";
     public final String AI_NETWORK_ERROR = "Ошибка сети при обращении к AI сервису";
 

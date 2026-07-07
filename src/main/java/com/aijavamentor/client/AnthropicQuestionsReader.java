@@ -17,7 +17,7 @@ import java.util.Objects;
  * Достаёт данные из входа инструмента (toolUse), без парсинга свободного текста.
  */
 @Slf4j
-public class AnthropicResponseReader {
+public class AnthropicQuestionsReader {
 
     private static final String PROVIDER_NAME = AiProvider.ANTHROPIC.getDisplayName();
     private static final TypeReference<Map<String, List<String>>> QUESTIONS_TYPE = new TypeReference<>() {};
@@ -36,10 +36,10 @@ public class AnthropicResponseReader {
             throw AiParseException.questionsParseFailed();
         }
 
-        List<String> questions = parsed.get(QuestionsTool.FIELD);
+        List<String> questions = parsed.get(QuestionsTool.FIELD_QUESTIONS);
 
         if (questions == null) {
-            log.warn("Tool output has no '{}' field", QuestionsTool.FIELD);
+            log.warn("Tool output has no '{}' field", QuestionsTool.FIELD_QUESTIONS);
             throw AiParseException.questionsParseFailed();
         }
 

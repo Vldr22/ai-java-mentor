@@ -57,3 +57,6 @@ frontend/yarn-error.log
 # ===== System =====
 .DS_Store
 Thumbs.db
+
+# ===== Local-only  =====
+Roadmap.md

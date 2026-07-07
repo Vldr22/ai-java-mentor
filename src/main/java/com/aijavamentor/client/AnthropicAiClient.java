@@ -22,7 +22,7 @@ import java.util.function.Consumer;
  * AI клиент для Anthropic Claude API через официальный SDK.
  * Тонкая оркестрация: резолвит промпты ({@link PromptProvider}), собирает запрос
  * ({@link AnthropicMessageFactory}), выполняет вызов и читает результат
- * ({@link AnthropicResponseReader}).
+ * ({@link AnthropicQuestionsReader}).
  */
 @Slf4j
 public class AnthropicAiClient implements AiClient {
@@ -31,12 +31,12 @@ public class AnthropicAiClient implements AiClient {
 
     private final AnthropicClient client;
     private final AnthropicMessageFactory messageFactory;
-    private final AnthropicResponseReader responseReader;
+    private final AnthropicQuestionsReader responseReader;
     private final PromptProvider promptProvider;
     private final ExecutorService streamingExecutor;
 
     public AnthropicAiClient(AnthropicClient client, AnthropicMessageFactory messageFactory,
-                             AnthropicResponseReader responseReader, PromptProvider promptProvider,
+                             AnthropicQuestionsReader responseReader, PromptProvider promptProvider,
                              ExecutorService streamingExecutor) {
         this.client = client;
         this.messageFactory = messageFactory;
@@ -81,10 +81,11 @@ public class AnthropicAiClient implements AiClient {
                     .peek(event ->
                             event.messageDelta().ifPresent(delta -> logUsage(delta.usage())))
                     .flatMap(event -> event.contentBlockDelta().stream())
-                    .flatMap(delta -> delta.delta().text().stream())
-                    .forEach(text -> {
-                        accumulated.append(text.text());
-                        onChunk.accept(text.text());
+                    .flatMap(delta -> delta.delta().inputJson().stream())
+                    .forEach(json -> {
+                        String chunk = json.partialJson();
+                        accumulated.append(chunk);
+                        onChunk.accept(chunk);
                     });
         } catch (Exception e) {
             log.error("Anthropic streaming failed: {}", e.getMessage(), e);

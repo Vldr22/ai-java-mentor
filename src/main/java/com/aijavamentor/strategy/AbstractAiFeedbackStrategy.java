@@ -1,7 +1,7 @@
 package com.aijavamentor.strategy;
 
 import com.aijavamentor.client.AiFeedbackRequest;
-import com.aijavamentor.client.AiResponseParser;
+import com.aijavamentor.client.FeedbackParser;
 import com.aijavamentor.domain.AiFeedback;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
@@ -26,12 +26,12 @@ import java.time.LocalDateTime;
 public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
         implements LearningModeStrategy<T>, StreamingStrategy<T> {
 
-    private final AiResponseParser aiResponseParser;
+    private final FeedbackParser feedbackParser;
     private final AnswerService answerService;
 
-    protected AbstractAiFeedbackStrategy(AiResponseParser aiResponseParser,
+    protected AbstractAiFeedbackStrategy(FeedbackParser feedbackParser,
                                          AnswerService answerService) {
-        this.aiResponseParser = aiResponseParser;
+        this.feedbackParser = feedbackParser;
         this.answerService = answerService;
     }
 
@@ -61,7 +61,7 @@ public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
     }
 
     private Answer save(T request, Session session, String aiText) {
-        AiFeedback feedback = aiResponseParser.parseFeedback(aiText);
+        AiFeedback feedback = feedbackParser.parseFeedback(aiText);
         Answer answer = Answer.builder()
                 .ownerId(session.getOwnerId())
                 .sessionId(session.getId())
