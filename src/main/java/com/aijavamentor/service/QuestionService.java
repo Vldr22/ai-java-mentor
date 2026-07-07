@@ -7,6 +7,7 @@ import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.constants.QuestionKeys;
 import com.aijavamentor.dto.internal.QuestionStatsUpdate;
 import com.aijavamentor.exception.InsufficientQuestionsException;
+import com.aijavamentor.exception.InvalidSessionStateException;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.repository.QuestionRepository;
@@ -70,9 +71,27 @@ public class QuestionService {
      * Следующий вопрос сессии — по числу уже отвеченных.
      */
     public Question getQuestionForSession(Session session) {
-        List<String> questionIds = session.getQuestionIds();
+        List<String> questionIds = requireReadyQuestionIds(session);
         String questionId = questionIds.get(session.getTotalQuestions());
         return getQuestionById(questionId);
+    }
+
+    /**
+     * Проверяет, что сессия готова выдавать следующий вопрос: подготовлена и не исчерпана.
+     * Оба случая недостижимы штатным потоком — защита от out-of-order вызовов публичного API.
+     */
+    private List<String> requireReadyQuestionIds(Session session) {
+        List<String> questionIds = session.getQuestionIds();
+
+        if (questionIds == null) {
+            throw InvalidSessionStateException.notPrepared(session.getId());
+        }
+
+        if (session.getTotalQuestions() >= questionIds.size()) {
+            throw InvalidSessionStateException.questionsExhausted(session.getId());
+        }
+
+        return questionIds;
     }
 
     /**

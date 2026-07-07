@@ -61,6 +61,13 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.UNPROCESSABLE_ENTITY, e.getMessage());
     }
 
+    @ExceptionHandler(InvalidSessionStateException.class)
+    @ResponseStatus(HttpStatus.CONFLICT)
+    public CommonResponse<Void> handleInvalidSessionState(InvalidSessionStateException e) {
+        log.warn("Invalid session state: {}", e.getMessage());
+        return errorResponse(HttpStatus.CONFLICT, e.getMessage());
+    }
+
     @ExceptionHandler(LearningModeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public CommonResponse<Void> handleLearningModeMismatch(LearningModeMismatchException e) {

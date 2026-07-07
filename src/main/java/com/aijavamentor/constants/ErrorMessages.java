@@ -11,6 +11,8 @@ public class ErrorMessages {
     // ========== BUSINESS ==========
     public final String QUESTION_NOT_FOUND = "Вопрос не найден: ";
     public final String SESSION_NOT_FOUND = "Сессия не найдена: ";
+    public final String SESSION_NOT_PREPARED = "Сессия не подготовлена: ";
+    public final String SESSION_QUESTIONS_EXHAUSTED = "Вопросы сессии исчерпаны: ";
     public final String TOPIC_STATS_NOT_FOUND = "Статистика не найдена для темы: ";
     public final String ACCESS_KEY_NOT_FOUND = "Ключ доступа не найден: ";
 
@@ -31,7 +33,6 @@ public class ErrorMessages {
     public final String INTERNAL_SERVER_ERROR = "Внутренняя ошибка сервера";
 
     // ========== RESOURCES ==========
-    public final String PROMPT_NOT_FOUND = "Промпт не найден: ";
     public final String PROMPT_LOAD_FAILED = "Не удалось загрузить промпт: ";
     public final String INSUFFICIENT_QUESTIONS = "Недостаточно вопросов по теме!: ";
 
