@@ -1,5 +1,7 @@
 package com.aijavamentor.dto.response;
 
+import com.aijavamentor.domain.enums.CodeLanguage;
+import com.aijavamentor.domain.enums.ExplanationType;
 import com.fasterxml.jackson.annotation.JsonInclude;
 
 import java.util.List;
@@ -12,8 +14,8 @@ public record AiFeedbackResponse(
 ) {
     @JsonInclude(JsonInclude.Include.NON_NULL)
     public record ExplanationBlock(
-            String type,
+            ExplanationType type,
             String content,
-            String language
+            CodeLanguage language
     ) {}
 }

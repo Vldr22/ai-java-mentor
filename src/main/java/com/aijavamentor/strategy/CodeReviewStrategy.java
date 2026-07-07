@@ -1,6 +1,6 @@
 package com.aijavamentor.strategy;
 
-import com.aijavamentor.client.AiResponseParser;
+import com.aijavamentor.client.FeedbackParser;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.request.CodeReviewAnswerRequest;
 import com.aijavamentor.service.AnswerService;
@@ -14,8 +14,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class CodeReviewStrategy extends AbstractAiFeedbackStrategy<CodeReviewAnswerRequest> {
 
-    public CodeReviewStrategy(AiResponseParser aiResponseParser, AnswerService answerService) {
-        super(aiResponseParser, answerService);
+    public CodeReviewStrategy(FeedbackParser feedbackParser, AnswerService answerService) {
+        super(feedbackParser, answerService);
     }
 
     @Override

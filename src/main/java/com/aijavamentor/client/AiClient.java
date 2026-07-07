@@ -15,9 +15,9 @@ public interface AiClient {
     List<String> generateQuestions(String topicName, ContentType contentType, int count);
 
     /**
-     * Стримит фидбек по ответу. Каждый кусок текста отдаётся в {@code onChunk}
-     * по мере генерации; доставка (SSE и пр.) — забота вызывающего. Возвращает
-     * future с полным накопленным текстом по завершении стрима.
+     * Стримит структурный фидбек по ответу. Каждый кусок частичного JSON структурного
+     * вывода отдаётся в {@code onChunk} по мере генерации; доставка (SSE и пр.) — забота
+     * вызывающего. Возвращает future с полным накопленным JSON по завершении стрима.
      */
     CompletableFuture<String> generateFeedbackStream(AiFeedbackRequest request, Consumer<String> onChunk);
 }

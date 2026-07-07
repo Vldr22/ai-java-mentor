@@ -3,7 +3,8 @@ package com.aijavamentor.config;
 import com.aijavamentor.client.AiClient;
 import com.aijavamentor.client.AnthropicAiClient;
 import com.aijavamentor.client.AnthropicMessageFactory;
-import com.aijavamentor.client.AnthropicResponseReader;
+import com.aijavamentor.client.AnthropicQuestionsReader;
+import com.aijavamentor.client.AnthropicToolFactory;
 import com.aijavamentor.prompt.PromptProvider;
 import com.aijavamentor.properties.AiProperties;
 import com.aijavamentor.properties.AiProperties.AnthropicProperties;
@@ -45,11 +46,13 @@ public class AiClientConfig {
                 .apiKey(props.apiKey())
                 .build();
 
+        AnthropicToolFactory toolFactory = new AnthropicToolFactory();
+
         AnthropicMessageFactory messageFactory = new AnthropicMessageFactory(
-                props.model(), props.maxTokens());
+                props.model(), props.maxTokens(), toolFactory);
 
-        AnthropicResponseReader responseReader = new AnthropicResponseReader();
+        AnthropicQuestionsReader questionsReader = new AnthropicQuestionsReader();
 
-        return new AnthropicAiClient(sdk, messageFactory, responseReader, promptProvider, executor);
+        return new AnthropicAiClient(sdk, messageFactory, questionsReader, promptProvider, executor);
     }
 }

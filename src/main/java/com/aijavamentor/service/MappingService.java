@@ -140,19 +140,21 @@ public class MappingService {
     }
 
     /**
-     * null для FLASHCARD-ответов — там AI-фидбек не заполняется.
+     * Null для FLASHCARD-ответов — там AI-фидбек не заполняется.
      */
-    // TODO: подключить MapStruct — заменить ручной маппинг (дублирование record домен↔DTO + null-safety)
     private AiFeedbackResponse toAiFeedbackResponse(AiFeedback feedback) {
         if (feedback == null) {
             return null;
         }
-        List<AiFeedbackResponse.ExplanationBlock> explanation = feedback.explanation() == null
-                ? null
-                : feedback.explanation().stream()
-                        .map(block -> new AiFeedbackResponse.ExplanationBlock(
-                                block.type(), block.content(), block.language()))
-                        .toList();
+
+        List<AiFeedbackResponse.ExplanationBlock> explanation =
+                feedback.explanation().stream()
+                .map(block -> new AiFeedbackResponse.ExplanationBlock(
+                        block.type(),
+                        block.content(),
+                        block.language()))
+                .toList();
+
         return new AiFeedbackResponse(feedback.score(), feedback.feedback(), explanation);
     }
 }

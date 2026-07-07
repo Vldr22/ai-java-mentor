@@ -2,48 +2,44 @@ package com.aijavamentor.client;
 
 import com.aijavamentor.domain.enums.AnthropicModel;
 import com.aijavamentor.properties.AiProperties.MaxTokensProperties;
-import com.anthropic.core.JsonValue;
 import com.anthropic.models.messages.CacheControlEphemeral;
 import com.anthropic.models.messages.MessageCreateParams;
 import com.anthropic.models.messages.TextBlockParam;
-import com.anthropic.models.messages.Tool;
 import com.anthropic.models.messages.ToolChoiceTool;
+import lombok.RequiredArgsConstructor;
 
 import java.util.List;
-import java.util.Map;
 
 /**
  * Сборка параметров запроса к Anthropic Messages API.
- * Инкапсулирует SDK-специфику: системный блок с prompt caching, модель, лимиты токенов,
- * схема инструмента для структурного вывода. Тексты промптов приходят уже готовыми.
+ * Инкапсулирует SDK-специфику: системный блок с prompt caching, модель, лимиты токенов.
+ * Схемы инструментов приходят готовыми из {@link AnthropicToolFactory}, тексты промптов - извне.
  */
+@RequiredArgsConstructor
 public class AnthropicMessageFactory {
 
     private final AnthropicModel model;
     private final MaxTokensProperties maxTokens;
-    private final Tool questionsTool;
-
-    public AnthropicMessageFactory(AnthropicModel model, MaxTokensProperties maxTokens) {
-        this.model = model;
-        this.maxTokens = maxTokens;
-        this.questionsTool = buildQuestionsTool();
-    }
+    private final AnthropicToolFactory toolFactory;
 
     /**
      * Параметры генерации вопросов: форсирует структурный вывод через инструмент.
      */
     public MessageCreateParams questionParams(String systemText, String userText) {
         return baseParams(systemText, userText, maxTokens.generateQuestions())
-                .addTool(questionsTool)
+                .addTool(toolFactory.questionsTool())
                 .toolChoice(ToolChoiceTool.builder().name(QuestionsTool.NAME).build())
                 .build();
     }
 
     /**
-     * Параметры генерации фидбека.
+     * Параметры генерации фидбека: форсирует структурный вывод через инструмент.
      */
     public MessageCreateParams feedbackParams(String systemText, String userText) {
-        return baseParams(systemText, userText, maxTokens.generateFeedback()).build();
+        return baseParams(systemText, userText, maxTokens.generateFeedback())
+                .addTool(toolFactory.feedbackTool())
+                .toolChoice(ToolChoiceTool.builder().name(FeedbackTool.NAME).build())
+                .build();
     }
 
     private MessageCreateParams.Builder baseParams(String systemText, String userText, long maxTokensValue) {
@@ -58,24 +54,5 @@ public class AnthropicMessageFactory {
                 .maxTokens(maxTokensValue)
                 .systemOfTextBlockParams(List.of(systemBlock))
                 .addUserMessage(userText);
-    }
-
-    private Tool buildQuestionsTool() {
-        Tool.InputSchema.Properties properties = Tool.InputSchema.Properties.builder()
-                .putAdditionalProperty(QuestionsTool.FIELD, JsonValue.from(Map.of(
-                        "type", "array",
-                        "description", QuestionsTool.FIELD_DESCRIPTION,
-                        "items", Map.of("type", "string")
-                )))
-                .build();
-        Tool.InputSchema schema = Tool.InputSchema.builder()
-                .properties(properties)
-                .required(List.of(QuestionsTool.FIELD))
-                .build();
-        return Tool.builder()
-                .name(QuestionsTool.NAME)
-                .description(QuestionsTool.DESCRIPTION)
-                .inputSchema(schema)
-                .build();
     }
 }

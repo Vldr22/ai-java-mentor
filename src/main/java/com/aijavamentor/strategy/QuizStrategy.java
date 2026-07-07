@@ -1,6 +1,6 @@
 package com.aijavamentor.strategy;
 
-import com.aijavamentor.client.AiResponseParser;
+import com.aijavamentor.client.FeedbackParser;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.request.QuizAnswerRequest;
 import com.aijavamentor.service.AnswerService;
@@ -13,8 +13,8 @@ import org.springframework.stereotype.Component;
 @Component
 public class QuizStrategy extends AbstractAiFeedbackStrategy<QuizAnswerRequest> {
 
-    public QuizStrategy(AiResponseParser aiResponseParser, AnswerService answerService) {
-        super(aiResponseParser, answerService);
+    public QuizStrategy(FeedbackParser feedbackParser, AnswerService answerService) {
+        super(feedbackParser, answerService);
     }
 
     @Override
