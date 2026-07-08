@@ -18,6 +18,7 @@ import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.exception.LearningModeMismatchException;
 import com.aijavamentor.exception.UnsupportedLearningModeException;
+import com.aijavamentor.properties.SessionLengthProperties;
 import com.aijavamentor.streaming.AiFeedbackStreamer;
 import com.aijavamentor.streaming.FeedbackCompletion;
 import com.aijavamentor.service.AnswerService;
@@ -53,6 +54,7 @@ public class LearningFacade {
     private final MappingService mappingService;
     private final TopicStatsService topicStatsService;
     private final AiFeedbackStreamer feedbackStreamer;
+    private final SessionLengthProperties sessionLengthProperties;
     private final Map<LearningMode, LearningModeStrategy<?>> learningStrategies;
 
     /**
@@ -71,7 +73,7 @@ public class LearningFacade {
         log.debug("Preparing session: {}", sessionId);
         Session session = sessionService.getSession(sessionId, ownerId);
         ContentType contentType = session.getMode().getContentType();
-        int maxQuestions = session.getSessionLength().getMaxQuestions(contentType);
+        int maxQuestions = sessionLengthProperties.maxQuestions(session.getSessionLength(), contentType);
 
         List<String> questionIds = questionService.prepareSessionQuestions(
                 session.getTopicName(), contentType, maxQuestions);
