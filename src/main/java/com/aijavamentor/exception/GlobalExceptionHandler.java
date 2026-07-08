@@ -71,7 +71,7 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DemoLimitExceededException.class)
     @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
     public CommonResponse<Void> handleDemoLimitExceeded(DemoLimitExceededException e) {
-        log.debug("Demo limit exceeded for mode: {}", e.getMode());
+        log.debug(e.getMessage());
         return errorResponse(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
     }
 
