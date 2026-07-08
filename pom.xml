@@ -23,6 +23,7 @@
         <redisson.version>3.27.2</redisson.version>
         <anthropic.version>2.40.1</anthropic.version>
         <commons-text.version>1.13.0</commons-text.version>
+        <bucket4j.version>8.10.1</bucket4j.version>
     </properties>
 
     <dependencies>
@@ -98,6 +99,13 @@
             <groupId>org.redisson</groupId>
             <artifactId>redisson-spring-boot-starter</artifactId>
             <version>${redisson.version}</version>
+        </dependency>
+
+        <!-- Bucket4j -->
+        <dependency>
+            <groupId>com.bucket4j</groupId>
+            <artifactId>bucket4j-redis</artifactId>
+            <version>${bucket4j.version}</version>
         </dependency>
 
         <!-- Anthropic Java SDK -->

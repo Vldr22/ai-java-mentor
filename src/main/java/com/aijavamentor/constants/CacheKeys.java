@@ -13,6 +13,8 @@ public class CacheKeys {
     private final String QUESTION = "question:%s";
     private final String RANKING = "questions:%s:%s";
     private final String GENERATION_LOCK = "lock:generation:%s:%s";
+    private final String RATE_LIMIT_IP = "ratelimit:ip:%s";
+    private final String RATE_LIMIT_LOGIN = "ratelimit:ip:login:%s";
 
     public String question(String questionId) {
         return String.format(QUESTION, questionId);
@@ -24,5 +26,13 @@ public class CacheKeys {
 
     public String generationLock(TopicName topicName, ContentType contentType) {
         return String.format(GENERATION_LOCK, topicName.name(), contentType.name());
+    }
+
+    public String rateLimitIp(String ip) {
+        return String.format(RATE_LIMIT_IP, ip);
+    }
+
+    public String rateLimitLogin(String ip) {
+        return String.format(RATE_LIMIT_LOGIN, ip);
     }
 }
