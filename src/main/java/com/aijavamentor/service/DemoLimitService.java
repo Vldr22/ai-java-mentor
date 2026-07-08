@@ -1,7 +1,9 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.domain.enums.LearningMode;
+import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.exception.DemoLimitExceededException;
+import com.aijavamentor.exception.DemoSessionLengthException;
 import com.aijavamentor.properties.DemoLimitProperties;
 import com.aijavamentor.repository.AnswerRepository;
 import com.aijavamentor.repository.SessionRepository;
@@ -27,6 +29,16 @@ public class DemoLimitService {
         long sessions = sessionRepository.countByOwnerIdAndMode(ownerId, mode);
         if (sessions >= demoLimitProperties.maxSessionsPerMode()) {
             throw DemoLimitExceededException.sessionLimit(mode);
+        }
+    }
+
+    /**
+     * Ограничивает длину сессии ролью DEMO - доступна только SHORT, чтобы не жечь токены
+     * на длинные сессии в открытом демо-доступе.
+     */
+    public void enforceSessionLength(SessionLength sessionLength) {
+        if (sessionLength != SessionLength.SHORT) {
+            throw DemoSessionLengthException.notAllowed(sessionLength);
         }
     }
 

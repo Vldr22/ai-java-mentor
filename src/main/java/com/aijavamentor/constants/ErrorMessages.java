@@ -57,4 +57,5 @@ public class ErrorMessages {
     public final String RATE_LIMIT_EXCEEDED = "Превышен лимит запросов, попробуйте позже";
     public final String DEMO_SESSION_LIMIT_EXCEEDED = "Демо-лимит сессий исчерпан для режима: ";
     public final String DEMO_QUESTION_LIMIT_EXCEEDED = "Демо-лимит вопросов исчерпан для режима: ";
+    public final String DEMO_SESSION_LENGTH_NOT_ALLOWED = "Роли DEMO доступна только длина сессии SHORT, запрошена: ";
 }

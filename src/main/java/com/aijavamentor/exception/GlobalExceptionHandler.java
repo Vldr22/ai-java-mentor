@@ -71,8 +71,15 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(DemoLimitExceededException.class)
     @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
     public CommonResponse<Void> handleDemoLimitExceeded(DemoLimitExceededException e) {
-        log.debug(e.getMessage());
+        log.debug("Demo limit exceeded: {}", e.getMessage());
         return errorResponse(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+    }
+
+    @ExceptionHandler(DemoSessionLengthException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public CommonResponse<Void> handleDemoSessionLength(DemoSessionLengthException e) {
+        log.debug("Demo session length not allowed: {}", e.getRequested());
+        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     @ExceptionHandler(LearningModeMismatchException.class)
