@@ -28,6 +28,12 @@ app:
     capacity: 5
     refill-duration: 15m
 
+  demo:
+    max-sessions-per-mode: 1
+    max-questions:
+      quiz: 5
+      code-review: 3
+
   session-length:
     limits:
       short:
