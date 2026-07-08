@@ -38,13 +38,13 @@ app:
     limits:
       short:
         theory: 5
-        code-review: 3
+        code-review: 2
       medium:
         theory: 10
-        code-review: 5
+        code-review: 4
       long:
         theory: 20
-        code-review: 8
+        code-review: 6
 
   questions:
     cache-ttl-days: 7
