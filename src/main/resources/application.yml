@@ -21,7 +21,7 @@ app:
     max-page-size: 100
 
   rate-limit:
-    capacity: 10
+    capacity: 60
     refill-duration: 1h
 
   rate-limit-login:
@@ -29,10 +29,10 @@ app:
     refill-duration: 15m
 
   demo:
-    max-sessions-per-mode: 1
+    max-sessions-per-mode: 2
     max-questions:
-      quiz: 5
-      code-review: 3
+      quiz: 10
+      code-review: 2
 
   session-length:
     limits:
@@ -56,15 +56,15 @@ app:
       max-batch-size: 20
 
     code-review:
-      batch-size: 5
+      batch-size: 4
       refill-threshold: 3
-      max-batch-size: 5
+      max-batch-size: 4
 
   ai:
     provider: ANTHROPIC
     anthropic:
       api-key: ${ANTHROPIC_API_KEY}
-      model: HAIKU
+      model: SONNET
       max-tokens:
         generate-questions: 2048
         generate-feedback: 1024

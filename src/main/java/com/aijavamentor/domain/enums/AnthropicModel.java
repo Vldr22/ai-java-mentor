@@ -10,8 +10,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public enum AnthropicModel {
     HAIKU("claude-haiku-4-5"),
-    SONNET("claude-sonnet-4-6"),
-    OPUS("claude-opus-4-5");
+    SONNET("claude-sonnet-5"),
+    OPUS("claude-opus-4-8");
 
     private final String modelId;
 }
