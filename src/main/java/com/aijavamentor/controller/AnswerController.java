@@ -2,6 +2,7 @@ package com.aijavamentor.controller;
 
 
 import com.aijavamentor.dto.CommonResponse;
+import com.aijavamentor.dto.internal.RequesterContext;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.facade.LearningFacade;
@@ -50,7 +51,7 @@ public class AnswerController {
             @Valid @RequestBody SubmitAnswerRequest request,
             @AuthenticationPrincipal AuthenticatedUser user
     ) {
-        return learningFacade.submitAnswerStream(sessionId, request, user.ownerId());
+        return learningFacade.submitAnswerStream(sessionId, request, new RequesterContext(user.ownerId(), user.role()));
     }
 
 }

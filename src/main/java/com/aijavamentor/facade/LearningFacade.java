@@ -9,7 +9,9 @@ import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.domain.enums.UserRole;
 import com.aijavamentor.dto.internal.QuestionStatsUpdate;
+import com.aijavamentor.dto.internal.RequesterContext;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.AnsweredQuestionSummary;
@@ -22,6 +24,7 @@ import com.aijavamentor.properties.SessionLengthProperties;
 import com.aijavamentor.streaming.AiFeedbackStreamer;
 import com.aijavamentor.streaming.FeedbackCompletion;
 import com.aijavamentor.service.AnswerService;
+import com.aijavamentor.service.DemoLimitService;
 import com.aijavamentor.service.MappingService;
 import com.aijavamentor.service.QuestionService;
 import com.aijavamentor.service.SessionService;
@@ -55,14 +58,21 @@ public class LearningFacade {
     private final TopicStatsService topicStatsService;
     private final AiFeedbackStreamer feedbackStreamer;
     private final SessionLengthProperties sessionLengthProperties;
+    private final DemoLimitService demoLimitService;
     private final Map<LearningMode, LearningModeStrategy<?>> learningStrategies;
 
     /**
      * Создаёт сессию; вопросы готовятся отдельным шагом.
      */
-    public SessionResponse startSession(TopicName topicName, LearningMode mode, SessionLength sessionLength, String ownerId) {
+    public SessionResponse startSession(TopicName topicName, LearningMode mode,
+                                        SessionLength sessionLength, RequesterContext requester) {
         log.debug("Starting session — topic: {}, mode: {}, sessionLength: {}", topicName, mode, sessionLength);
-        Session session = sessionService.startSession(topicName, mode, sessionLength, ownerId);
+
+        if (requester.role() == UserRole.DEMO) {
+            demoLimitService.enforceSessionLimit(requester.ownerId(), mode);
+        }
+
+        Session session = sessionService.startSession(topicName, mode, sessionLength, requester.ownerId());
         return mappingService.toSessionResponse(session, SuccessMessages.SESSION_STARTED);
     }
 
@@ -136,10 +146,14 @@ public class LearningFacade {
      * @throws UnsupportedLearningModeException если режим сессии не поддерживает стриминг
      * @throws LearningModeMismatchException  если режим запроса не совпадает с режимом сессии
      */
-    public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request, String ownerId) {
-        Session session = sessionService.getSession(sessionId, ownerId);
+    public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request, RequesterContext requester) {
+        Session session = sessionService.getSession(sessionId, requester.ownerId());
         Question question = questionService.getQuestionById(request.questionId());
         ensureModeMatches(session, request);
+
+        if (requester.role() == UserRole.DEMO) {
+            demoLimitService.enforceAnswerLimit(requester.ownerId(), session.getMode());
+        }
 
         LearningModeStrategy<?> strategy = learningStrategies.get(session.getMode());
 

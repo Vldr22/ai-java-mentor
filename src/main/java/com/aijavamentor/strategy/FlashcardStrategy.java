@@ -36,6 +36,7 @@ public class FlashcardStrategy implements LearningModeStrategy<FlashcardAnswerRe
         Answer answer = Answer.builder()
                 .ownerId(session.getOwnerId())
                 .sessionId(session.getId())
+                .mode(mode())
                 .questionId(request.questionId())
                 .selfEvaluation(request.selfEvaluation())
                 .answeredAt(LocalDateTime.now())

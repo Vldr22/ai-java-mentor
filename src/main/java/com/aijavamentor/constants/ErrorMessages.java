@@ -55,4 +55,6 @@ public class ErrorMessages {
     public final String INVALID_ACCESS_KEY = "Неверный ключ доступа";
     public final String HASH_ALGORITHM_UNAVAILABLE = "Алгоритм хэширования недоступен";
     public final String RATE_LIMIT_EXCEEDED = "Превышен лимит запросов, попробуйте позже";
+    public final String DEMO_SESSION_LIMIT_EXCEEDED = "Демо-лимит сессий исчерпан для режима: ";
+    public final String DEMO_QUESTION_LIMIT_EXCEEDED = "Демо-лимит вопросов исчерпан для режима: ";
 }

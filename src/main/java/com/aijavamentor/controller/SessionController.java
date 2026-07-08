@@ -1,6 +1,7 @@
 package com.aijavamentor.controller;
 
 import com.aijavamentor.dto.CommonResponse;
+import com.aijavamentor.dto.internal.RequesterContext;
 import com.aijavamentor.dto.request.StartSessionRequest;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
@@ -51,7 +52,7 @@ public class SessionController {
                 request.topicName(),
                 request.mode(),
                 request.sessionLength(),
-                user.ownerId())
+                new RequesterContext(user.ownerId(), user.role()))
         );
     }
 

@@ -68,6 +68,13 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.CONFLICT, e.getMessage());
     }
 
+    @ExceptionHandler(DemoLimitExceededException.class)
+    @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
+    public CommonResponse<Void> handleDemoLimitExceeded(DemoLimitExceededException e) {
+        log.debug("Demo limit exceeded for mode: {}", e.getMode());
+        return errorResponse(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+    }
+
     @ExceptionHandler(LearningModeMismatchException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
     public CommonResponse<Void> handleLearningModeMismatch(LearningModeMismatchException e) {

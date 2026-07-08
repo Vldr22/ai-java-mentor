@@ -5,6 +5,7 @@ import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
 import lombok.*;
 import org.springframework.data.annotation.Id;
+import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
 
@@ -20,6 +21,10 @@ import java.util.List;
 @NoArgsConstructor
 @AllArgsConstructor
 @Document(collection = "sessions")
+@CompoundIndex(
+        name = "owner_mode_idx",
+        def = "{'ownerId': 1, 'mode': 1}"
+)
 public class Session {
 
     @Id

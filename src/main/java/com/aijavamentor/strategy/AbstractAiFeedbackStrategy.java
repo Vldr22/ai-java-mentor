@@ -65,6 +65,7 @@ public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
         Answer answer = Answer.builder()
                 .ownerId(session.getOwnerId())
                 .sessionId(session.getId())
+                .mode(mode())
                 .questionId(request.questionId())
                 .userAnswer(userText(request))
                 .aiFeedback(feedback)
