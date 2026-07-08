@@ -6,6 +6,7 @@ import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.exception.ResourceNotFoundException;
+import com.aijavamentor.properties.SessionLengthProperties;
 import com.aijavamentor.repository.SessionRepository;
 import com.aijavamentor.utils.ScoreCalculator;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +32,7 @@ public class SessionService {
 
     private final SessionRepository sessionRepository;
     private final MongoTemplate mongoTemplate;
+    private final SessionLengthProperties sessionLengthProperties;
 
     public Session getSession(String sessionId, String ownerId) {
         return sessionRepository.findByIdAndOwnerId(sessionId, ownerId)
@@ -76,7 +78,8 @@ public class SessionService {
     }
 
     public boolean isSessionCompleted(Session session) {
-        int maxQuestions = session.getSessionLength().getMaxQuestions(session.getMode().getContentType());
+        int maxQuestions = sessionLengthProperties.maxQuestions(
+                session.getSessionLength(), session.getMode().getContentType());
         return session.getTotalQuestions() >= maxQuestions;
     }
 
