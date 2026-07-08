@@ -2,6 +2,7 @@ package com.aijavamentor.streaming;
 
 import com.aijavamentor.client.AiClient;
 import com.aijavamentor.client.AiFeedbackRequest;
+import com.aijavamentor.constants.ErrorMessages;
 import com.aijavamentor.properties.StreamingProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -23,7 +24,9 @@ import java.util.concurrent.atomic.AtomicBoolean;
 public class AiFeedbackStreamer {
 
     private static final String FIELD_SESSION_COMPLETED = "sessionCompleted";
+    private static final String FIELD_ERROR_MESSAGE = "message";
     private static final String EVENT_COMPLETE = "complete";
+    private static final String EVENT_ERROR = "error";
 
     private final AiClient aiClient;
     private final StreamingProperties properties;
@@ -51,7 +54,11 @@ public class AiFeedbackStreamer {
                 })
                 .exceptionally(e -> {
                     log.error("Feedback stream failed for session: {}", sessionId, e);
-                    emitter.completeWithError(e);
+
+                    if (!clientGone.get()) {
+                        sendErrorEvent(emitter, sessionId);
+                    }
+
                     return null;
                 });
 
@@ -73,6 +80,24 @@ public class AiFeedbackStreamer {
         } catch (IOException e) {
             clientGone.set(true);
             log.debug("Client disconnected, delivery stopped (generation continues)");
+        }
+    }
+
+    /**
+     * Шлёт клиенту SSE-событие об ошибке и штатно завершает эмиттер. Обычный
+     * {@code completeWithError} здесь не подходит: он инициирует async error dispatch обратно в
+     * Spring MVC, который пытается записать JSON-тело в уже закреплённый {@code text/event-stream}
+     * ответ и падает вторично — эмиттер должен сам довести соединение до конца.
+     */
+    private void sendErrorEvent(SseEmitter emitter, String sessionId) {
+        try {
+            emitter.send(SseEmitter.event()
+                    .name(EVENT_ERROR)
+                    .data(Map.of(FIELD_ERROR_MESSAGE, ErrorMessages.INTERNAL_SERVER_ERROR)));
+            emitter.complete();
+        } catch (IOException e) {
+            log.debug("Client disconnected while sending error event for session: {}", sessionId);
+            emitter.complete();
         }
     }
 
