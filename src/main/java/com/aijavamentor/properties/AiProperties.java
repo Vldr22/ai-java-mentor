@@ -2,24 +2,30 @@ package com.aijavamentor.properties;
 
 import com.aijavamentor.domain.enums.AiProvider;
 import com.aijavamentor.domain.enums.AnthropicModel;
+import jakarta.validation.Valid;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
+import org.springframework.validation.annotation.Validated;
 
 /**
  * Настройки AI провайдера.
  */
+@Validated
 @ConfigurationProperties(prefix = "app.ai")
 public record AiProperties(
-        AiProvider provider,
-        AnthropicProperties anthropic
+        @NotNull AiProvider provider,
+        @Valid @NotNull AnthropicProperties anthropic
 ) {
 
     /**
      * Настройки Anthropic Claude API.
      */
     public record AnthropicProperties(
-            String apiKey,
-            AnthropicModel model,
-            MaxTokensProperties maxTokens
+            @NotBlank String apiKey,
+            @NotNull AnthropicModel model,
+            @Valid @NotNull MaxTokensProperties maxTokens
     ) {}
 
     /**
@@ -28,7 +34,7 @@ public record AiProperties(
      * generateFeedback — структурированный JSON с фидбеком, достаточно меньше.
      */
     public record MaxTokensProperties(
-            long generateQuestions,
-            long generateFeedback
+            @Positive long generateQuestions,
+            @Positive long generateFeedback
     ) {}
 }
