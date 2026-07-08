@@ -7,6 +7,7 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -18,7 +19,8 @@ import java.util.List;
 
 /**
  * Определяет владельца запроса по JWT из cookie и кладёт его в SecurityContext.
- * Нет валидного токена — запрос считается анонимным (DEMO).
+ * Нет валидного токена — визитёру выдаётся гостевая DEMO-identity (уникальный ownerId + cookie),
+ * чтобы у каждого анонима была своя изолированная область данных.
  */
 @Component
 @RequiredArgsConstructor
@@ -31,7 +33,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain) throws ServletException, IOException {
-        authenticate(resolveUser(request));
+        authenticate(resolveUser(request, response));
+
         try {
             filterChain.doFilter(request, response);
         } finally {
@@ -39,13 +42,24 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
-    private AuthenticatedUser resolveUser(HttpServletRequest request) {
+    private AuthenticatedUser resolveUser(HttpServletRequest request, HttpServletResponse response) {
         return cookieService.extractToken(request)
                 .flatMap(jwtTokenService::verifyToken)
                 .map(claims -> new AuthenticatedUser(
                         jwtTokenService.extractOwnerId(claims),
                         jwtTokenService.extractRole(claims)))
-                .orElseGet(() -> new AuthenticatedUser(OwnerConstants.DEMO, UserRole.DEMO));
+                .orElseGet(() -> issueGuest(response));
+    }
+
+    /**
+     * Выдаёт анонимному визитёру уникальную гостевую identity: создаёт DEMO-токен и ставит cookie,
+     * чтобы дальнейшие запросы попадали в его собственную область данных.
+     */
+    private AuthenticatedUser issueGuest(HttpServletResponse response) {
+        String ownerId = OwnerConstants.guestOwnerId();
+        String token = jwtTokenService.generateToken(ownerId, UserRole.DEMO);
+        response.addHeader(HttpHeaders.SET_COOKIE, cookieService.build(token).toString());
+        return new AuthenticatedUser(ownerId, UserRole.DEMO);
     }
 
     private void authenticate(AuthenticatedUser user) {
