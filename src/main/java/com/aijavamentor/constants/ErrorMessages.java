@@ -54,4 +54,5 @@ public class ErrorMessages {
     public final String ACCESS_DENIED = "Доступ запрещён";
     public final String INVALID_ACCESS_KEY = "Неверный ключ доступа";
     public final String HASH_ALGORITHM_UNAVAILABLE = "Алгоритм хэширования недоступен";
+    public final String RATE_LIMIT_EXCEEDED = "Превышен лимит запросов, попробуйте позже";
 }
