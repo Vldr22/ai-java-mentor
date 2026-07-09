@@ -28,6 +28,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenService jwtTokenService;
     private final CookieService cookieService;
+    private final TokenBlacklistService tokenBlacklistService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -48,6 +49,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 .map(claims -> new AuthenticatedUser(
                         jwtTokenService.extractOwnerId(claims),
                         jwtTokenService.extractRole(claims)))
+                .filter(user -> !tokenBlacklistService.isBlacklisted(user.ownerId()))
                 .orElseGet(() -> issueGuest(response));
     }
 
