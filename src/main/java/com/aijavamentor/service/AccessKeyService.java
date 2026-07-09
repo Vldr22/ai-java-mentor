@@ -7,6 +7,7 @@ import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.repository.AccessKeyRepository;
 import com.aijavamentor.security.AccessKeyGenerator;
 import com.aijavamentor.security.KeyHasher;
+import com.aijavamentor.security.TokenBlacklistService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -23,6 +24,7 @@ import java.util.List;
 public class AccessKeyService {
 
     private final AccessKeyRepository accessKeyRepository;
+    private final TokenBlacklistService tokenBlacklistService;
 
     public CreatedAccessKey create(String description) {
         String rawKey = AccessKeyGenerator.generate();
@@ -47,5 +49,10 @@ public class AccessKeyService {
         accessKey.setStatus(status);
         accessKeyRepository.save(accessKey);
         log.debug("Updated access key {} status to {}", id, status);
+
+        if (status != AccessKeyStatus.ACTIVE) {
+            tokenBlacklistService.blacklist(id);
+            log.debug("Blacklisted owner {} - already issued JWT will be rejected immediately", id);
+        }
     }
 }
