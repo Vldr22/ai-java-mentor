@@ -125,6 +125,13 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, ErrorMessages.AI_NETWORK_ERROR);
     }
 
+    @ExceptionHandler(BudgetExceededException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public CommonResponse<Void> handleBudgetExceeded(BudgetExceededException e) {
+        log.debug("AI budget exceeded: {}", e.getMessage());
+        return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
     // ========== REQUEST ==========
     @ExceptionHandler(HttpMessageNotReadableException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)

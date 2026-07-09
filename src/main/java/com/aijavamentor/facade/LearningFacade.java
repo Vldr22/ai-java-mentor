@@ -24,6 +24,7 @@ import com.aijavamentor.properties.SessionLengthProperties;
 import com.aijavamentor.streaming.AiFeedbackStreamer;
 import com.aijavamentor.streaming.FeedbackCompletion;
 import com.aijavamentor.service.AnswerService;
+import com.aijavamentor.service.BudgetService;
 import com.aijavamentor.service.DemoLimitService;
 import com.aijavamentor.service.MappingService;
 import com.aijavamentor.service.QuestionService;
@@ -59,6 +60,7 @@ public class LearningFacade {
     private final AiFeedbackStreamer feedbackStreamer;
     private final SessionLengthProperties sessionLengthProperties;
     private final DemoLimitService demoLimitService;
+    private final BudgetService budgetService;
     private final Map<LearningMode, LearningModeStrategy<?>> learningStrategies;
 
     /**
@@ -155,6 +157,8 @@ public class LearningFacade {
         if (requester.role() == UserRole.DEMO) {
             demoLimitService.enforceAnswerLimit(requester.ownerId(), session.getMode());
         }
+
+        budgetService.enforceBudget();
 
         LearningModeStrategy<?> strategy = learningStrategies.get(session.getMode());
 

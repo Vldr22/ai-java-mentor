@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum AnthropicModel {
-    HAIKU("claude-haiku-4-5"),
+    HAIKU("claude-haiku-4-5-20251001"),
     SONNET("claude-sonnet-5"),
     OPUS("claude-opus-4-8");
 
