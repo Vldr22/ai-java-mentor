@@ -64,10 +64,31 @@ app:
     provider: ANTHROPIC
     anthropic:
       api-key: ${ANTHROPIC_API_KEY}
-      model: SONNET
+      model: HAIKU
       max-tokens:
         generate-questions: 2048
         generate-feedback: 1024
+
+      pricing:
+        rates:
+          HAIKU:
+            input-cents-per-million-tokens: 100
+            output-cents-per-million-tokens: 500
+            cache-creation-cents-per-million-tokens: 200
+            cache-read-cents-per-million-tokens: 10
+          SONNET:
+            input-cents-per-million-tokens: 300
+            output-cents-per-million-tokens: 1500
+            cache-creation-cents-per-million-tokens: 600
+            cache-read-cents-per-million-tokens: 30
+          OPUS:
+            input-cents-per-million-tokens: 500
+            output-cents-per-million-tokens: 2500
+            cache-creation-cents-per-million-tokens: 1000
+            cache-read-cents-per-million-tokens: 50
+
+  budget:
+    daily-limit-cents: 50
 
   streaming:
     sse-timeout-ms: 180000

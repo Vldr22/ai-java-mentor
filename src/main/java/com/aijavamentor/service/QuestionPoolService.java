@@ -38,6 +38,7 @@ public class QuestionPoolService {
     private final TopicsProperties topicsProperties;
     private final QuestionRankingService rankingService;
     private final RedissonClient redissonClient;
+    private final BudgetService budgetService;
 
     /**
      * Гарантирует, что по теме хватает вопросов и рейтинг в Redis заполнен:
@@ -114,6 +115,8 @@ public class QuestionPoolService {
     }
 
     private void generateAndSaveBatch(TopicName topicName, ContentType contentType, int requestedSize) {
+        budgetService.enforceBudget();
+
         int size = batchSize(topicName, contentType, requestedSize);
         List<Question> batch = questionGenerator.generate(topicName, contentType, size);
         questionRepository.saveAll(batch);

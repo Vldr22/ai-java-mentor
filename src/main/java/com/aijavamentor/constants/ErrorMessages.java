@@ -39,13 +39,14 @@ public class ErrorMessages {
     // ========== AI ==========
     public final String AI_SERVICE_CALL_FAILED = "AI сервис недоступен: ";
     public final String AI_STREAM_FAILED = "Ошибка стриминга AI провайдера: ";
-
     public final String AI_PARSE_FEEDBACK_FAILED = "Не удалось распарсить AI фидбек";
     public final String AI_PARSE_QUESTIONS_FAILED = "Не удалось распарсить батч вопросов";
     public final String UNKNOWN_EXPLANATION_TYPE = "Неизвестный тип блока объяснения: ";
     public final String UNKNOWN_CODE_LANGUAGE = "Неизвестный язык code-блока: ";
     public final String AI_RATE_LIMIT = "Превышен лимит запросов к AI сервису";
     public final String AI_NETWORK_ERROR = "Ошибка сети при обращении к AI сервису";
+    public final String AI_BUDGET_EXCEEDED = "Суточный бюджет на AI исчерпан, попробуйте позже";
+    public final String AI_PRICING_MISSING_FOR_MODEL = "Не задана цена для активной модели %s в app.ai.anthropic.pricing.rates";
 
     // ========== SECURITY ==========
     public final String WEAK_KEY_MESSAGE = "Секретный ключ слишком короткий для HS256 (нужно минимум 32 байта)";

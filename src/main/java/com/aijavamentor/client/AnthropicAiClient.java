@@ -8,14 +8,15 @@ import com.anthropic.client.AnthropicClient;
 import com.anthropic.core.http.StreamResponse;
 import com.anthropic.models.messages.Message;
 import com.anthropic.models.messages.MessageCreateParams;
-import com.anthropic.models.messages.MessageDeltaUsage;
 import com.anthropic.models.messages.RawMessageStreamEvent;
 import com.anthropic.models.messages.Usage;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
@@ -25,6 +26,7 @@ import java.util.function.Consumer;
  * ({@link AnthropicQuestionsReader}).
  */
 @Slf4j
+@RequiredArgsConstructor
 public class AnthropicAiClient implements AiClient {
 
     private static final String PROVIDER_NAME = AiProvider.ANTHROPIC.getDisplayName();
@@ -34,17 +36,7 @@ public class AnthropicAiClient implements AiClient {
     private final AnthropicQuestionsReader responseReader;
     private final PromptProvider promptProvider;
     private final ExecutorService streamingExecutor;
-
-    public AnthropicAiClient(AnthropicClient client, AnthropicMessageFactory messageFactory,
-                             AnthropicQuestionsReader responseReader, PromptProvider promptProvider,
-                             ExecutorService streamingExecutor) {
-        this.client = client;
-        this.messageFactory = messageFactory;
-        this.responseReader = responseReader;
-        this.promptProvider = promptProvider;
-        this.streamingExecutor = streamingExecutor;
-        log.debug("AnthropicAiClient initialized");
-    }
+    private final AiUsageTracker usageTracker;
 
     @Override
     public List<String> generateQuestions(String topicName, ContentType contentType, int count) {
@@ -66,7 +58,12 @@ public class AnthropicAiClient implements AiClient {
     private Message callApi(MessageCreateParams params) {
         try {
             Message message = client.messages().create(params);
-            logUsage(message.usage());
+            Usage usage = message.usage();
+            usageTracker.record(new AiTokenUsage(
+                    usage.inputTokens(),
+                    usage.outputTokens(),
+                    usage.cacheCreationInputTokens().orElse(0L),
+                    usage.cacheReadInputTokens().orElse(0L)));
             return message;
         } catch (Exception e) {
             log.error("Anthropic API call failed: {}", e.getMessage(), e);
@@ -76,10 +73,21 @@ public class AnthropicAiClient implements AiClient {
 
     private String streamFeedback(MessageCreateParams params, Consumer<String> onChunk) {
         StringBuilder accumulated = new StringBuilder();
+        AtomicLong inputTokens = new AtomicLong();
+        AtomicLong outputTokens = new AtomicLong();
+        AtomicLong cacheCreationTokens = new AtomicLong();
+        AtomicLong cacheReadTokens = new AtomicLong();
+
         try (StreamResponse<RawMessageStreamEvent> stream = client.messages().createStreaming(params)) {
             stream.stream()
-                    .peek(event ->
-                            event.messageDelta().ifPresent(delta -> logUsage(delta.usage())))
+                    .peek(event -> event.messageStart().ifPresent(start -> {
+                        Usage usage = start.message().usage();
+                        inputTokens.set(usage.inputTokens());
+                        cacheCreationTokens.set(usage.cacheCreationInputTokens().orElse(0L));
+                        cacheReadTokens.set(usage.cacheReadInputTokens().orElse(0L));
+                    }))
+                    .peek(event -> event.messageDelta().ifPresent(delta ->
+                            outputTokens.set(delta.usage().outputTokens())))
                     .flatMap(event -> event.contentBlockDelta().stream())
                     .flatMap(delta -> delta.delta().inputJson().stream())
                     .forEach(json -> {
@@ -91,18 +99,9 @@ public class AnthropicAiClient implements AiClient {
             log.error("Anthropic streaming failed: {}", e.getMessage(), e);
             throw AiServiceException.streamFailed(PROVIDER_NAME);
         }
+
+        usageTracker.record(new AiTokenUsage(
+                inputTokens.get(), outputTokens.get(), cacheCreationTokens.get(), cacheReadTokens.get()));
         return accumulated.toString();
-    }
-
-    private void logUsage(Usage usage) {
-        log.debug("Anthropic usage — input: {}, output: {}, cache_creation: {}, cache_read: {}",
-                usage.inputTokens(),
-                usage.outputTokens(),
-                usage.cacheCreationInputTokens().orElse(null),
-                usage.cacheReadInputTokens().orElse(null));
-    }
-
-    private void logUsage(MessageDeltaUsage usage) {
-        log.debug("Anthropic usage — output: {}", usage.outputTokens());
     }
 }
