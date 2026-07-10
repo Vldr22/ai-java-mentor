@@ -115,13 +115,16 @@ public class LearningFacade {
         double averageScore = strategyFor(session.getMode()).averageScore(answers);
 
         Session finished = sessionService.finishSession(sessionId, averageScore);
-        topicStatsService.updateStats(
-                session.getOwnerId(),
-                session.getTopicName(),
-                session.getMode().getContentType(),
-                finished.getTotalQuestions(),
-                averageScore
-        );
+
+        if (session.getMode() != LearningMode.FLASHCARD) {
+            topicStatsService.updateStats(
+                    session.getOwnerId(),
+                    session.getTopicName(),
+                    session.getMode().getContentType(),
+                    finished.getTotalQuestions(),
+                    averageScore
+            );
+        }
 
         List<AnsweredQuestionSummary> summaries = buildAnswerSummaries(session, answers);
         return mappingService.toSessionResultResponse(finished, summaries, SuccessMessages.SESSION_FINISHED);
@@ -178,20 +181,21 @@ public class LearningFacade {
     }
 
     /**
-     * Общий хвост обработки ответа: обновляет статистику вопроса, увеличивает счётчик
-     * отвеченных в сессии и проверяет, завершена ли сессия. Используется и синхронным,
-     * и стриминговым путём.
+     * Общий хвост обработки ответа для синхронного и стримингового пути.
+     * FLASHCARD статистику вопроса не пишет - только читает эталон.
      */
     private boolean recordAnswer(Session session, Answer answer) {
-        int score = answer.getScore() != null ? answer.getScore() : 0;
+        if (session.getMode() != LearningMode.FLASHCARD) {
+            int score = answer.getScore() != null ? answer.getScore() : 0;
 
-        questionService.updateQuestionStats(new QuestionStatsUpdate(
-                answer.getQuestionId(),
-                session.getTopicName().name(),
-                session.getMode().getContentType(),
-                score,
-                answer.getUserAnswer()
-        ));
+            questionService.updateQuestionStats(new QuestionStatsUpdate(
+                    answer.getQuestionId(),
+                    session.getTopicName().name(),
+                    session.getMode().getContentType(),
+                    score,
+                    answer.getUserAnswer()
+            ));
+        }
 
         Session updated = sessionService.incrementTotalQuestions(session.getId());
         return sessionService.isSessionCompleted(updated);
