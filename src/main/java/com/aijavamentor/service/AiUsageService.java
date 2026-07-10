@@ -7,6 +7,9 @@ import com.aijavamentor.repository.AiUsageRepository;
 import com.aijavamentor.utils.PaginationUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Sort;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -22,6 +25,7 @@ import java.util.List;
 public class AiUsageService {
 
     private final AiUsageRepository aiUsageRepository;
+    private final MongoTemplate mongoTemplate;
 
     /**
      * Расход за сегодняшний день. Нулевые значения, если сегодня AI ещё не вызывался.
@@ -41,10 +45,13 @@ public class AiUsageService {
 
         Sort sort = Sort.by(PaginationUtils.resolveDirection(direction, Sort.Direction.DESC), AiUsageKeys.ID);
 
-        return aiUsageRepository.findByIdGreaterThanEqualAndIdLessThanEqual(
-                startDate.format(DateTimeFormatter.ISO_LOCAL_DATE),
-                endDate.format(DateTimeFormatter.ISO_LOCAL_DATE),
-                sort);
+        Query query = new Query(
+                Criteria.where(AiUsageKeys.ID)
+                        .gte(startDate.format(DateTimeFormatter.ISO_LOCAL_DATE))
+                        .lte(endDate.format(DateTimeFormatter.ISO_LOCAL_DATE)))
+                .with(sort);
+
+        return mongoTemplate.find(query, AiUsageDaily.class);
     }
 
     private AiUsageDaily emptyUsage(String id) {
