@@ -6,7 +6,11 @@ import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.QuestionSortBy;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.internal.QuestionPoolQuery;
+import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.properties.PaginationProperties;
+import com.aijavamentor.repository.QuestionRepository;
+import com.aijavamentor.service.cache.QuestionCacheService;
+import com.aijavamentor.service.cache.QuestionRankingService;
 import com.aijavamentor.utils.PaginationUtils;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -23,7 +27,7 @@ import java.util.Objects;
 import java.util.regex.Pattern;
 
 /**
- * Просмотр пула вопросов для админки: поиск и сортировка.
+ * Просмотр пула вопросов для админки: поиск, сортировка, точечные операции по id.
  */
 @Service
 @RequiredArgsConstructor
@@ -31,6 +35,9 @@ public class QuestionAdminService {
 
     private final MongoTemplate mongoTemplate;
     private final PaginationProperties paginationProperties;
+    private final QuestionRepository questionRepository;
+    private final QuestionCacheService questionCacheService;
+    private final QuestionRankingService rankingService;
 
     /**
      * Постраничный просмотр пула вопросов темы по типу контента.
@@ -47,6 +54,27 @@ public class QuestionAdminService {
         List<Question> content = mongoTemplate.find(query.with(pageable), Question.class);
 
         return new PageImpl<>(content, pageable, total);
+    }
+
+    /**
+     * Вопрос по id.
+     */
+    public Question getById(String questionId) {
+        return questionRepository.findById(questionId)
+                .orElseThrow(() -> ResourceNotFoundException.questionById(questionId));
+    }
+
+    /**
+     * Удаляет вопрос из Mongo, кэша и рейтинга. Кэш/рейтинг чистятся первыми: осиротевшая
+     * запись в Redis после удаления из Mongo опаснее неудалённого вопроса при сбое.
+     */
+    public void deleteById(String questionId) {
+        Question question = getById(questionId);
+
+        questionCacheService.evict(questionId);
+        rankingService.removeQuestion(question.getTopicName().name(), question.getContentType(), questionId);
+
+        questionRepository.deleteById(questionId);
     }
 
     private Sort resolveSort(QuestionSortBy sortBy, Sort.Direction direction) {

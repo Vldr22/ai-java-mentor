@@ -52,6 +52,14 @@ public class QuestionCacheService {
         }
     }
 
+    /**
+     * Удаляет вопрос из кэша. В отличие от {@link #cache}, не best-effort — исключение
+     * пробрасывается: при удалении вопроса осиротевший кэш опаснее провалившейся операции.
+     */
+    public void evict(String questionId) {
+        bucket(questionId).delete();
+    }
+
     private RBucket<Question> bucket(String questionId) {
         return redissonClient.getBucket(CacheKeys.question(questionId), questionCodec);
     }

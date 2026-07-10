@@ -116,6 +116,25 @@ public class AdminController {
         return CommonResponse.success(adminFacade.getUsageRange(startDate, endDate, direction));
     }
 
+    @Operation(summary = "Вопрос по id",
+            description = "Полные данные вопроса: содержимое, частота использования, лучший балл и ответ.")
+    @ApiResponse(responseCode = "200", description = "Вопрос получен")
+    @ApiResponse(responseCode = "404", description = "Вопрос не найден")
+    @GetMapping("/questions/{id}")
+    public CommonResponse<QuestionPoolResponse> getQuestion(@PathVariable String id) {
+        return CommonResponse.success(adminFacade.getQuestion(id));
+    }
+
+    @Operation(summary = "Удалить вопрос",
+            description = "Удаляет вопрос из MongoDB, кэша и рейтинга по id.")
+    @ApiResponse(responseCode = "204", description = "Вопрос удалён")
+    @ApiResponse(responseCode = "404", description = "Вопрос не найден")
+    @DeleteMapping("/questions/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteQuestion(@PathVariable String id) {
+        adminFacade.deleteQuestion(id);
+    }
+
     @Operation(summary = "Статистика владельца",
             description = "Статистика по темам для указанного владельца: USER по id ключа или DEMO для демо-бакета.")
     @ApiResponse(responseCode = "200", description = "Статистика получена")

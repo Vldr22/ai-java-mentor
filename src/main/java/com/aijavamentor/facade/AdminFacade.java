@@ -70,6 +70,20 @@ public class AdminFacade {
     }
 
     /**
+     * Вопрос по id.
+     */
+    public QuestionPoolResponse getQuestion(String questionId) {
+        return mappingService.toQuestionPoolResponse(questionAdminService.getById(questionId));
+    }
+
+    /**
+     * Удаляет вопрос по id.
+     */
+    public void deleteQuestion(String questionId) {
+        questionAdminService.deleteById(questionId);
+    }
+
+    /**
      * Расход на AI за сегодня. Если сегодня AI ещё не вызывался - нулевые значения.
      */
     public AiUsageResponse getTodayUsage() {
