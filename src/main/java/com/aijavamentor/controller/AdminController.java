@@ -11,7 +11,9 @@ import com.aijavamentor.dto.request.UpdateAccessKeyStatusRequest;
 import com.aijavamentor.dto.response.AccessKeyResponse;
 import com.aijavamentor.dto.response.AiUsageResponse;
 import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
+import com.aijavamentor.dto.response.OwnerResponse;
 import com.aijavamentor.dto.response.QuestionPoolResponse;
+import com.aijavamentor.dto.response.QuestionPoolStatusResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
 import com.aijavamentor.facade.AdminFacade;
 import com.aijavamentor.facade.TopicStatsFacade;
@@ -116,6 +118,14 @@ public class AdminController {
         return CommonResponse.success(adminFacade.getUsageRange(startDate, endDate, direction));
     }
 
+    @Operation(summary = "Обзор пула вопросов по темам",
+            description = "По каждой паре тема + тип контента: сколько вопросов накоплено против лимита.")
+    @ApiResponse(responseCode = "200", description = "Обзор получен")
+    @GetMapping("/questions/pool-status")
+    public CommonResponse<List<QuestionPoolStatusResponse>> getPoolStatus() {
+        return CommonResponse.success(adminFacade.getPoolStatus());
+    }
+
     @Operation(summary = "Вопрос по id",
             description = "Полные данные вопроса: содержимое, частота использования, лучший балл и ответ.")
     @ApiResponse(responseCode = "200", description = "Вопрос получен")
@@ -133,6 +143,14 @@ public class AdminController {
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void deleteQuestion(@PathVariable String id) {
         adminFacade.deleteQuestion(id);
+    }
+
+    @Operation(summary = "Список владельцев",
+            description = "Владельцы со статистикой: USER (по id ключа) и DEMO-гости. Сам админ исключён.")
+    @ApiResponse(responseCode = "200", description = "Список получен")
+    @GetMapping("/owners")
+    public CommonResponse<List<OwnerResponse>> getOwners() {
+        return CommonResponse.success(topicStatsFacade.getOwners());
     }
 
     @Operation(summary = "Статистика владельца",

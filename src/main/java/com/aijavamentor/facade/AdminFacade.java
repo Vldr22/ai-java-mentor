@@ -9,6 +9,7 @@ import com.aijavamentor.dto.response.AccessKeyResponse;
 import com.aijavamentor.dto.response.AiUsageResponse;
 import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
 import com.aijavamentor.dto.response.QuestionPoolResponse;
+import com.aijavamentor.dto.response.QuestionPoolStatusResponse;
 import com.aijavamentor.service.AccessKeyService;
 import com.aijavamentor.service.AiUsageService;
 import com.aijavamentor.service.MappingService;
@@ -67,6 +68,16 @@ public class AdminFacade {
      */
     public void deleteTopicQuestions(TopicName topicName, ContentType contentType) {
         questionPoolService.deleteByTopic(topicName, contentType);
+    }
+
+    /**
+     * Обзор пула по всем темам и типам контента: накоплено против лимита.
+     */
+    public List<QuestionPoolStatusResponse> getPoolStatus() {
+        return questionAdminService.getPoolStatus()
+                .stream()
+                .map(mappingService::toQuestionPoolStatusResponse)
+                .toList();
     }
 
     /**

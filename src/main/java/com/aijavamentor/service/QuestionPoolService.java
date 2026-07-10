@@ -141,7 +141,10 @@ public class QuestionPoolService {
         };
     }
 
-    private int limitFor(TopicName topicName, ContentType contentType) {
+    /**
+     * Настроенный лимит вопросов темы по типу контента (из {@code topics.yml}).
+     */
+    public int limitFor(TopicName topicName, ContentType contentType) {
         return switch (contentType) {
             case THEORY -> topicsProperties.theory().getLimitForTopic(topicName);
             case CODE_REVIEW -> topicsProperties.codeReview().getLimitForTopic(topicName);

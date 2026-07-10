@@ -1,5 +1,6 @@
 package com.aijavamentor.service;
 
+import com.aijavamentor.constants.OwnerConstants;
 import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.AccessKey;
 import com.aijavamentor.domain.AiFeedback;
@@ -10,13 +11,16 @@ import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.internal.CreatedAccessKey;
+import com.aijavamentor.dto.internal.QuestionPoolStatus;
 import com.aijavamentor.dto.response.AccessKeyResponse;
 import com.aijavamentor.dto.response.AiFeedbackResponse;
 import com.aijavamentor.dto.response.AiUsageResponse;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.AnsweredQuestionSummary;
 import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
+import com.aijavamentor.dto.response.OwnerResponse;
 import com.aijavamentor.dto.response.QuestionPoolResponse;
+import com.aijavamentor.dto.response.QuestionPoolStatusResponse;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
@@ -150,6 +154,22 @@ public class MappingService {
                 usage.getCacheReadTokens(),
                 usage.getCostCents(),
                 usage.getRequestCount()
+        );
+    }
+
+    /**
+     * Роль владельца выводится из его id.
+     */
+    public OwnerResponse toOwnerResponse(String ownerId) {
+        return new OwnerResponse(ownerId, OwnerConstants.roleOf(ownerId));
+    }
+
+    public QuestionPoolStatusResponse toQuestionPoolStatusResponse(QuestionPoolStatus status) {
+        return new QuestionPoolStatusResponse(
+                status.topicName(),
+                status.contentType(),
+                status.count(),
+                status.limit()
         );
     }
 
