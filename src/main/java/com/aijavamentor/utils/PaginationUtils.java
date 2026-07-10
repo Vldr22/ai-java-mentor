@@ -3,15 +3,23 @@ package com.aijavamentor.utils;
 import lombok.experimental.UtilityClass;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+
+import java.util.Objects;
 
 /**
- * Сборка {@link Pageable} из параметров запроса: подстановка дефолтов и проверка допустимого размера страницы.
+ * Резолв параметров пагинации и сортировки из запроса: подстановка дефолтов,
+ * проверка допустимого размера страницы, сборка {@link Pageable}.
  */
 @UtilityClass
 public class PaginationUtils {
 
-    public Pageable toPageable(Integer page, Integer size, int defaultSize, int maxSize) {
-        return PageRequest.of(resolvePage(page), resolveSize(size, defaultSize, maxSize));
+    public Pageable toPageable(Integer page, Integer size, int defaultSize, int maxSize, Sort sort) {
+        return PageRequest.of(resolvePage(page), resolveSize(size, defaultSize, maxSize), sort);
+    }
+
+    public Sort.Direction resolveDirection(Sort.Direction direction, Sort.Direction defaultDirection) {
+        return Objects.requireNonNullElse(direction, defaultDirection);
     }
 
     private int resolvePage(Integer page) {

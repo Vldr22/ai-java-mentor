@@ -43,6 +43,13 @@ public class TopicStatsService {
     }
 
     /**
+     * Все id владельцев, у которых есть хотя бы одна запись статистики (USER, DEMO и ADMIN).
+     */
+    public List<String> findDistinctOwnerIds() {
+        return mongoTemplate.findDistinct(new Query(), TopicStatsKeys.OWNER_ID, TopicStats.class, String.class);
+    }
+
+    /**
      * Обновляет персональную статистику владельца по теме после завершения сессии
      * одним upsert. Создаёт запись, если её ещё нет. Средний балл не хранится —
      * считается на чтении из totalScore/totalSessions ({@link MappingService}).

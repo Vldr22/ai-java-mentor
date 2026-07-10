@@ -85,6 +85,13 @@ public class QuestionRankingService {
         getSortedSet(topicName, contentType).delete();
     }
 
+    /**
+     * Удаляет один вопрос из рейтинга темы.
+     */
+    public void removeQuestion(String topicName, ContentType contentType, String questionId) {
+        getSortedSet(topicName, contentType).remove(questionId);
+    }
+
     private RScoredSortedSet<String> getSortedSet(String topicName, ContentType contentType) {
         return redissonClient.getScoredSortedSet(CacheKeys.ranking(topicName, contentType));
     }

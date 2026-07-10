@@ -12,8 +12,6 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RLock;
 import org.redisson.api.RedissonClient;
-import org.springframework.data.domain.Page;
-import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -59,13 +57,6 @@ public class QuestionPoolService {
     public void deleteByTopic(TopicName topicName, ContentType contentType) {
         questionRepository.deleteByTopicNameAndContentType(topicName, contentType);
         rankingService.remove(topicName.name(), contentType);
-    }
-
-    /**
-     * Постраничный просмотр пула вопросов темы по типу контента (для админки).
-     */
-    public Page<Question> findQuestions(TopicName topicName, ContentType contentType, Pageable pageable) {
-        return questionRepository.findByTopicNameAndContentType(topicName, contentType, pageable);
     }
 
     /**
@@ -150,7 +141,10 @@ public class QuestionPoolService {
         };
     }
 
-    private int limitFor(TopicName topicName, ContentType contentType) {
+    /**
+     * Настроенный лимит вопросов темы по типу контента (из {@code topics.yml}).
+     */
+    public int limitFor(TopicName topicName, ContentType contentType) {
         return switch (contentType) {
             case THEORY -> topicsProperties.theory().getLimitForTopic(topicName);
             case CODE_REVIEW -> topicsProperties.codeReview().getLimitForTopic(topicName);
