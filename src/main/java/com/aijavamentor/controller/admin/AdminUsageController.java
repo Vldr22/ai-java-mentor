@@ -16,7 +16,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin/ai-usage")
-@Tag(name = "Admin", description = "Административные операции")
+@Tag(name = "Admin: расход на AI", description = "Отчёт о расходе на AI за день и период")
 public class AdminUsageController {
 
     private final AdminUsageFacade adminUsageFacade;

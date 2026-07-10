@@ -17,7 +17,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin/owners")
-@Tag(name = "Admin", description = "Административные операции")
+@Tag(name = "Admin: владельцы", description = "Список владельцев и их статистика по темам")
 public class AdminOwnerController {
 
     private final TopicStatsFacade topicStatsFacade;

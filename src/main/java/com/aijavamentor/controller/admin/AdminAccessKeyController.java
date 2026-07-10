@@ -19,7 +19,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin/access-keys")
-@Tag(name = "Admin", description = "Административные операции")
+@Tag(name = "Admin: ключи доступа", description = "Выдача и отзыв ключей доступа")
 public class AdminAccessKeyController {
 
     private final AdminAccessKeyFacade adminAccessKeyFacade;

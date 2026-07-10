@@ -22,7 +22,7 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/admin")
-@Tag(name = "Admin", description = "Административные операции")
+@Tag(name = "Admin: пул вопросов", description = "Просмотр, поиск и удаление вопросов пула")
 public class AdminQuestionController {
 
     private final AdminQuestionFacade adminQuestionFacade;
