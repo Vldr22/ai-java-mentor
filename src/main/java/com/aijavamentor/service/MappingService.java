@@ -3,6 +3,7 @@ package com.aijavamentor.service;
 import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.AccessKey;
 import com.aijavamentor.domain.AiFeedback;
+import com.aijavamentor.domain.AiUsageDaily;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
@@ -11,6 +12,7 @@ import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.internal.CreatedAccessKey;
 import com.aijavamentor.dto.response.AccessKeyResponse;
 import com.aijavamentor.dto.response.AiFeedbackResponse;
+import com.aijavamentor.dto.response.AiUsageResponse;
 import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.dto.response.AnsweredQuestionSummary;
 import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
@@ -136,6 +138,18 @@ public class MappingService {
                 question.getUsedCount(),
                 question.getBestScore(),
                 question.getCreatedAt()
+        );
+    }
+
+    public AiUsageResponse toAiUsageResponse(AiUsageDaily usage) {
+        return new AiUsageResponse(
+                usage.getId(),
+                usage.getInputTokens(),
+                usage.getOutputTokens(),
+                usage.getCacheCreationTokens(),
+                usage.getCacheReadTokens(),
+                usage.getCostCents(),
+                usage.getRequestCount()
         );
     }
 

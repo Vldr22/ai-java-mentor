@@ -155,6 +155,13 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.BAD_REQUEST, ErrorMessages.INVALID_PARAMETER_TYPE);
     }
 
+    @ExceptionHandler(InvalidDateRangeException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public CommonResponse<Void> handleInvalidDateRange(InvalidDateRangeException e) {
+        log.debug("Invalid date range — start: {}, end: {}", e.getStartDate(), e.getEndDate());
+        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
     // ========== METHOD ==========
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     @ResponseStatus(HttpStatus.METHOD_NOT_ALLOWED)
