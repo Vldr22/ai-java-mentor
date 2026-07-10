@@ -1,12 +1,15 @@
 package com.aijavamentor.controller;
 
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.QuestionSortBy;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.PagedResponse;
+import com.aijavamentor.dto.internal.QuestionPoolQuery;
 import com.aijavamentor.dto.request.CreateAccessKeyRequest;
 import com.aijavamentor.dto.request.UpdateAccessKeyStatusRequest;
 import com.aijavamentor.dto.response.AccessKeyResponse;
+import com.aijavamentor.dto.response.AiUsageResponse;
 import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
 import com.aijavamentor.dto.response.QuestionPoolResponse;
 import com.aijavamentor.dto.response.TopicStatsResponse;
@@ -17,9 +20,11 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
 import java.util.List;
 
 @RestController
@@ -76,15 +81,39 @@ public class AdminController {
     }
 
     @Operation(summary = "Просмотр пула вопросов темы",
-            description = "Постраничный список вопросов выбранного типа: содержимое, частота использования, лучший балл.")
+            description = "Постраничный список вопросов выбранного типа: содержимое, частота использования, лучший балл. " +
+                    "Поддерживает поиск по содержимому и сортировку.")
     @ApiResponse(responseCode = "200", description = "Список получен")
     @GetMapping("/topics/{topicName}/questions")
     public CommonResponse<PagedResponse<QuestionPoolResponse>> getPoolQuestions(
             @PathVariable TopicName topicName,
             @RequestParam ContentType contentType,
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) QuestionSortBy sortBy,
+            @RequestParam(required = false) Sort.Direction direction,
             @RequestParam(required = false) Integer page,
             @RequestParam(required = false) Integer size) {
-        return CommonResponse.success(adminFacade.getPoolQuestions(topicName, contentType, page, size));
+        return CommonResponse.success(adminFacade.getPoolQuestions(
+                new QuestionPoolQuery(topicName, contentType, search, sortBy, direction, page, size)));
+    }
+
+    @Operation(summary = "Расход на AI за сегодня",
+            description = "Токены и стоимость за текущий день. Нулевые значения, если AI ещё не вызывался.")
+    @ApiResponse(responseCode = "200", description = "Расход получен")
+    @GetMapping("/ai-usage/today")
+    public CommonResponse<AiUsageResponse> getTodayUsage() {
+        return CommonResponse.success(adminFacade.getTodayUsage());
+    }
+
+    @Operation(summary = "Расход на AI за период",
+            description = "Токены и стоимость по дням в диапазоне дат (включительно), отсортировано хронологически.")
+    @ApiResponse(responseCode = "200", description = "Расход получен")
+    @GetMapping("/ai-usage")
+    public CommonResponse<List<AiUsageResponse>> getUsageRange(
+            @RequestParam LocalDate startDate,
+            @RequestParam LocalDate endDate,
+            @RequestParam(required = false) Sort.Direction direction) {
+        return CommonResponse.success(adminFacade.getUsageRange(startDate, endDate, direction));
     }
 
     @Operation(summary = "Статистика владельца",

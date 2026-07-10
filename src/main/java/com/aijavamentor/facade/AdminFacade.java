@@ -4,18 +4,21 @@ import com.aijavamentor.domain.enums.AccessKeyStatus;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.PagedResponse;
+import com.aijavamentor.dto.internal.QuestionPoolQuery;
 import com.aijavamentor.dto.response.AccessKeyResponse;
+import com.aijavamentor.dto.response.AiUsageResponse;
 import com.aijavamentor.dto.response.CreatedAccessKeyResponse;
 import com.aijavamentor.dto.response.QuestionPoolResponse;
-import com.aijavamentor.properties.PaginationProperties;
 import com.aijavamentor.service.AccessKeyService;
+import com.aijavamentor.service.AiUsageService;
 import com.aijavamentor.service.MappingService;
+import com.aijavamentor.service.QuestionAdminService;
 import com.aijavamentor.service.QuestionPoolService;
-import com.aijavamentor.utils.PaginationUtils;
 import lombok.RequiredArgsConstructor;
-import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Component;
 
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -26,9 +29,10 @@ import java.util.List;
 public class AdminFacade {
 
     private final QuestionPoolService questionPoolService;
+    private final QuestionAdminService questionAdminService;
     private final AccessKeyService accessKeyService;
+    private final AiUsageService aiUsageService;
     private final MappingService mappingService;
-    private final PaginationProperties paginationProperties;
 
     /**
      * Создаёт ключ доступа. Сырой ключ возвращается один раз — в БД хранится только хэш.
@@ -50,13 +54,11 @@ public class AdminFacade {
 
     /**
      * Постраничный просмотр пула вопросов темы по типу контента.
+     * Поддерживает опциональный поиск по содержимому и сортировку.
      */
-    public PagedResponse<QuestionPoolResponse> getPoolQuestions(TopicName topicName, ContentType contentType,
-                                                                Integer page, Integer size) {
-        Pageable pageable = PaginationUtils.toPageable(
-                page, size, paginationProperties.defaultPageSize(), paginationProperties.maxPageSize());
+    public PagedResponse<QuestionPoolResponse> getPoolQuestions(QuestionPoolQuery query) {
         return PagedResponse.from(
-                questionPoolService.findQuestions(topicName, contentType, pageable)
+                questionAdminService.findQuestions(query)
                         .map(mappingService::toQuestionPoolResponse));
     }
 
@@ -65,5 +67,22 @@ public class AdminFacade {
      */
     public void deleteTopicQuestions(TopicName topicName, ContentType contentType) {
         questionPoolService.deleteByTopic(topicName, contentType);
+    }
+
+    /**
+     * Расход на AI за сегодня. Если сегодня AI ещё не вызывался - нулевые значения.
+     */
+    public AiUsageResponse getTodayUsage() {
+        return mappingService.toAiUsageResponse(aiUsageService.findToday());
+    }
+
+    /**
+     * Расход на AI за диапазон дат (включительно), отсортированный хронологически.
+     */
+    public List<AiUsageResponse> getUsageRange(LocalDate startDate, LocalDate endDate, Sort.Direction direction) {
+        return aiUsageService.findRange(startDate, endDate, direction)
+                .stream()
+                .map(mappingService::toAiUsageResponse)
+                .toList();
     }
 }
