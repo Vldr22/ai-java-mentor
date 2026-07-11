@@ -6,7 +6,7 @@ import com.aijavamentor.domain.enums.SessionLength;
 import lombok.Getter;
 
 /**
- * Запрос нарушает правило учебного флоу (длина сессии для DEMO, режим ответа) - клиентская ошибка 400.
+ * Запрос нарушает правило учебного сценария (длина сессии для DEMO, режим ответа) - клиентская ошибка 400.
  */
 @Getter
 public class InvalidLearningRequestException extends RuntimeException {
