@@ -7,7 +7,7 @@ import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
-import com.aijavamentor.exception.UnsupportedLearningModeException;
+import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.service.AnswerService;
 import lombok.extern.slf4j.Slf4j;
 
@@ -42,7 +42,7 @@ public abstract class AbstractAiFeedbackStrategy<T extends SubmitAnswerRequest>
 
     @Override
     public Answer process(T request, Question question, Session session) {
-        throw UnsupportedLearningModeException.syncNotSupported(mode());
+        throw InvalidLearningRequestException.syncNotSupported(mode());
     }
 
     @Override

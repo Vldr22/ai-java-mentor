@@ -3,7 +3,7 @@ package com.aijavamentor.service;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.exception.DemoLimitExceededException;
-import com.aijavamentor.exception.DemoSessionLengthException;
+import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.DemoLimitProperties;
 import com.aijavamentor.repository.AnswerRepository;
 import com.aijavamentor.repository.SessionRepository;
@@ -38,7 +38,7 @@ public class DemoLimitService {
      */
     public void enforceSessionLength(SessionLength sessionLength) {
         if (sessionLength != SessionLength.SHORT) {
-            throw DemoSessionLengthException.notAllowed(sessionLength);
+            throw InvalidLearningRequestException.demoSessionLengthNotAllowed(sessionLength);
         }
     }
 

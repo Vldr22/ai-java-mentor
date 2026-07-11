@@ -75,24 +75,10 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
     }
 
-    @ExceptionHandler(DemoSessionLengthException.class)
+    @ExceptionHandler(InvalidLearningRequestException.class)
     @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public CommonResponse<Void> handleDemoSessionLength(DemoSessionLengthException e) {
-        log.debug("Demo session length not allowed: {}", e.getRequested());
-        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
-    }
-
-    @ExceptionHandler(LearningModeMismatchException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public CommonResponse<Void> handleLearningModeMismatch(LearningModeMismatchException e) {
-        log.debug("Learning mode mismatch — expected: {}, actual: {}", e.getExpected(), e.getActual());
-        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
-    }
-
-    @ExceptionHandler(UnsupportedLearningModeException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public CommonResponse<Void> handleUnsupportedLearningMode(UnsupportedLearningModeException e) {
-        log.debug("Unsupported learning mode: {}", e.getMode());
+    public CommonResponse<Void> handleInvalidLearningRequest(InvalidLearningRequestException e) {
+        log.debug("Invalid learning request: {}", e.getMessage());
         return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
@@ -153,13 +139,6 @@ public class GlobalExceptionHandler {
         String requiredType = Objects.requireNonNull(e.getRequiredType()).getSimpleName();
         log.debug("Type mismatch for parameter '{}': expected {}", e.getName(), requiredType);
         return errorResponse(HttpStatus.BAD_REQUEST, ErrorMessages.INVALID_PARAMETER_TYPE);
-    }
-
-    @ExceptionHandler(InvalidDateRangeException.class)
-    @ResponseStatus(HttpStatus.BAD_REQUEST)
-    public CommonResponse<Void> handleInvalidDateRange(InvalidDateRangeException e) {
-        log.debug("Invalid date range — start: {}, end: {}", e.getStartDate(), e.getEndDate());
-        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
     }
 
     // ========== METHOD ==========
