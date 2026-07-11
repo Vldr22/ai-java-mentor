@@ -2,7 +2,8 @@ package com.aijavamentor.domain;
 
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
-import lombok.*;
+import lombok.Builder;
+import lombok.Getter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -15,10 +16,7 @@ import java.time.LocalDateTime;
  * из сумм, в БД не хранится.
  */
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
 @Document(collection = "topic_stats")
 @CompoundIndex(
         name = "owner_topic_content_type_idx",

@@ -1,5 +1,6 @@
 package com.aijavamentor.service;
 
+import com.aijavamentor.constants.AccessKeyKeys;
 import com.aijavamentor.domain.AccessKey;
 import com.aijavamentor.domain.enums.AccessKeyStatus;
 import com.aijavamentor.dto.internal.CreatedAccessKey;
@@ -10,6 +11,10 @@ import com.aijavamentor.security.KeyHasher;
 import com.aijavamentor.security.TokenBlacklistService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.query.Criteria;
+import org.springframework.data.mongodb.core.query.Query;
+import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -25,6 +30,7 @@ public class AccessKeyService {
 
     private final AccessKeyRepository accessKeyRepository;
     private final TokenBlacklistService tokenBlacklistService;
+    private final MongoTemplate mongoTemplate;
 
     public CreatedAccessKey create(String description) {
         String rawKey = AccessKeyGenerator.generate();
@@ -43,11 +49,15 @@ public class AccessKeyService {
     }
 
     public void updateStatus(String id, AccessKeyStatus status) {
-        AccessKey accessKey = accessKeyRepository.findById(id)
-                .orElseThrow(() -> ResourceNotFoundException.accessKeyById(id));
+        AccessKey updated = mongoTemplate.findAndModify(
+                Query.query(Criteria.where(AccessKeyKeys.ID).is(id)),
+                new Update().set(AccessKeyKeys.STATUS, status),
+                AccessKey.class);
 
-        accessKey.setStatus(status);
-        accessKeyRepository.save(accessKey);
+        if (updated == null) {
+            throw ResourceNotFoundException.accessKeyById(id);
+        }
+
         log.debug("Updated access key {} status to {}", id, status);
 
         if (status != AccessKeyStatus.ACTIVE) {

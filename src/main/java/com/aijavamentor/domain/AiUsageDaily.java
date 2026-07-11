@@ -1,6 +1,7 @@
 package com.aijavamentor.domain;
 
-import lombok.*;
+import lombok.Builder;
+import lombok.Getter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.mapping.Document;
 import org.springframework.data.mongodb.core.mapping.Field;
@@ -15,10 +16,7 @@ import java.time.format.DateTimeFormatter;
  * Суточный расход на AI. Один документ на день, {@code id} - дата (ISO yyyy-MM-dd, UTC).
  */
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
 @Document(collection = "ai_usage_daily")
 public class AiUsageDaily {
 
