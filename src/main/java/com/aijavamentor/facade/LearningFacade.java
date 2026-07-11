@@ -18,8 +18,7 @@ import com.aijavamentor.dto.response.AnsweredQuestionSummary;
 import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
-import com.aijavamentor.exception.LearningModeMismatchException;
-import com.aijavamentor.exception.UnsupportedLearningModeException;
+import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.SessionLengthProperties;
 import com.aijavamentor.streaming.AiFeedbackStreamer;
 import com.aijavamentor.streaming.FeedbackCompletion;
@@ -133,7 +132,7 @@ public class LearningFacade {
     /**
      * Обрабатывает ответ пользователя.
      *
-     * @throws LearningModeMismatchException если режим запроса не совпадает с режимом сессии
+     * @throws InvalidLearningRequestException если режим запроса не совпадает с режимом сессии
      */
     public AnswerResponse submitAnswer(String sessionId, SubmitAnswerRequest request, String ownerId) {
         Session session = sessionService.getSession(sessionId, ownerId);
@@ -149,8 +148,7 @@ public class LearningFacade {
      * Запускает стриминговый фидбек по ответу — только для режимов, чья стратегия
      * реализует {@link StreamingStrategy}.
      *
-     * @throws UnsupportedLearningModeException если режим сессии не поддерживает стриминг
-     * @throws LearningModeMismatchException  если режим запроса не совпадает с режимом сессии
+     * @throws InvalidLearningRequestException если режим сессии не поддерживает стриминг
      */
     public SseEmitter submitAnswerStream(String sessionId, SubmitAnswerRequest request, RequesterContext requester) {
         Session session = sessionService.getSession(sessionId, requester.ownerId());
@@ -166,7 +164,7 @@ public class LearningFacade {
         LearningModeStrategy<?> strategy = learningStrategies.get(session.getMode());
 
         if (!(strategy instanceof StreamingStrategy<?> streamingCandidate)) {
-            throw UnsupportedLearningModeException.streamingNotSupported(session.getMode());
+            throw InvalidLearningRequestException.streamingNotSupported(session.getMode());
         }
 
         StreamingStrategy<SubmitAnswerRequest> streaming = castStreaming(streamingCandidate);
@@ -226,7 +224,7 @@ public class LearningFacade {
 
     private void ensureModeMatches(Session session, SubmitAnswerRequest request) {
         if (session.getMode() != request.mode()) {
-            throw LearningModeMismatchException.forModes(session.getMode(), request.mode());
+            throw InvalidLearningRequestException.modeMismatch(session.getMode(), request.mode());
         }
     }
 
