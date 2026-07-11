@@ -3,7 +3,8 @@ package com.aijavamentor.domain;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.TopicName;
-import lombok.*;
+import lombok.Builder;
+import lombok.Getter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.CompoundIndex;
 import org.springframework.data.mongodb.core.index.Indexed;
@@ -16,10 +17,7 @@ import java.util.List;
  * Сессия обучения по теме и режиму. Накапливает отвеченные вопросы и итоговый средний балл.
  */
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
 @Document(collection = "sessions")
 @CompoundIndex(
         name = "owner_mode_idx",

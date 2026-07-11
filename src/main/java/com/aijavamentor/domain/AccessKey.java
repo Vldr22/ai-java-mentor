@@ -1,7 +1,8 @@
 package com.aijavamentor.domain;
 
 import com.aijavamentor.domain.enums.AccessKeyStatus;
-import lombok.*;
+import lombok.Builder;
+import lombok.Getter;
 import org.springframework.data.annotation.Id;
 import org.springframework.data.mongodb.core.index.Indexed;
 import org.springframework.data.mongodb.core.mapping.Document;
@@ -13,10 +14,7 @@ import java.time.LocalDateTime;
  * только его SHA-256 хэш. {@code id} документа служит ownerId для данных владельца.
  */
 @Getter
-@Setter
 @Builder
-@NoArgsConstructor
-@AllArgsConstructor
 @Document(collection = "access_keys")
 public class AccessKey {
 
