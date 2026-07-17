@@ -1,7 +1,6 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.constants.OwnerConstants;
-import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.AccessKey;
 import com.aijavamentor.domain.AiFeedback;
 import com.aijavamentor.domain.AiUsageDaily;
@@ -38,21 +37,19 @@ import java.util.List;
 @RequiredArgsConstructor
 public class MappingService {
 
-    public SessionResponse toSessionResponse(Session session, String message) {
+    public SessionResponse toSessionResponse(Session session) {
         return new SessionResponse(
                 session.getId(),
                 session.getTopicName().name(),
                 session.getMode(),
                 session.getSessionLength(),
                 session.getTotalQuestions(),
-                session.getAverageScore(),
-                message
+                session.getAverageScore()
         );
     }
 
     public SessionResultResponse toSessionResultResponse(Session session,
-                                                         List<AnsweredQuestionSummary> answers,
-                                                         String message) {
+                                                         List<AnsweredQuestionSummary> answers) {
         return new SessionResultResponse(
                 session.getId(),
                 session.getTopicName().name(),
@@ -60,7 +57,6 @@ public class MappingService {
                 session.getSessionLength(),
                 session.getTotalQuestions(),
                 session.getAverageScore(),
-                message,
                 answers
         );
     }
@@ -96,8 +92,7 @@ public class MappingService {
                 answer.getScore(),
                 toAiFeedbackResponse(answer.getAiFeedback()),
                 answer.getSelfEvaluation(),
-                sessionCompleted,
-                SuccessMessages.ANSWER_SAVED
+                sessionCompleted
         );
     }
 
