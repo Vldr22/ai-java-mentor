@@ -1,5 +1,6 @@
 package com.aijavamentor.controller;
 
+import com.aijavamentor.config.OpenApiConfig;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.dto.CommonResponse;
@@ -22,14 +23,14 @@ import java.util.List;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/topics")
-@Tag(name = "Topics", description = "Статистика по темам обучения")
+@Tag(name = OpenApiConfig.TAG_TOPICS)
 public class TopicStatsController {
 
     private final TopicStatsFacade topicStatsFacade;
 
     // ======== ALL STATS ========
     @Operation(summary = "Получить статистику по всем темам",
-            description = "Возвращает список статистики по всем темам у которых есть данные.")
+            description = "Только темы, по которым есть данные; пустой список, если их нет")
     @ApiResponse(responseCode = "200", description = "Статистика получена")
     @GetMapping("/stats")
     public CommonResponse<List<TopicStatsResponse>> getAllStats(
@@ -39,8 +40,7 @@ public class TopicStatsController {
     }
 
     // ======== STATS ========
-    @Operation(summary = "Получить статистику по теме",
-            description = "Возвращает общую статистику: количество сессий, вопросов и средний балл.")
+    @Operation(summary = "Получить статистику по теме")
     @ApiResponse(responseCode = "200", description = "Статистика получена")
     @ApiResponse(responseCode = "404", description = "Статистика по теме не найдена")
     @GetMapping("/{topicName}/stats")

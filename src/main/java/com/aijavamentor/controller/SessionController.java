@@ -1,5 +1,6 @@
 package com.aijavamentor.controller;
 
+import com.aijavamentor.config.OpenApiConfig;
 import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.internal.RequesterContext;
 import com.aijavamentor.dto.request.StartSessionRequest;
@@ -20,17 +21,18 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/sessions")
-@Tag(name = "Sessions", description = "Управление сессиями обучения")
+@Tag(name = OpenApiConfig.TAG_SESSIONS)
 public class SessionController {
 
     private final LearningFacade learningFacade;
 
     // ======== PREPARE ========
     @Operation(summary = "Подготовить вопросы для сессии",
-            description = "Выбирает уникальные вопросы для сессии. Может занять время при первом запуске темы.")
+            description = "При нехватке пул доливается генерацией через AI - может занять время")
     @ApiResponse(responseCode = "200", description = "Сессия подготовлена")
     @ApiResponse(responseCode = "404", description = "Сессия не найдена")
     @ApiResponse(responseCode = "422", description = "Недостаточно вопросов по теме")
+    @ApiResponse(responseCode = "503", description = "Бюджет на AI исчерпан или провайдер недоступен")
     @PostMapping("/{sessionId}/prepare")
     public CommonResponse<SessionResponse> prepareSession(
             @PathVariable String sessionId,
@@ -39,10 +41,10 @@ public class SessionController {
     }
 
     // ======== START ========
-    @Operation(summary = "Начать новую сессию обучения",
-            description = "Создаёт сессию по выбранной теме и режиму обучения.")
-    @ApiResponse(responseCode = "201", description = "Сессия успешно создана")
-    @ApiResponse(responseCode = "400", description = "Некорректные данные запроса")
+    @Operation(summary = "Начать новую сессию обучения")
+    @ApiResponse(responseCode = "201", description = "Сессия создана")
+    @ApiResponse(responseCode = "400", description = "Некорректные данные или длина сессии недоступна роли DEMO")
+    @ApiResponse(responseCode = "429", description = "Демо-лимит сессий на режим исчерпан")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public CommonResponse<SessionResponse> startSession(
@@ -59,7 +61,8 @@ public class SessionController {
     // ======== NEXT QUESTION ========
     @Operation(summary = "Получить следующий вопрос в сессии")
     @ApiResponse(responseCode = "200", description = "Вопрос получен")
-    @ApiResponse(responseCode = "404", description = "Сессия не найдена")
+    @ApiResponse(responseCode = "404", description = "Сессия или вопрос не найдены")
+    @ApiResponse(responseCode = "409", description = "Сессия не подготовлена или вопросы исчерпаны")
     @GetMapping("/{sessionId}/next-question")
     public CommonResponse<QuestionResponse> getNextQuestion(
             @PathVariable String sessionId,
@@ -69,7 +72,7 @@ public class SessionController {
 
     // ======== FINISH ========
     @Operation(summary = "Завершить сессию",
-            description = "Завершает сессию и считает итоговый результат.")
+            description = "Считает итоговый балл и обновляет статистику по теме")
     @ApiResponse(responseCode = "200", description = "Сессия завершена")
     @ApiResponse(responseCode = "404", description = "Сессия не найдена")
     @PostMapping("/{sessionId}/finish")

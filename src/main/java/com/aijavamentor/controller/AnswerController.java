@@ -1,6 +1,7 @@
 package com.aijavamentor.controller;
 
 
+import com.aijavamentor.config.OpenApiConfig;
 import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.internal.RequesterContext;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
@@ -20,16 +21,17 @@ import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/sessions")
-@Tag(name = "Answers", description = "Управление ответами пользователя")
+@Tag(name = OpenApiConfig.TAG_ANSWERS)
 public class AnswerController {
 
     private final LearningFacade learningFacade;
 
     // ======== SUBMIT ========
     @Operation(summary = "Отправить ответ на вопрос",
-            description = "В QUIZ режиме — текст ответа. В FLASHCARD — selfEvaluation (KNOWN/UNKNOWN).")
+            description = "Только для FLASHCARD: самооценка KNOWN/UNKNOWN")
     @ApiResponse(responseCode = "201", description = "Ответ сохранён")
-    @ApiResponse(responseCode = "404", description = "Сессия не найдена")
+    @ApiResponse(responseCode = "400", description = "Режим не совпадает с сессией или не поддерживает обычный ответ")
+    @ApiResponse(responseCode = "404", description = "Сессия или вопрос не найдены")
     @PostMapping("/{sessionId}/answers")
     @ResponseStatus(HttpStatus.CREATED)
     public CommonResponse<AnswerResponse> submitAnswer(
@@ -41,10 +43,13 @@ public class AnswerController {
     }
 
     // ======== SUBMIT STREAM ========
-    @Operation(summary = "Отправить ответ на вопрос с стриминговым AI фидбеком",
-            description = "Только для QUIZ режима. Возвращает SSE поток с AI оценкой.")
-    @ApiResponse(responseCode = "200", description = "SSE поток открыт")
-    @ApiResponse(responseCode = "404", description = "Сессия не найдена")
+    @Operation(summary = "Отправить ответ со стриминговым AI-фидбеком",
+            description = "Для QUIZ и CODE_REVIEW: SSE-поток с оценкой")
+    @ApiResponse(responseCode = "200", description = "SSE-поток открыт")
+    @ApiResponse(responseCode = "400", description = "Режим не совпадает с сессией или не поддерживает стриминг")
+    @ApiResponse(responseCode = "404", description = "Сессия или вопрос не найдены")
+    @ApiResponse(responseCode = "429", description = "Демо-лимит вопросов исчерпан")
+    @ApiResponse(responseCode = "503", description = "Бюджет на AI исчерпан или провайдер недоступен")
     @PostMapping("/{sessionId}/answers/stream")
     public SseEmitter submitAnswerStream(
             @PathVariable String sessionId,

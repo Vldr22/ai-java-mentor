@@ -15,6 +15,10 @@ app:
 springdoc:
   swagger-ui:
     enabled: true
+    try-it-out-enabled: true
+    display-request-duration: true
+    syntax-highlight:
+      theme: obsidian
 
 logging:
   level:
