@@ -1,7 +1,6 @@
 package com.aijavamentor.facade;
 
 import com.aijavamentor.client.AiFeedbackRequest;
-import com.aijavamentor.constants.SuccessMessages;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
@@ -75,7 +74,7 @@ public class LearningFacade {
         }
 
         Session session = sessionService.startSession(topicName, mode, sessionLength, requester.ownerId());
-        return mappingService.toSessionResponse(session, SuccessMessages.SESSION_STARTED);
+        return mappingService.toSessionResponse(session);
     }
 
     /**
@@ -90,7 +89,7 @@ public class LearningFacade {
         List<String> questionIds = questionService.prepareSessionQuestions(
                 session.getTopicName(), contentType, maxQuestions);
         sessionService.setQuestionIds(sessionId, questionIds);
-        return mappingService.toSessionResponse(session, SuccessMessages.SESSION_PREPARED);
+        return mappingService.toSessionResponse(session);
     }
 
     /**
@@ -126,7 +125,7 @@ public class LearningFacade {
         }
 
         List<AnsweredQuestionSummary> summaries = buildAnswerSummaries(session, answers);
-        return mappingService.toSessionResultResponse(finished, summaries, SuccessMessages.SESSION_FINISHED);
+        return mappingService.toSessionResultResponse(finished, summaries);
     }
 
     /**
