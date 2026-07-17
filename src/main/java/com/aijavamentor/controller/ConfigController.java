@@ -1,5 +1,6 @@
 package com.aijavamentor.controller;
 
+import com.aijavamentor.config.OpenApiConfig;
 import com.aijavamentor.dto.CommonResponse;
 import com.aijavamentor.dto.response.ClientConfigResponse;
 import com.aijavamentor.facade.ConfigFacade;
@@ -14,13 +15,13 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 @RequiredArgsConstructor
 @RequestMapping("/api/v1/config")
-@Tag(name = "Config", description = "Клиентская конфигурация")
+@Tag(name = OpenApiConfig.TAG_CONFIG)
 public class ConfigController {
 
     private final ConfigFacade configFacade;
 
     @Operation(summary = "Получить клиентскую конфигурацию",
-            description = "Лимиты и параметры, нужные фронтенду (например лимит длины ответа).")
+            description = "Лимиты и параметры для фронтенда, например максимальная длина ответа")
     @ApiResponse(responseCode = "200", description = "Конфигурация получена")
     @GetMapping
     public CommonResponse<ClientConfigResponse> getClientConfig() {
