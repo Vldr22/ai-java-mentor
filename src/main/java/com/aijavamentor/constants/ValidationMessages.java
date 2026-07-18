@@ -15,5 +15,8 @@ public class ValidationMessages {
     public final String ANSWER_REQUIRED = "Ответ не может быть пустым";
     public final String SELF_EVALUATION_REQUIRED = "Самооценка обязательна";
     public final String ANSWER_TOO_LONG = "Ответ превышает допустимую длину";
+    public final String KEY_REQUIRED = "Ключ доступа не может быть пустым";
+    public final String DESCRIPTION_REQUIRED = "Описание не может быть пустым";
+    public final String STATUS_REQUIRED = "Статус не может быть пустым";
 
 }

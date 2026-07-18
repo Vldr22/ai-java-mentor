@@ -43,7 +43,7 @@ public class SessionController {
     // ======== START ========
     @Operation(summary = "Начать новую сессию обучения")
     @ApiResponse(responseCode = "201", description = "Сессия создана")
-    @ApiResponse(responseCode = "400", description = "Некорректные данные или длина сессии недоступна роли DEMO")
+    @ApiResponse(responseCode = "400", description = "Длина сессии недоступна роли DEMO")
     @ApiResponse(responseCode = "429", description = "Демо-лимит сессий на режим исчерпан")
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
