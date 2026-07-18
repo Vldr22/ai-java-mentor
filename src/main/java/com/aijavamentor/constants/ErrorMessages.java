@@ -22,6 +22,7 @@ public class ErrorMessages {
     public final String MISSING_PARAMETER = "Отсутствует обязательный параметр";
     public final String INVALID_PARAMETER_TYPE = "Некорректный тип параметра";
     public final String METHOD_NOT_ALLOWED = "Метод не поддерживается";
+    public final String RESOURCE_NOT_FOUND = "Ресурс не найден";
     public final String INVALID_DATE_RANGE = "Начальная дата диапазона позже конечной: ";
 
     // ========== VALIDATION ==========
