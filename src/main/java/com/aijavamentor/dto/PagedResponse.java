@@ -1,18 +1,25 @@
 package com.aijavamentor.dto;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import org.springframework.data.domain.Page;
 
 import java.util.List;
 
-/**
- * Постраничный ответ: содержимое страницы и минимум метаданных пагинации.
- * Своя обёртка вместо Spring {@link Page} — стабильный контракт без лишних полей.
- */
+@Schema(description = "Постраничный ответ с метаданными пагинации")
 public record PagedResponse<T>(
+        @Schema(description = "Элементы текущей страницы")
         List<T> content,
+
+        @Schema(description = "Номер текущей страницы с нуля")
         int page,
+
+        @Schema(description = "Размер страницы")
         int size,
+
+        @Schema(description = "Всего элементов по всем страницам")
         long totalElements,
+
+        @Schema(description = "Всего страниц")
         int totalPages
 ) {
 
