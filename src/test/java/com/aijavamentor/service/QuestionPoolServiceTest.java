@@ -1,0 +1,175 @@
+package com.aijavamentor.service;
+
+import com.aijavamentor.domain.Question;
+import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.properties.QuestionProperties;
+import com.aijavamentor.properties.TopicsProperties;
+import com.aijavamentor.repository.QuestionRepository;
+import com.aijavamentor.service.cache.QuestionRankingService;
+import com.aijavamentor.support.TestData;
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.redisson.api.RLock;
+import org.redisson.api.RedissonClient;
+
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.TimeUnit;
+
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyMap;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+@ExtendWith(MockitoExtension.class)
+@DisplayName("QuestionPoolService - управление пулом вопросов")
+class QuestionPoolServiceTest {
+
+    private static final TopicName TOPIC = TopicName.OOP;
+    private static final ContentType CONTENT = ContentType.THEORY;
+    private static final int LIMIT = 20;
+    private static final int REFILL_THRESHOLD = 10;
+    private static final long LOCK_WAIT_SECONDS = 20;
+
+    @Mock
+    private QuestionRepository questionRepository;
+
+    @Mock
+    private QuestionGenerator questionGenerator;
+
+    @Mock
+    private QuestionProperties questionProperties;
+
+    @Mock
+    private TopicsProperties topicsProperties;
+
+    @Mock
+    private QuestionRankingService rankingService;
+
+    @Mock
+    private RedissonClient redissonClient;
+
+    @Mock
+    private BudgetService budgetService;
+
+    @InjectMocks
+    private QuestionPoolService questionPoolService;
+
+    @Test
+    @DisplayName("ensureAvailable - ничего не делает когда пула хватает и рейтинг заполнен")
+    void ensureAvailable_shouldDoNothing_whenPoolSufficientAndRankingPresent() {
+        // given
+        when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(LIMIT);
+        when(topicsProperties.theory()).thenReturn(topicConfig());
+        when(rankingService.isEmpty(TOPIC.name(), CONTENT)).thenReturn(false);
+
+        // when
+        questionPoolService.ensureAvailable(TOPIC, CONTENT, 5);
+
+        // then
+        verify(redissonClient, never()).getLock(anyString());
+        verify(questionGenerator, never()).generate(any(), any(), anyInt());
+        verify(rankingService, never()).replace(anyString(), eq(CONTENT), anyMap());
+    }
+
+    @Test
+    @DisplayName("ensureAvailable - только перестраивает рейтинг когда пула хватает, но рейтинг пуст")
+    void ensureAvailable_shouldRebuildRanking_whenPoolSufficientButRankingEmpty() {
+        // given
+        when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(LIMIT);
+        when(topicsProperties.theory()).thenReturn(topicConfig());
+        when(rankingService.isEmpty(TOPIC.name(), CONTENT)).thenReturn(true);
+        when(questionRepository.findByTopicNameAndContentType(TOPIC, CONTENT))
+                .thenReturn(List.of(TestData.question().usedCount(3).build()));
+
+        // when
+        questionPoolService.ensureAvailable(TOPIC, CONTENT, 5);
+
+        // then
+        verify(rankingService).replace(eq(TOPIC.name()), eq(CONTENT), anyMap());
+        verify(redissonClient, never()).getLock(anyString());
+        verify(questionGenerator, never()).generate(any(), any(), anyInt());
+    }
+
+    @Test
+    @DisplayName("ensureAvailable - доливает пул под локом когда вопросов не хватает")
+    void ensureAvailable_shouldGenerateBatch_whenRefillNeeded() throws InterruptedException {
+        // given
+        int total = 5;
+        int expectedBatchSize = LIMIT - total;
+        List<Question> batch = List.of(TestData.question().usedCount(0).build());
+
+        when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(total);
+        when(topicsProperties.theory()).thenReturn(topicConfig());
+        when(questionProperties.theory()).thenReturn(generationConfig());
+
+        RLock lock = mock(RLock.class);
+        when(redissonClient.getLock(anyString())).thenReturn(lock);
+        when(lock.tryLock(LOCK_WAIT_SECONDS, TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.isHeldByCurrentThread()).thenReturn(true);
+
+        when(questionGenerator.generate(TOPIC, CONTENT, expectedBatchSize)).thenReturn(batch);
+        when(questionRepository.findByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(batch);
+
+        // when
+        questionPoolService.ensureAvailable(TOPIC, CONTENT, 5);
+
+        // then
+        verify(budgetService).enforceBudget();
+        verify(questionGenerator).generate(TOPIC, CONTENT, expectedBatchSize);
+        verify(questionRepository).saveAll(batch);
+        verify(rankingService).replace(eq(TOPIC.name()), eq(CONTENT), anyMap());
+        verify(lock).unlock();
+    }
+
+    @Test
+    @DisplayName("ensureAvailable - не генерирует когда лок захватить не удалось")
+    void ensureAvailable_shouldSkipGeneration_whenLockNotAcquired() throws InterruptedException {
+        // given
+        when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(5);
+        when(topicsProperties.theory()).thenReturn(topicConfig());
+        when(questionProperties.theory()).thenReturn(generationConfig());
+
+        RLock lock = mock(RLock.class);
+        when(redissonClient.getLock(anyString())).thenReturn(lock);
+        when(lock.tryLock(LOCK_WAIT_SECONDS, TimeUnit.SECONDS)).thenReturn(false);
+
+        // when
+        questionPoolService.ensureAvailable(TOPIC, CONTENT, 5);
+
+        // then
+        verify(questionGenerator, never()).generate(any(), any(), anyInt());
+        verify(rankingService, never()).replace(anyString(), eq(CONTENT), anyMap());
+        verify(lock, never()).unlock();
+    }
+
+    @Test
+    @DisplayName("deleteByTopic - удаляет вопросы из Mongo и рейтинг из Redis")
+    void deleteByTopic_shouldDeleteQuestionsAndRanking() {
+        // when
+        questionPoolService.deleteByTopic(TOPIC, CONTENT);
+
+        // then
+        verify(questionRepository).deleteByTopicNameAndContentType(TOPIC, CONTENT);
+        verify(rankingService).remove(TOPIC.name(), CONTENT);
+    }
+
+    private TopicsProperties.TopicModeConfig topicConfig() {
+        return new TopicsProperties.TopicModeConfig(Map.of(), QuestionPoolServiceTest.LIMIT);
+    }
+
+    private QuestionProperties.GenerationConfig generationConfig() {
+        return new QuestionProperties.GenerationConfig(LIMIT, REFILL_THRESHOLD, LIMIT);
+    }
+
+}

@@ -24,6 +24,7 @@
         <anthropic.version>2.40.1</anthropic.version>
         <commons-text.version>1.13.0</commons-text.version>
         <bucket4j.version>8.10.1</bucket4j.version>
+        <datafaker.version>2.7.0</datafaker.version>
     </properties>
 
     <dependencies>
@@ -143,6 +144,12 @@
             <artifactId>mongodb</artifactId>
             <scope>test</scope>
         </dependency>
+        <dependency>
+            <groupId>net.datafaker</groupId>
+            <artifactId>datafaker</artifactId>
+            <version>${datafaker.version}</version>
+            <scope>test</scope>
+        </dependency>
     </dependencies>
 
     <build>
@@ -196,15 +203,20 @@
                 </executions>
             </plugin>
 
-            <!-- JaCoCo -->
             <plugin>
                 <groupId>org.jacoco</groupId>
                 <artifactId>jacoco-maven-plugin</artifactId>
                 <version>${jacoco.version}</version>
                 <configuration>
-                    <includes>
-                        <include>com/aijavamentor/service/**</include>
-                    </includes>
+                    <excludes>
+                        <exclude>**/config/**</exclude>
+                        <exclude>**/properties/**</exclude>
+                        <exclude>**/constants/**</exclude>
+                        <exclude>**/dto/**</exclude>
+                        <exclude>**/domain/**</exclude>
+                        <exclude>**/exception/**</exclude>
+                        <exclude>**/*Application.*</exclude>
+                    </excludes>
                 </configuration>
                 <executions>
                     <execution>
@@ -247,6 +259,19 @@
                         <configuration>
                             <dataFile>${project.build.directory}/jacoco-merged.exec</dataFile>
                         </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-failsafe-plugin</artifactId>
+                <executions>
+                    <execution>
+                        <goals>
+                            <goal>integration-test</goal>
+                            <goal>verify</goal>
+                        </goals>
                     </execution>
                 </executions>
             </plugin>
