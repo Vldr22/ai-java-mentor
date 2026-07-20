@@ -1,0 +1,13 @@
+app:
+  ai:
+    anthropic:
+      api-key: test-anthropic-key
+  security:
+    adminKey: test-admin-key
+    jwt:
+      secret: 1KvjcyK+mvPns+Z2o5IcGOL1HezpTGUMh4XDVy67n2OO3p14LKpLyNGuHXD9mmjB
+
+logging:
+  level:
+    root: WARN
+    org.testcontainers: WARN

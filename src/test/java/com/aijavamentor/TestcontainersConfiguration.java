@@ -8,8 +8,13 @@ import org.testcontainers.containers.GenericContainer;
 import org.testcontainers.containers.MongoDBContainer;
 import org.testcontainers.utility.DockerImageName;
 
+/**
+ * Контейнеры инфраструктуры для интеграционных тестов: MongoDB и Redis.
+ */
 @TestConfiguration(proxyBeanMethods = false)
 class TestcontainersConfiguration {
+
+    private static final int REDIS_PORT = 6379;
 
     @Bean
     @ServiceConnection
@@ -21,15 +26,18 @@ class TestcontainersConfiguration {
     @SuppressWarnings("resource")
     GenericContainer<?> redisContainer() {
         return new GenericContainer<>(DockerImageName.parse("redis:latest"))
-                .withExposedPorts(6379)
-                .withCommand("redis-server", "--requirepass", "secret");
+                .withExposedPorts(REDIS_PORT);
     }
 
+    /**
+     * Redis подключается регистрацией host/port, а не через {@link ServiceConnection}: приложение
+     * использует собственный Redisson-клиент поверх {@code spring.data.redis}, автоконфигурация Spring не задействована.
+     */
     @Bean
     DynamicPropertyRegistrar redisProperties(GenericContainer<?> redisContainer) {
         return registry -> {
             registry.add("spring.data.redis.host", redisContainer::getHost);
-            registry.add("spring.data.redis.port", () -> redisContainer.getMappedPort(6379));
+            registry.add("spring.data.redis.port", () -> redisContainer.getMappedPort(REDIS_PORT));
         };
     }
 }
