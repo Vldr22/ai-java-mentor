@@ -15,14 +15,19 @@ import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.service.cache.QuestionRankingService;
 import com.aijavamentor.utils.PaginationUtils;
 import lombok.RequiredArgsConstructor;
+import org.bson.Document;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.mongodb.core.MongoTemplate;
+import org.springframework.data.mongodb.core.aggregation.Aggregation;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.stereotype.Service;
+
+import static org.springframework.data.mongodb.core.aggregation.Aggregation.group;
+import static org.springframework.data.mongodb.core.aggregation.Aggregation.newAggregation;
 
 import java.util.Arrays;
 import java.util.List;
@@ -37,6 +42,8 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class QuestionAdminService {
+
+    private static final String COUNT_FIELD = "count";
 
     private final MongoTemplate mongoTemplate;
     private final PaginationProperties paginationProperties;
@@ -85,7 +92,7 @@ public class QuestionAdminService {
 
     /**
      * Состояние пула по всем темам и типам контента: сколько накоплено против лимита.
-     * Количество вопросов забирается одним запросом (проекция без содержимого), лимиты — из конфига.
+     * Количество считается агрегацией на стороне Mongo (без загрузки документов), лимиты — из конфига.
      */
     public List<QuestionPoolStatus> getPoolStatus() {
         Map<TopicScope, Long> counts = countQuestionsByTopic();
@@ -97,14 +104,19 @@ public class QuestionAdminService {
     }
 
     private Map<TopicScope, Long> countQuestionsByTopic() {
-        Query query = new Query();
-        query.fields().include(QuestionKeys.TOPIC_NAME, QuestionKeys.CONTENT_TYPE);
-        List<Question> questions = mongoTemplate.find(query, Question.class);
+        Aggregation aggregation = newAggregation(
+                group(QuestionKeys.TOPIC_NAME, QuestionKeys.CONTENT_TYPE).count().as(COUNT_FIELD));
 
-        return questions.stream()
-                .collect(Collectors.groupingBy(
-                        question -> new TopicScope(question.getTopicName(), question.getContentType()),
-                        Collectors.counting()));
+        return mongoTemplate.aggregate(aggregation, Question.class, Document.class)
+                .getMappedResults().stream()
+                .collect(Collectors.toMap(this::toTopicScope, doc -> doc.getInteger(COUNT_FIELD).longValue()));
+    }
+
+    private TopicScope toTopicScope(Document countResult) {
+        Document groupKey = countResult.get("_id", Document.class);
+        return new TopicScope(
+                TopicName.valueOf(groupKey.getString(QuestionKeys.TOPIC_NAME)),
+                ContentType.valueOf(groupKey.getString(QuestionKeys.CONTENT_TYPE)));
     }
 
     private QuestionPoolStatus toPoolStatus(TopicName topicName, ContentType contentType,

@@ -9,7 +9,6 @@ import com.aijavamentor.dto.internal.QuestionPoolStatus;
 import com.aijavamentor.repository.QuestionRepository;
 import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.support.TestData;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -84,7 +83,6 @@ class QuestionAdminServiceIT extends BaseIntegrationTest {
     }
 
     @Test
-    @Disabled("падает из-за бага getPoolStatus, см. Roadmap")
     @DisplayName("getPoolStatus - считает количество вопросов по теме и типу контента")
     void getPoolStatus_shouldCountQuestionsPerTopic() {
         // given
