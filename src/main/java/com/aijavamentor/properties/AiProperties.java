@@ -9,6 +9,8 @@ import jakarta.validation.constraints.Positive;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 import org.springframework.validation.annotation.Validated;
 
+import java.time.Duration;
+
 /**
  * Настройки AI провайдера.
  */
@@ -25,7 +27,10 @@ public record AiProperties(
     public record AnthropicProperties(
             @NotBlank String apiKey,
             @NotNull AnthropicModel model,
-            @Valid @NotNull MaxTokensProperties maxTokens
+            @Valid @NotNull MaxTokensProperties maxTokens,
+            @Positive int maxRetries,
+            @NotNull Duration connectTimeout,
+            @NotNull Duration readTimeout
     ) {}
 
     /**

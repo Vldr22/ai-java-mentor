@@ -1,4 +1,4 @@
-package com.aijavamentor.client;
+package com.aijavamentor.client.tool;
 
 import lombok.experimental.UtilityClass;
 

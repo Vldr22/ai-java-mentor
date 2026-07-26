@@ -3,6 +3,7 @@ package com.aijavamentor.facade;
 import com.aijavamentor.BaseIntegrationTest;
 import com.aijavamentor.client.AiClient;
 import com.aijavamentor.client.AiFeedbackRequest;
+import com.aijavamentor.client.resilience.DelegateAiClient;
 import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.LearningMode;
@@ -45,6 +46,7 @@ class LearningFacadeIT extends BaseIntegrationTest {
     private static final String VALID_FEEDBACK = "fixtures/feedback/valid-feedback.json";
 
     @MockitoBean
+    @DelegateAiClient
     private AiClient aiClient;
 
     @Autowired

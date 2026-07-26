@@ -1,5 +1,8 @@
-package com.aijavamentor.client;
+package com.aijavamentor.client.anthropic;
 
+import com.aijavamentor.client.tool.FeedbackTool;
+import com.aijavamentor.client.tool.JsonSchema;
+import com.aijavamentor.client.tool.QuestionsTool;
 import com.aijavamentor.domain.enums.CodeLanguage;
 import com.aijavamentor.domain.enums.ExplanationType;
 import com.anthropic.core.JsonValue;

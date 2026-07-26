@@ -48,6 +48,7 @@ public class ErrorMessages {
     public final String AI_RATE_LIMIT = "Превышен лимит запросов к AI сервису";
     public final String AI_NETWORK_ERROR = "Ошибка сети при обращении к AI сервису";
     public final String AI_BUDGET_EXCEEDED = "Суточный бюджет на AI исчерпан, попробуйте позже";
+    public final String AI_TEMPORARILY_UNAVAILABLE = "AI сервис временно недоступен, попробуйте позже";
     public final String AI_PRICING_MISSING_FOR_MODEL = "Не задана цена для активной модели %s в app.ai.anthropic.pricing.rates";
 
     // ========== SECURITY ==========

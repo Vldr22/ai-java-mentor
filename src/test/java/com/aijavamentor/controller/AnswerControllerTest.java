@@ -13,6 +13,8 @@ import com.aijavamentor.dto.response.AnswerResponse;
 import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.facade.LearningFacade;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
+import io.github.resilience4j.circuitbreaker.CircuitBreaker;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
@@ -176,5 +178,23 @@ class AnswerControllerTest extends BaseWebMvcTest {
         assertThat(requestCaptor.getValue().questionId()).isEqualTo("q-1");
         assertThat(requesterCaptor.getValue().ownerId()).isEqualTo(OwnerConstants.ADMIN);
         assertThat(requesterCaptor.getValue().role()).isEqualTo(UserRole.ADMIN);
+    }
+
+    @Test
+    @DisplayName("POST /answers/stream - разомкнутая цепь circuit breaker даёт 503")
+    void submitAnswerStream_circuitOpen_returnsServiceUnavailable() throws Exception {
+        // given
+        QuizAnswerRequest request = new QuizAnswerRequest("q-1", "мой ответ");
+        CircuitBreaker breaker = CircuitBreaker.ofDefaults("test");
+        breaker.transitionToOpenState();
+        when(learningFacade.submitAnswerStream(any(), any(), any()))
+                .thenThrow(CallNotPermittedException.createCallNotPermittedException(breaker));
+
+        // when & then
+        mockMvc.perform(post(STREAM_PATH, "session-1")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(request)))
+                .andExpect(status().isServiceUnavailable())
+                .andExpect(jsonPath("$.problemDetail.status").value(HttpStatus.SERVICE_UNAVAILABLE.value()));
     }
 }

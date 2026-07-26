@@ -1,5 +1,6 @@
-package com.aijavamentor.client;
+package com.aijavamentor.client.anthropic;
 
+import com.aijavamentor.client.*;
 import com.aijavamentor.domain.enums.AiProvider;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.exception.AiServiceException;

@@ -1,4 +1,4 @@
-package com.aijavamentor.client;
+package com.aijavamentor.client.tool;
 
 import com.aijavamentor.domain.AiFeedback;
 import com.aijavamentor.exception.AiParseException;

@@ -2,6 +2,7 @@ package com.aijavamentor.service;
 
 import com.aijavamentor.BaseIntegrationTest;
 import com.aijavamentor.client.AiClient;
+import com.aijavamentor.client.resilience.DelegateAiClient;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.repository.QuestionRepository;
@@ -30,6 +31,7 @@ class QuestionPoolServiceIT extends BaseIntegrationTest {
     private static final ContentType CONTENT = ContentType.THEORY;
 
     @MockitoBean
+    @DelegateAiClient
     private AiClient aiClient;
 
     @Autowired

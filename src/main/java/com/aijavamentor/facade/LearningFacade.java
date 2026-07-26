@@ -1,5 +1,6 @@
 package com.aijavamentor.facade;
 
+import com.aijavamentor.client.resilience.AiCircuitBreakerGuard;
 import com.aijavamentor.client.AiFeedbackRequest;
 import com.aijavamentor.domain.Answer;
 import com.aijavamentor.domain.Question;
@@ -59,6 +60,7 @@ public class LearningFacade {
     private final SessionLengthProperties sessionLengthProperties;
     private final DemoLimitService demoLimitService;
     private final BudgetService budgetService;
+    private final AiCircuitBreakerGuard circuitBreakerGuard;
     private final Map<LearningMode, LearningModeStrategy<?>> learningStrategies;
 
     /**
@@ -159,6 +161,7 @@ public class LearningFacade {
         }
 
         budgetService.enforceBudget();
+        circuitBreakerGuard.enforceAvailability();
 
         LearningModeStrategy<?> strategy = learningStrategies.get(session.getMode());
 

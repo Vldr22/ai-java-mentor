@@ -1,5 +1,7 @@
-package com.aijavamentor.client;
+package com.aijavamentor.client.tool;
 
+import com.aijavamentor.client.anthropic.AnthropicMessageFactory;
+import com.aijavamentor.client.anthropic.AnthropicQuestionsReader;
 import lombok.experimental.UtilityClass;
 
 /**
