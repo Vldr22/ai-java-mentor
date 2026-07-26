@@ -90,6 +90,13 @@ public class GlobalExceptionHandler {
         return errorResponse(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
+    @ExceptionHandler(InvalidDateRangeException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public CommonResponse<Void> handleInvalidDateRange(InvalidDateRangeException e) {
+        log.debug("Invalid date range — start: {}, end: {}", e.getStartDate(), e.getEndDate());
+        return errorResponse(HttpStatus.BAD_REQUEST, e.getMessage());
+    }
+
     // ========== AI ==========
     @ExceptionHandler(RateLimitException.class)
     @ResponseStatus(HttpStatus.TOO_MANY_REQUESTS)
