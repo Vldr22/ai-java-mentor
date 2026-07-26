@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Логирование тестов: вывод логов в консоль и их форматы из Spring Boot, root на WARN -->
+<configuration>
+    <include resource="org/springframework/boot/logging/logback/defaults.xml"/>
+    <include resource="org/springframework/boot/logging/logback/console-appender.xml"/>
+
+    <root level="WARN">
+        <appender-ref ref="CONSOLE"/>
+    </root>
+
+    <!-- Негативный тест шлёт битый JSON - глушим ожидаемый ERROR парсера -->
+    <logger name="com.aijavamentor.client.FeedbackParser" level="OFF"/>
+</configuration>
