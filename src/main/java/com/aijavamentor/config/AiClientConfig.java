@@ -2,10 +2,11 @@ package com.aijavamentor.config;
 
 import com.aijavamentor.client.AiClient;
 import com.aijavamentor.client.AiUsageTracker;
-import com.aijavamentor.client.AnthropicAiClient;
-import com.aijavamentor.client.AnthropicMessageFactory;
-import com.aijavamentor.client.AnthropicQuestionsReader;
-import com.aijavamentor.client.AnthropicToolFactory;
+import com.aijavamentor.client.anthropic.AnthropicAiClient;
+import com.aijavamentor.client.anthropic.AnthropicMessageFactory;
+import com.aijavamentor.client.anthropic.AnthropicQuestionsReader;
+import com.aijavamentor.client.anthropic.AnthropicToolFactory;
+import com.aijavamentor.client.resilience.DelegateAiClient;
 import com.aijavamentor.constants.ErrorMessages;
 import com.aijavamentor.domain.enums.AnthropicModel;
 import com.aijavamentor.prompt.PromptProvider;
@@ -15,6 +16,7 @@ import com.aijavamentor.properties.AiProperties.AnthropicProperties;
 import com.aijavamentor.service.BudgetService;
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
+import com.anthropic.core.Timeout;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -36,6 +38,7 @@ public class AiClientConfig {
     }
 
     @Bean
+    @DelegateAiClient
     public AiClient aiClient(AiProperties aiProperties, PromptProvider promptProvider,
                              ExecutorService aiStreamingExecutor, BudgetService budgetService,
                              AiPricingProperties aiPricingProperties) {
@@ -53,6 +56,11 @@ public class AiClientConfig {
 
         AnthropicClient sdk = AnthropicOkHttpClient.builder()
                 .apiKey(props.apiKey())
+                .maxRetries(props.maxRetries())
+                .timeout(Timeout.builder()
+                        .connect(props.connectTimeout())
+                        .read(props.readTimeout())
+                        .build())
                 .build();
 
         AnthropicToolFactory toolFactory = new AnthropicToolFactory();

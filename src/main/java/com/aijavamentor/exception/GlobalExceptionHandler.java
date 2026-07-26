@@ -20,6 +20,7 @@ import org.springframework.web.servlet.resource.NoResourceFoundException;
 import com.anthropic.errors.AnthropicIoException;
 import com.anthropic.errors.AnthropicServiceException;
 import com.anthropic.errors.RateLimitException;
+import io.github.resilience4j.circuitbreaker.CallNotPermittedException;
 
 import java.util.Objects;
 
@@ -124,6 +125,13 @@ public class GlobalExceptionHandler {
     public CommonResponse<Void> handleBudgetExceeded(BudgetExceededException e) {
         log.debug("AI budget exceeded: {}", e.getMessage());
         return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, e.getMessage());
+    }
+
+    @ExceptionHandler(CallNotPermittedException.class)
+    @ResponseStatus(HttpStatus.SERVICE_UNAVAILABLE)
+    public CommonResponse<Void> handleCircuitOpen(CallNotPermittedException e) {
+        log.warn("AI circuit breaker open, call rejected: {}", e.getMessage());
+        return errorResponse(HttpStatus.SERVICE_UNAVAILABLE, ErrorMessages.AI_TEMPORARILY_UNAVAILABLE);
     }
 
     // ========== REQUEST ==========

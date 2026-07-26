@@ -1,5 +1,7 @@
-package com.aijavamentor.client;
+package com.aijavamentor.client.anthropic;
 
+import com.aijavamentor.client.tool.FeedbackTool;
+import com.aijavamentor.client.tool.QuestionsTool;
 import com.aijavamentor.domain.enums.AnthropicModel;
 import com.aijavamentor.properties.AiProperties.MaxTokensProperties;
 import com.anthropic.models.messages.CacheControlEphemeral;

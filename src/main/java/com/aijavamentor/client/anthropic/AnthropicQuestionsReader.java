@@ -1,5 +1,6 @@
-package com.aijavamentor.client;
+package com.aijavamentor.client.anthropic;
 
+import com.aijavamentor.client.tool.QuestionsTool;
 import com.aijavamentor.domain.enums.AiProvider;
 import com.aijavamentor.exception.AiParseException;
 import com.aijavamentor.exception.AiServiceException;

@@ -9,5 +9,5 @@
     </root>
 
     <!-- Негативный тест шлёт битый JSON - глушим ожидаемый ERROR парсера -->
-    <logger name="com.aijavamentor.client.FeedbackParser" level="OFF"/>
+    <logger name="com.aijavamentor.client.tool.FeedbackParser" level="OFF"/>
 </configuration>

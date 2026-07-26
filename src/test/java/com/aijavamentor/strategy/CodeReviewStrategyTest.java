@@ -1,7 +1,7 @@
 package com.aijavamentor.strategy;
 
 import com.aijavamentor.client.AiFeedbackRequest;
-import com.aijavamentor.client.FeedbackParser;
+import com.aijavamentor.client.tool.FeedbackParser;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.dto.request.CodeReviewAnswerRequest;
