@@ -2,7 +2,7 @@ import { HttpInterceptorFn, HttpErrorResponse } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
 import { NotificationService } from '@core/services/notification.service';
-import { HTTP_ERROR_MESSAGES, DEFAULT_ERROR_MESSAGE } from '@core/constants/error-messages';
+import { HTTP_ERROR_MESSAGES, DEFAULT_ERROR_MESSAGE } from '@config/messages';
 
 export const errorInterceptor: HttpInterceptorFn = (req, next) => {
   const notifications = inject(NotificationService);

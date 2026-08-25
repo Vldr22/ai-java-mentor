@@ -1,0 +1,83 @@
+<div class="home">
+  <header class="home__header">
+    <h1 class="home__title">
+      <span class="home__title-ai">AI</span><span class="home__title-java">Java</span><span class="home__title-mentor">Mentor</span>
+    </h1>
+    <p class="home__subtitle">Тренажёр для подготовки к Java-собеседованию. Выберите тему и режим</p>
+
+    <div class="home__controls">
+      <mat-button-toggle-group
+        class="home__switcher"
+        aria-label="Режим обучения"
+        hideSingleSelectionIndicator
+        [value]="selectedMode()"
+        (change)="selectMode($event.value)">
+        @for (option of learningModeOptions; track option.mode) {
+          <mat-button-toggle [value]="option.mode">
+            <span class="home__toggle-content">
+              <mat-icon class="home__toggle-icon" aria-hidden="true">{{ option.icon }}</mat-icon>
+              {{ option.label }}
+            </span>
+          </mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+
+      <mat-button-toggle-group
+        class="home__switcher"
+        aria-label="Длина сессии"
+        hideSingleSelectionIndicator
+        [value]="selectedLength()"
+        (change)="selectLength($event.value)">
+        @for (option of sessionLengths(); track option.length) {
+          <mat-button-toggle [value]="option.length">{{ option.label }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+    </div>
+  </header>
+
+  <main class="home__content">
+    @for (group of topicGroups(); track group.category.cssClass) {
+      <section class="topic-group">
+        <header class="topic-group__header topic-group__header--{{ group.category.cssClass }}">
+          <mat-icon class="topic-group__icon" aria-hidden="true">{{ group.category.icon }}</mat-icon>
+          <span class="topic-group__name">{{ group.category.label }}</span>
+          <span class="topic-group__count">{{ group.topicsLabel }}</span>
+          <span class="topic-group__line"></span>
+        </header>
+
+        <div class="topic-group__grid">
+          @for (topic of group.topics; track topic.name) {
+            @if (isStatsLoading()) {
+              <div class="topic-card topic-card--skeleton">
+                <span class="skeleton skeleton--badge"></span>
+                <span class="skeleton skeleton--bar"></span>
+                <span class="skeleton skeleton--meta"></span>
+              </div>
+            } @else {
+              <button
+                matRipple
+                type="button"
+                class="topic-card"
+                [disabled]="isCreatingSession()"
+                (click)="startSession(topic.name)">
+                <span class="topic-card__top">
+                  <span class="topic-card__name">{{ topic.label }}</span>
+                  <span class="topic-card__score" [class.topic-card__score--active]="topic.score !== null">
+                    {{ topic.score === null ? '—' : topic.score.toFixed(1) }}
+                  </span>
+                </span>
+
+                <mat-progress-bar
+                  class="topic-card__progress"
+                  mode="determinate"
+                  [value]="topic.progress"/>
+
+                <span class="topic-card__summary">{{ topic.summary }}</span>
+              </button>
+            }
+          }
+        </div>
+      </section>
+    }
+  </main>
+</div>

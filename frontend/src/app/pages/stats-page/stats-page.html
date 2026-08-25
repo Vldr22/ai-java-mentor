@@ -1,0 +1,67 @@
+<div class="stats">
+  <header class="stats__header">
+    <button matButton (click)="goHome()">
+      <mat-icon aria-hidden="true">arrow_back</mat-icon>
+      На главную
+    </button>
+  </header>
+
+  <div class="stats__content">
+    <div class="stats__title-block">
+      <h1 class="stats__title">{{ topicName() }}</h1>
+      @if (sessionResult()) {
+        <p class="stats__subtitle">Сессия завершена</p>
+      } @else if (topicSummary()) {
+        <p class="stats__subtitle">{{ topicSummary() }}</p>
+      }
+    </div>
+
+    <div class="stats__grid">
+      <div class="stat-card">
+        <div class="stat-card__value stat-card__value--score">
+          {{ averageScore() === null ? '—' : averageScore()!.toFixed(1) }}
+        </div>
+        <div class="stat-card__label">Средний балл</div>
+        <mat-progress-bar
+          class="stat-card__progress"
+          mode="determinate"
+          [value]="scoreProgress()"/>
+      </div>
+
+      @if (sessionResult()) {
+        <div class="stat-card">
+          <div class="stat-card__value stat-card__value--questions">{{ answeredCount() }}</div>
+          <div class="stat-card__label">{{ answeredLabel() }}</div>
+        </div>
+      }
+    </div>
+
+    @if (answers().length) {
+      <div class="answers-list">
+        @for (answer of answers(); track answer.questionId; let index = $index) {
+          <div class="answer-row">
+            <span class="answer-row__num">{{ index + 1 }}</span>
+            <span class="answer-row__question">{{ answer.title }}</span>
+
+            @if (isFlashcard()) {
+              <mat-icon class="answer-row__mark" [class]="answer.scoreClass">
+                {{ answer.isKnown ? 'check_circle' : 'cancel' }}
+              </mat-icon>
+            } @else {
+              <span class="answer-row__score" [class]="answer.scoreClass">{{ answer.scoreLabel }}</span>
+            }
+          </div>
+        }
+      </div>
+    } @else if (!sessionResult()) {
+      <p class="stats__empty">Итоги последней сессии не сохраняются после перезагрузки страницы.</p>
+    }
+
+    <div class="stats__actions">
+      <button matButton="filled" (click)="goHome()">
+        <mat-icon aria-hidden="true">refresh</mat-icon>
+        Начать новую сессию
+      </button>
+    </div>
+  </div>
+</div>

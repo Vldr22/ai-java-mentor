@@ -28,6 +28,9 @@ export class SessionStateService {
   readonly answeredCount = signal(0);
 
   // ===== Computed =====
+  readonly contentType = computed(() =>
+    this.sessionMode() === 'CODE_REVIEW' ? 'CODE_REVIEW' : 'THEORY');
+
   readonly maxQuestions = computed(() => {
     const isCodeReview = this.sessionMode() === 'CODE_REVIEW';
     const map: Record<SessionLength, number> = isCodeReview
@@ -129,7 +132,7 @@ export class SessionStateService {
     this.api.finishSession(this.sessionId())
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: session => this.nav.goToStats(session.topicName, session),
+        next: session => this.nav.goToStats(session.topicName, this.contentType(), session),
         error: () => this.view.set('question')
       });
   }

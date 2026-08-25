@@ -1,24 +1,37 @@
 import { inject, Injectable } from '@angular/core';
 import { Router } from '@angular/router';
-import { SessionResult, TopicName, LearningMode, SessionLength } from '@core/models/models';
+import { ApiParam } from '@config/api-paths';
+import { AppRoute } from '@config/routes';
+import { LearningMode } from '@enums/learning-mode';
+import { SessionLength } from '@enums/session-length';
+import { SessionResult } from '@core/models/models';
 
+/**
+ * Переходы между страницами приложения.
+ */
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly router = inject(Router);
 
   goHome(): void {
-    this.router.navigate(['/'])
+    this.router.navigate([`/${AppRoute.HOME}`])
       .catch(() => {});
   }
 
   goToSession(sessionId: string, mode: LearningMode, sessionLength?: SessionLength): void {
-    this.router.navigate(['/session', sessionId], {
+    this.router.navigate([`/${AppRoute.SESSION}`, sessionId], {
       state: { mode, sessionLength }
     }).catch(() => {});
   }
 
-  goToStats(topicName: TopicName, session: SessionResult): void {
-    this.router.navigate(['/stats', topicName], {
+  /**
+   * Тип контента передаётся в адресе, а не только в состоянии перехода:
+   * после перезагрузки страница восстанавливает статистику темы сама.
+   * Итоги сессии остаются в состоянии - на бэкенде их получить нечем.
+   */
+  goToStats(topicName: string, contentType: string, session: SessionResult): void {
+    this.router.navigate([`/${AppRoute.STATS}`, topicName], {
+      queryParams: { [ApiParam.CONTENT_TYPE]: contentType },
       state: { session }
     }).catch(() => {});
   }
