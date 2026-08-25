@@ -16,7 +16,7 @@
       },
       "root": "",
       "sourceRoot": "src",
-      "prefix": "app",
+      "prefix": "ajm",
       "architect": {
         "build": {
           "builder": "@angular/build:application",

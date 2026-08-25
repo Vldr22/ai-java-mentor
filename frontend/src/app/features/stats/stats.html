@@ -35,7 +35,7 @@
         </div>
       </div>
 
-      @if (session()!.answers?.length) {
+      @if (session()!.answers.length) {
         <div class="answers-list">
           @for (item of session()!.answers; track item.questionId; let i = $index) {
             <div class="answer-row">

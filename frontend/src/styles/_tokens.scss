@@ -1,0 +1,63 @@
+// Дизайн-токены приложения.
+// Единственный источник правды по цветам, типографике, отступам и формам.
+// Material-тема (_theme.scss) переиспользует эти же значения - палитра одна на всё приложение.
+
+:root {
+  // Поверхности
+  --bg:           #0f1117;
+  --surface:      #171a24;
+  --surface-2:    #1e2230;
+  --border:       #222630;
+  --border-hover: #2e3240;
+
+  // Основные
+  --accent:       #e8923a;
+  --accent-hover: #f0a050;
+  --accent-muted: color-mix(in srgb, #e8923a 12%, transparent);
+  --ai:           #6ee7b7;
+  --ai-muted:     color-mix(in srgb, #6ee7b7 8%, transparent);
+
+  // Текст
+  --text:        #BFBFBF;
+  --text-strong: #e8e8e8;
+  --muted:       #8b949e;
+  --dim:         #6b7280;
+
+  // Служебные
+  --success:       #34d399;
+  --success-muted: color-mix(in srgb, #34d399 10%, transparent);
+  --warning:       #d97706;
+  --warning-muted: color-mix(in srgb, #d97706 10%, transparent);
+  --error:         #f87171;
+  --error-muted:   color-mix(in srgb, #f87171 10%, transparent);
+
+  // Типографика
+  --font-mono:    'JetBrains Mono', monospace;
+  --font-display: 'Unbounded', sans-serif;
+  --font-text:    system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  // Формы
+  --radius-sm: 7px;
+  --radius:    10px;
+  --radius-lg: 14px;
+
+  // Размеры шрифта
+  --font-size-xs: 9px;
+  --font-size-sm: 11px;
+  --font-size-md: 12px;
+  --font-size-lg: 13px;
+  --font-size-xl: 14px;
+
+  // Отступы
+  --spacing-xs:  4px;
+  --spacing-sm:  8px;
+  --spacing-md:  16px;
+  --spacing-lg:  24px;
+  --spacing-xl:  32px;
+  --spacing-2xl: 40px;
+
+  // Иконки
+  --icon-size-sm: 14px;
+  --icon-size-md: 16px;
+  --icon-size-lg: 18px;
+}

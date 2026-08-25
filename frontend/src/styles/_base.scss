@@ -1,0 +1,37 @@
+// Базовые стили документа: сброс, типографика, общедоменные модификаторы.
+
+*,
+*::before,
+*::after {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-mono), monospace;
+  font-size: var(--font-size-lg);
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+
+  &:hover {
+    color: var(--accent-hover);
+  }
+}
+
+// Оценка ответа: цвет отражает уровень результата (см. score.utils).
+.score--high { color: var(--success); }
+.score--mid  { color: var(--warning); }
+.score--low  { color: var(--error); }

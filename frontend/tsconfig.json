@@ -3,6 +3,9 @@
 {
   "compileOnSave": false,
   "compilerOptions": {
+    "strict": true,
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
     "noImplicitOverride": true,
     "noPropertyAccessFromIndexSignature": true,
     "noImplicitReturns": true,
@@ -17,15 +20,21 @@
     "baseUrl": "./src",
     "paths": {
       "@core/*": ["app/core/*"],
-      "@features/*": ["app/features/*"],
+      "@config/*": ["app/config/*"],
+      "@enums/*": ["app/enums/*"],
+      "@interfaces/*": ["app/interfaces/*"],
+      "@store/*": ["app/store/*"],
+      "@pages/*": ["app/pages/*"],
       "@shared/*": ["app/shared/*"],
+      "@features/*": ["app/features/*"],
       "@env/*": ["environments/*"]
     }
   },
   "angularCompilerOptions": {
     "enableI18nLegacyMessageIdFormat": false,
     "strictInjectionParameters": true,
-    "strictInputAccessModifiers": true
+    "strictInputAccessModifiers": true,
+    "strictTemplates": true
   },
   "files": [],
   "references": [
