@@ -20,6 +20,8 @@
     "@angular/platform-browser": "^22.0.0",
     "@angular/router": "^22.0.0",
     "@ngrx/signals": "^22.0.0",
+    "best-effort-json-parser": "^1.5.1",
+    "eventsource-parser": "^4.1.0",
     "highlight.js": "^11.11.1",
     "marked": "^18.0.5",
     "marked-highlight": "^2.2.4",

@@ -1,0 +1,47 @@
+.flashcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+
+  &__answer {
+    background: var(--ai-muted);
+    border: 1px solid color-mix(in srgb, var(--ai) 20%, transparent);
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+  }
+
+  &__label {
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--ai);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  &__text {
+    font-size: var(--font-size-md);
+    color: var(--text);
+    line-height: 1.8;
+  }
+
+  &__reveal {
+    width: 100%;
+  }
+
+  // На узком экране кнопки самооценки встают друг под друга.
+  &__actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--spacing-sm);
+  }
+
+  &__known {
+    --mdc-filled-button-container-color: var(--ai);
+    --mdc-filled-button-label-text-color: var(--bg);
+  }
+
+  &__unknown {
+    --mdc-filled-button-container-color: var(--accent);
+    --mdc-filled-button-label-text-color: var(--bg);
+  }
+}

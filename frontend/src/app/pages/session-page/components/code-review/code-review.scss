@@ -1,0 +1,34 @@
+.code-review {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+
+  &__snippet {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--spacing-md) var(--spacing-lg);
+    overflow-x: auto;
+  }
+
+  &__field {
+    width: 100%;
+
+    --mat-form-field-container-text-font: var(--font-mono), monospace;
+    --mat-form-field-container-text-size: var(--font-size-lg);
+    --mdc-outlined-text-field-outline-color: var(--border);
+    --mdc-outlined-text-field-hover-outline-color: var(--border-hover);
+    --mdc-outlined-text-field-focus-outline-color: var(--accent);
+    --mdc-outlined-text-field-input-text-color: var(--text);
+    --mdc-outlined-text-field-input-text-placeholder-color: var(--dim);
+    --mat-form-field-subscript-text-size: var(--font-size-xs);
+  }
+
+  &__submit {
+    width: 100%;
+  }
+
+  &__actions {
+    padding-top: var(--spacing-md);
+  }
+}

@@ -1,0 +1,40 @@
+@if (isReviewing()) {
+  <div class="code-review">
+    <div class="code-review__snippet markdown-content" [innerHTML]="question().content | markdown"></div>
+
+    <mat-form-field class="code-review__field" appearance="outline">
+      <textarea
+        matInput
+        rows="6"
+        [placeholder]="labels.PLACEHOLDER"
+        [attr.maxlength]="maxAnswerLength()"
+        [disabled]="isSubmitting()"
+        [value]="review()"
+        (input)="review.set($any($event.target).value)"></textarea>
+
+      @if (maxAnswerLength() !== null) {
+        <mat-hint align="end">{{ review().length }} / {{ maxAnswerLength() }}</mat-hint>
+      }
+    </mat-form-field>
+
+    <button
+      matButton="filled"
+      class="code-review__submit"
+      [disabled]="!canSubmit()"
+      (click)="submit()">
+      <mat-icon aria-hidden="true">send</mat-icon>
+      {{ submitLabel() }}
+    </button>
+  </div>
+} @else {
+  <ajm-feedback [feedback]="feedback()" [isStreaming]="isStreaming()"/>
+
+  @if (!isStreaming()) {
+    <div class="code-review__actions">
+      <button matButton="filled" class="code-review__submit" (click)="next.emit()">
+        <mat-icon aria-hidden="true">{{ nextIcon() }}</mat-icon>
+        {{ nextLabel() }}
+      </button>
+    </div>
+  }
+}

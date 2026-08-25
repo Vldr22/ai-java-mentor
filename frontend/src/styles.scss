@@ -1,9 +1,8 @@
 // Точка входа глобальных стилей. Порядок подключения значим:
-// токены -> тема Material -> база -> markdown -> временный слой миграции.
+// токены -> тема Material -> база -> markdown.
 // Тема highlight.js подключается через angular.json (styles), здесь не дублируется.
 
 @use './styles/tokens';
 @use './styles/theme';
 @use './styles/base';
 @use './styles/markdown';
-@use './styles/legacy';

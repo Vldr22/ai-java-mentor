@@ -8,7 +8,7 @@ export const routes: Routes = [
   },
   {
     path: `${AppRoute.SESSION}/:${RouteParam.SESSION_ID}`,
-    loadComponent: () => import('./features/session/session').then(m => m.SessionComponent)
+    loadComponent: () => import('./pages/session-page/session-page').then(m => m.SessionPage)
   },
   {
     path: `${AppRoute.STATS}/:${RouteParam.TOPIC_NAME}`,

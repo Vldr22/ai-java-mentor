@@ -4,7 +4,7 @@ import { ApiParam } from '@config/api-paths';
 import { AppRoute } from '@config/routes';
 import { LearningMode } from '@enums/learning-mode';
 import { SessionLength } from '@enums/session-length';
-import { SessionResult } from '@core/models/models';
+import { SessionResult } from '@interfaces/session';
 
 /**
  * Переходы между страницами приложения.

@@ -1,0 +1,87 @@
+.session {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--spacing-xl);
+
+  &__status {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: var(--spacing-md);
+    padding: 80px 0;
+    color: var(--muted);
+    font-size: var(--font-size-md);
+  }
+
+  &__status-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+    color: var(--error);
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+  }
+
+  &__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+  }
+
+  &__counter {
+    font-family: var(--font-display), sans-serif;
+    font-size: var(--font-size-md);
+    color: var(--muted);
+  }
+
+  &__interrupted {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--spacing-md);
+    border-radius: var(--radius);
+    background: var(--warning-muted);
+    border: 1px solid color-mix(in srgb, var(--warning) 30%, transparent);
+    color: var(--warning);
+    font-size: var(--font-size-md);
+  }
+
+  &__progress {
+    --mat-progress-bar-track-color: var(--surface-2);
+    --mat-progress-bar-active-indicator-color: var(--accent);
+    --mat-progress-bar-track-height: 3px;
+    --mat-progress-bar-track-shape: 2px;
+  }
+}
+
+.question-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: var(--spacing-lg) var(--spacing-xl);
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+
+  &__badge {
+    align-self: flex-start;
+    font-family: var(--font-display), sans-serif;
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--accent);
+  }
+
+  &__text {
+    font-size: var(--font-size-xl);
+    color: var(--text-strong);
+    line-height: 1.6;
+  }
+}

@@ -1,0 +1,99 @@
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, computed, inject } from '@angular/core';
+import { ActivatedRoute } from '@angular/router';
+import { MatButtonModule } from '@angular/material/button';
+import { MatDialog, MatDialogModule } from '@angular/material/dialog';
+import { MatIconModule } from '@angular/material/icon';
+import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
+import { RouteParam } from '@config/routes';
+import { FEEDBACK_LABELS } from '@constants/feedback-labels';
+import { SESSION_LABELS } from '@constants/session-labels';
+import { LearningMode } from '@enums/learning-mode';
+import { SessionLength } from '@enums/session-length';
+import { NavigationService } from '@core/services/navigation.service';
+import { ConfirmDialog, ConfirmDialogData } from '@shared/ui/confirm-dialog/confirm-dialog';
+import { CodeReview } from '@pages/session-page/components/code-review/code-review';
+import { Flashcard } from '@pages/session-page/components/flashcard/flashcard';
+import { Quiz } from '@pages/session-page/components/quiz/quiz';
+import { SessionStore, SessionView } from '@pages/session-page/session-store';
+
+@Component({
+  selector: 'ajm-session-page',
+  templateUrl: './session-page.html',
+  styleUrl: './session-page.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  providers: [SessionStore],
+  imports: [
+    MatButtonModule,
+    MatDialogModule,
+    MatIconModule,
+    MatProgressBarModule,
+    MatProgressSpinnerModule,
+    CodeReview,
+    Flashcard,
+    Quiz
+  ]
+})
+export class SessionPage implements OnInit, OnDestroy {
+  private readonly route = inject(ActivatedRoute);
+  private readonly navigationService = inject(NavigationService);
+  private readonly dialog = inject(MatDialog);
+
+  protected readonly store = inject(SessionStore);
+
+  protected readonly labels = SESSION_LABELS;
+  protected readonly feedbackLabels = FEEDBACK_LABELS;
+  protected readonly sessionView = SessionView;
+  protected readonly learningMode = LearningMode;
+
+  protected readonly progress = computed(() => {
+    const maxQuestions = this.store.maxQuestions();
+
+    return maxQuestions === null || maxQuestions === 0
+      ? 0
+      : (this.store.questionNumber() / maxQuestions) * 100;
+  });
+
+  ngOnInit(): void {
+    const sessionId = this.route.snapshot.paramMap.get(RouteParam.SESSION_ID);
+    const mode = history.state?.mode as LearningMode | undefined;
+    const sessionLength = history.state?.sessionLength as SessionLength | undefined;
+
+    if (sessionId === null || mode === undefined || sessionLength === undefined) {
+      this.navigationService.goHome();
+      return;
+    }
+
+    this.store.init({ sessionId, mode, sessionLength });
+  }
+
+  ngOnDestroy(): void {
+    this.store.destroy();
+  }
+
+  protected requestLeave(): void {
+    if (!this.store.hasAnswers()) {
+      this.store.leave();
+      return;
+    }
+
+    const data: ConfirmDialogData = {
+      title: this.labels.LEAVE_TITLE,
+      message: this.labels.LEAVE_MESSAGE,
+      confirmLabel: this.labels.LEAVE_CONFIRM,
+      cancelLabel: this.labels.LEAVE_CANCEL
+    };
+
+    this.dialog.open(ConfirmDialog, { data })
+      .afterClosed()
+      .subscribe(confirmed => {
+        if (confirmed === true) {
+          this.store.leave();
+        }
+      });
+  }
+
+  protected goHome(): void {
+    this.navigationService.goHome();
+  }
+}
