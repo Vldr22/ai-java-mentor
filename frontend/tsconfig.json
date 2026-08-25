@@ -21,6 +21,7 @@
     "paths": {
       "@core/*": ["app/core/*"],
       "@config/*": ["app/config/*"],
+      "@constants/*": ["app/constants/*"],
       "@enums/*": ["app/enums/*"],
       "@interfaces/*": ["app/interfaces/*"],
       "@store/*": ["app/store/*"],

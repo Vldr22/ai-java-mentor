@@ -60,6 +60,5 @@ export interface AnswerResponse {
   score?: number;
   aiFeedback?: AiFeedback;
   selfEvaluation?: SelfEvaluation;
-  sessionCompleted?: boolean;
-  message?: string;
+  sessionCompleted: boolean;
 }

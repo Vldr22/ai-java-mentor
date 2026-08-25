@@ -63,7 +63,7 @@
                 <span class="topic-card__top">
                   <span class="topic-card__name">{{ topic.label }}</span>
                   <span class="topic-card__score" [class.topic-card__score--active]="topic.score !== null">
-                    {{ topic.score === null ? '—' : topic.score.toFixed(1) }}
+                    {{ topic.score === null ? labels.NO_SCORE : topic.score.toFixed(1) }}
                   </span>
                 </span>
 

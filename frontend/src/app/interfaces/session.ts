@@ -15,7 +15,6 @@ export interface Session {
   totalQuestions: number;
 
   averageScore?: number;
-  message?: string;
 }
 
 /**

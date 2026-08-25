@@ -2,15 +2,15 @@
   <header class="stats__header">
     <button matButton (click)="goHome()">
       <mat-icon aria-hidden="true">arrow_back</mat-icon>
-      На главную
+      {{ labels.BACK_HOME }}
     </button>
   </header>
 
   <div class="stats__content">
     <div class="stats__title-block">
-      <h1 class="stats__title">{{ topicName() }}</h1>
-      @if (sessionResult()) {
-        <p class="stats__subtitle">Сессия завершена</p>
+      <h1 class="stats__title">{{ topic() }}</h1>
+      @if (session()) {
+        <p class="stats__subtitle">{{ labels.SESSION_FINISHED }}</p>
       } @else if (topicSummary()) {
         <p class="stats__subtitle">{{ topicSummary() }}</p>
       }
@@ -21,14 +21,14 @@
         <div class="stat-card__value stat-card__value--score">
           {{ averageScore() === null ? '—' : averageScore()!.toFixed(1) }}
         </div>
-        <div class="stat-card__label">Средний балл</div>
+        <div class="stat-card__label">{{ labels.AVERAGE_SCORE }}</div>
         <mat-progress-bar
           class="stat-card__progress"
           mode="determinate"
           [value]="scoreProgress()"/>
       </div>
 
-      @if (sessionResult()) {
+      @if (session()) {
         <div class="stat-card">
           <div class="stat-card__value stat-card__value--questions">{{ answeredCount() }}</div>
           <div class="stat-card__label">{{ answeredLabel() }}</div>
@@ -53,14 +53,14 @@
           </div>
         }
       </div>
-    } @else if (!sessionResult()) {
-      <p class="stats__empty">Итоги последней сессии не сохраняются после перезагрузки страницы.</p>
+    } @else if (!session()) {
+      <p class="stats__empty">{{ labels.RESULTS_NOT_RESTORED }}</p>
     }
 
     <div class="stats__actions">
       <button matButton="filled" (click)="goHome()">
         <mat-icon aria-hidden="true">refresh</mat-icon>
-        Начать новую сессию
+        {{ labels.START_NEW_SESSION }}
       </button>
     </div>
   </div>

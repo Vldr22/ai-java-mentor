@@ -5,7 +5,8 @@ import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
-import { CONTENT_TYPE_UNITS, SESSION_UNITS, QUESTION_UNITS, TOPIC_UNITS } from '@config/plural-units';
+import { CONTENT_TYPE_UNITS, SESSION_UNITS, QUESTION_UNITS, TOPIC_UNITS } from '@constants/plural-units';
+import { TOPIC_LABELS } from '@constants/topic-labels';
 import {
   LEARNING_MODE_OPTIONS,
   SESSION_LENGTH_FALLBACK_LABELS,
@@ -21,9 +22,7 @@ import { SessionApi } from '@core/http/session-api';
 import { TopicStatsApi } from '@core/http/topic-stats-api';
 import { TopicStats } from '@interfaces/topic-stats';
 import { pluralize } from '@shared/utils/plural.utils';
-
-/** Доля от максимального балла для шкалы прогресса. */
-const MAX_SCORE = 10;
+import { toScorePercent } from '@shared/utils/score.utils';
 
 /**
  * Тема с накопленной статистикой и готовыми к показу подписями.
@@ -68,9 +67,15 @@ export class HomePage {
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly learningModeOptions = LEARNING_MODE_OPTIONS;
+  protected readonly labels = TOPIC_LABELS;
 
   protected readonly selectedMode = signal(LearningMode.QUIZ);
-  protected readonly selectedLength = signal(SessionLength.MEDIUM);
+
+  /**
+   * Короткая сессия по умолчанию: она доступна при любой роли,
+   * поэтому первый запуск проходит без отказа по лимитам.
+   */
+  protected readonly selectedLength = signal(SessionLength.SHORT);
   protected readonly isCreatingSession = signal(false);
 
   private readonly contentType = computed(() => contentTypeOf(this.selectedMode()));
@@ -151,8 +156,8 @@ export class HomePage {
       name: option.name,
       label: option.label,
       score,
-      progress: score === null ? 0 : score * MAX_SCORE,
-      summary: stats === null ? 'Новая' : this.toStatsSummary(stats)
+      progress: score === null ? 0 : toScorePercent(score),
+      summary: stats === null ? TOPIC_LABELS.NEW : this.toStatsSummary(stats)
     };
   }
 
