@@ -3,16 +3,22 @@ import { LearningMode } from '@enums/learning-mode';
 import { SelfEvaluation } from '@enums/self-evaluation';
 
 /**
- * Ответ на вопрос в режиме квиза.
+ * Режимы, где ответ пользователя оценивает модель.
+ * Новый такой режим добавляется сюда - форма запроса у них общая.
  */
-export interface QuizAnswerRequest {
+export type StreamingMode = LearningMode.QUIZ | LearningMode.CODE_REVIEW;
+
+/**
+ * Ответ, который оценивает модель: текст пользователя и режим сессии.
+ */
+export interface StreamingAnswerRequest {
   questionId: string;
   userAnswer: string;
-  mode: LearningMode.QUIZ;
+  mode: StreamingMode;
 }
 
 /**
- * Самооценка в режиме карточек.
+ * Самооценка в режиме карточек - модель не участвует.
  */
 export interface FlashcardAnswerRequest {
   questionId: string;
@@ -21,18 +27,16 @@ export interface FlashcardAnswerRequest {
 }
 
 /**
- * Разбор блока кода в режиме код-ревью.
- */
-export interface CodeReviewAnswerRequest {
-  questionId: string;
-  userAnswer: string;
-  mode: LearningMode.CODE_REVIEW;
-}
-
-/**
  * Запрос на отправку ответа. Режим определяет набор полей.
  */
-export type AnswerRequest = QuizAnswerRequest | FlashcardAnswerRequest | CodeReviewAnswerRequest;
+export type AnswerRequest = StreamingAnswerRequest | FlashcardAnswerRequest;
+
+/**
+ * Проверяет, что режим оценивается моделью, а не самооценкой.
+ */
+export function isStreamingMode(mode: LearningMode): mode is StreamingMode {
+  return mode !== LearningMode.FLASHCARD;
+}
 
 /**
  * Блок объяснения в фидбеке: текст или код.

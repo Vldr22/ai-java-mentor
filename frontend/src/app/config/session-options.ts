@@ -18,17 +18,17 @@ const LEARNING_MODES: Record<LearningMode, LearningModeOption> = {
   [LearningMode.QUIZ]: {
     mode: LearningMode.QUIZ,
     label: 'Quiz',
-    icon: 'bolt'
+    icon: 'bolt',
   },
   [LearningMode.FLASHCARD]: {
     mode: LearningMode.FLASHCARD,
     label: 'Flashcard',
-    icon: 'style'
+    icon: 'style',
   },
   [LearningMode.CODE_REVIEW]: {
     mode: LearningMode.CODE_REVIEW,
     label: 'Code Review',
-    icon: 'rate_review'
+    icon: 'rate_review',
   },
 };
 

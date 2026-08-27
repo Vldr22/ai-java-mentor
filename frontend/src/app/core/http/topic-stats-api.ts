@@ -16,7 +16,9 @@ export class TopicStatsApi {
   private readonly apiClient = inject(ApiClient);
 
   findAll(contentType: ContentType): Observable<TopicStats[]> {
-    return this.apiClient.get<TopicStats[]>(ApiPath.TOPIC_STATS, { params: this.toParams(contentType) });
+    return this.apiClient.get<TopicStats[]>(ApiPath.TOPIC_STATS, {
+      params: this.toParams(contentType),
+    });
   }
 
   /**
@@ -26,7 +28,7 @@ export class TopicStatsApi {
   findByTopic(topicName: TopicName, contentType: ContentType): Observable<TopicStats> {
     return this.apiClient.get<TopicStats>(ApiPath.topicStats(topicName), {
       params: this.toParams(contentType),
-      context: silentErrors()
+      context: silentErrors(),
     });
   }
 

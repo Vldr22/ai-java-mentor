@@ -1,3 +1,5 @@
+import { TopicName } from '@enums/topic-name';
+
 /**
  * Пути REST API. Собраны в одном месте, чтобы адреса не расползались по сервисам.
  */
@@ -11,7 +13,7 @@ export const ApiPath = {
   answers: (sessionId: string): string => `/sessions/${sessionId}/answers`,
   answersStream: (sessionId: string): string => `/sessions/${sessionId}/answers/stream`,
   finishSession: (sessionId: string): string => `/sessions/${sessionId}/finish`,
-  topicStats: (topicName: string): string => `/topics/${topicName}/stats`,
+  topicStats: (topicName: TopicName): string => `/topics/${topicName}/stats`,
 } as const;
 
 /**

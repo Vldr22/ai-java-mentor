@@ -1,11 +1,16 @@
 import { Injectable } from '@angular/core';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
-import { DEFAULT_ERROR_MESSAGE, HTTP_ERROR_MESSAGES, NO_CONNECTION_STATUS } from '@constants/error-messages';
-import { ContentTypeHeader, HttpHeader } from '@constants/http-headers';
+import {
+  DEFAULT_ERROR_MESSAGE,
+  HTTP_ERROR_MESSAGES,
+  NO_CONNECTION_STATUS,
+} from '@constants/error-messages';
+import { ContentTypeHeader, HttpHeader, HttpMethod } from '@constants/http-headers';
 import { SseEventName } from '@constants/sse-events';
+import { toApiUrl } from '@core/api-url';
 import { SseCallbacks, SseStream } from '@core/sse/sse-stream';
 import { CommonResponse } from '@interfaces/common-response';
-import { environment } from '@env/environment';
+import { parseJsonOr } from '@shared/utils/json.utils';
 
 /** Имя ошибки, которой fetch сообщает об отмене запроса. */
 const ABORT_ERROR_NAME = 'AbortError';
@@ -18,6 +23,11 @@ interface ErrorPayload {
   message?: string;
 }
 
+/** Если завершающее событие не удалось разобрать, считаем сессию незавершённой. */
+const COMPLETE_FALLBACK: CompletePayload = { sessionCompleted: false };
+
+const ERROR_FALLBACK: ErrorPayload = {};
+
 /**
  * Клиент серверных событий поверх fetch.
  *
@@ -27,8 +37,6 @@ interface ErrorPayload {
  */
 @Injectable({ providedIn: 'root' })
 export class SseClient {
-  private readonly baseUrl = environment.apiUrl;
-
   stream(path: string, body: unknown, callbacks: SseCallbacks): SseStream {
     const controller = new AbortController();
     void this.run(path, body, callbacks, controller.signal);
@@ -36,30 +44,18 @@ export class SseClient {
     return { close: () => controller.abort() };
   }
 
-  private async run(path: string, body: unknown, callbacks: SseCallbacks, signal: AbortSignal): Promise<void> {
+  private async run(
+    path: string,
+    body: unknown,
+    callbacks: SseCallbacks,
+    signal: AbortSignal,
+  ): Promise<void> {
     try {
-      const response = await fetch(`${this.baseUrl}${path}`, {
-        method: 'POST',
-        headers: {
-          [HttpHeader.CONTENT_TYPE]: ContentTypeHeader.JSON,
-          [HttpHeader.ACCEPT]: ContentTypeHeader.EVENT_STREAM
-        },
-        body: JSON.stringify(body),
-        credentials: 'same-origin',
-        signal
-      });
+      const stream = await this.open(path, body, callbacks, signal);
 
-      if (!response.ok) {
-        callbacks.onError(await this.toErrorMessage(response));
-        return;
+      if (stream !== null) {
+        await this.read(stream, callbacks);
       }
-
-      if (!this.isEventStream(response) || response.body === null) {
-        callbacks.onError(DEFAULT_ERROR_MESSAGE);
-        return;
-      }
-
-      await this.read(response.body, callbacks);
     } catch (error) {
       if (this.isAborted(error)) {
         return;
@@ -69,13 +65,53 @@ export class SseClient {
     }
   }
 
+  /**
+   * Открывает поток. Null означает, что сервер ответил отказом
+   * и вызывающая сторона уже оповещена.
+   */
+  private async open(
+    path: string,
+    body: unknown,
+    callbacks: SseCallbacks,
+    signal: AbortSignal,
+  ): Promise<ReadableStream<Uint8Array> | null> {
+    const response = await fetch(toApiUrl(path), {
+      method: HttpMethod.POST,
+      headers: {
+        [HttpHeader.CONTENT_TYPE]: ContentTypeHeader.JSON,
+        [HttpHeader.ACCEPT]: ContentTypeHeader.EVENT_STREAM,
+      },
+      body: JSON.stringify(body),
+      credentials: 'same-origin',
+      signal,
+    });
+
+    if (!response.ok) {
+      callbacks.onError(await this.toErrorMessage(response));
+      return null;
+    }
+
+    if (!this.isEventStream(response) || response.body === null) {
+      callbacks.onError(DEFAULT_ERROR_MESSAGE);
+      return null;
+    }
+
+    return response.body;
+  }
+
+  /**
+   * Читает поток до конца. Если завершающее событие так и не пришло,
+   * соединение оборвалось на середине генерации.
+   */
   private async read(body: ReadableStream<Uint8Array>, callbacks: SseCallbacks): Promise<void> {
-    let finished = false;
+    let completed = false;
 
     const parser = createParser({
       onEvent: (event: EventSourceMessage) => {
-        finished = this.handleEvent(event, callbacks) || finished;
-      }
+        if (this.handleEvent(event, callbacks)) {
+          completed = true;
+        }
+      },
     });
 
     const reader = body.getReader();
@@ -91,7 +127,7 @@ export class SseClient {
       parser.feed(decoder.decode(value, { stream: true }));
     }
 
-    if (!finished) {
+    if (!completed) {
       callbacks.onInterrupted();
     }
   }
@@ -100,48 +136,47 @@ export class SseClient {
    * Возвращает признак того, что поток завершился - штатно или ошибкой.
    */
   private handleEvent(event: EventSourceMessage, callbacks: SseCallbacks): boolean {
-    if (event.event === SseEventName.COMPLETE) {
-      callbacks.onComplete(this.parsePayload<CompletePayload>(event.data)?.sessionCompleted ?? false);
-      return true;
-    }
+    switch (event.event) {
+      case SseEventName.COMPLETE: {
+        const payload = parseJsonOr<CompletePayload>(event.data, COMPLETE_FALLBACK);
+        callbacks.onComplete(payload.sessionCompleted);
 
-    if (event.event === SseEventName.ERROR) {
-      callbacks.onError(this.parsePayload<ErrorPayload>(event.data)?.message ?? DEFAULT_ERROR_MESSAGE);
-      return true;
-    }
+        return true;
+      }
 
-    callbacks.onChunk(event.data);
-    return false;
+      case SseEventName.ERROR: {
+        const payload = parseJsonOr<ErrorPayload>(event.data, ERROR_FALLBACK);
+        callbacks.onError(payload.message ?? DEFAULT_ERROR_MESSAGE);
+
+        return true;
+      }
+
+      default:
+        callbacks.onChunk(event.data);
+
+        return false;
+    }
   }
 
   /**
    * Сообщение об отказе берётся из тела ответа - там тот же формат, что у обычных запросов.
    */
   private async toErrorMessage(response: Response): Promise<string> {
+    const byStatus = HTTP_ERROR_MESSAGES[response.status] ?? DEFAULT_ERROR_MESSAGE;
+
     try {
-      const body = await response.json() as CommonResponse<unknown>;
-      const detail = body.problemDetail?.detail;
+      const body = (await response.json()) as CommonResponse<unknown>;
 
-      if (detail !== undefined) {
-        return detail;
-      }
+      return body.problemDetail?.detail ?? byStatus;
     } catch {
-      // тело отсутствует или не в ожидаемом формате - берём сообщение по статусу
-    }
-
-    return HTTP_ERROR_MESSAGES[response.status] ?? DEFAULT_ERROR_MESSAGE;
-  }
-
-  private parsePayload<T>(data: string): T | null {
-    try {
-      return JSON.parse(data) as T;
-    } catch {
-      return null;
+      return byStatus;
     }
   }
 
   private isEventStream(response: Response): boolean {
-    return response.headers.get(HttpHeader.CONTENT_TYPE)?.includes(ContentTypeHeader.EVENT_STREAM) ?? false;
+    const contentType = response.headers.get(HttpHeader.CONTENT_TYPE);
+
+    return contentType?.includes(ContentTypeHeader.EVENT_STREAM) ?? false;
   }
 
   private isAborted(error: unknown): boolean {

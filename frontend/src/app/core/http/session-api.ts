@@ -19,7 +19,11 @@ export class SessionApi {
   private readonly apiClient = inject(ApiClient);
   private readonly sseClient = inject(SseClient);
 
-  create(topicName: TopicName, mode: LearningMode, sessionLength: SessionLength): Observable<Session> {
+  create(
+    topicName: TopicName,
+    mode: LearningMode,
+    sessionLength: SessionLength,
+  ): Observable<Session> {
     return this.apiClient.post<Session>(ApiPath.SESSIONS, { topicName, mode, sessionLength });
   }
 
@@ -43,6 +47,9 @@ export class SessionApi {
 
   /**
    * Ответ с оценкой от модели: она приходит потоком по мере генерации.
+   * В отличие от остальных методов возвращает не Observable, а поток с колбэками:
+   * у него три взаимоисключающих финала, и объединять их в один тип значило бы
+   * заставить вызывающий код разбирать события ветвлением.
    */
   streamAnswer(sessionId: string, request: AnswerRequest, callbacks: SseCallbacks): SseStream {
     return this.sseClient.stream(ApiPath.answersStream(sessionId), request, callbacks);
