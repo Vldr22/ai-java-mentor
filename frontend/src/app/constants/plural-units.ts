@@ -17,23 +17,23 @@ export const CONTENT_TYPE_UNITS: Record<ContentType, PluralForms> = {
   [ContentType.THEORY]: {
     one: 'вопрос',
     few: 'вопроса',
-    many: 'вопросов'
+    many: 'вопросов',
   },
   [ContentType.CODE_REVIEW]: {
     one: 'задача',
     few: 'задачи',
-    many: 'задач'
+    many: 'задач',
   },
 };
 
 export const TOPIC_UNITS: PluralForms = {
   one: 'тема',
   few: 'темы',
-  many: 'тем'
+  many: 'тем',
 };
 
 export const SESSION_UNITS: PluralForms = {
   one: 'сессия',
   few: 'сессии',
-  many: 'сессий'
+  many: 'сессий',
 };

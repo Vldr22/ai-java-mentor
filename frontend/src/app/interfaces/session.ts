@@ -46,7 +46,9 @@ export function isSessionResult(value: unknown): value is SessionResult {
 
   const candidate = value as Partial<SessionResult>;
 
-  return typeof candidate.sessionId === 'string'
-    && typeof candidate.mode === 'string'
-    && Array.isArray(candidate.answers);
+  return (
+    typeof candidate.sessionId === 'string' &&
+    typeof candidate.mode === 'string' &&
+    Array.isArray(candidate.answers)
+  );
 }

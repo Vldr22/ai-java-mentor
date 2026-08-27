@@ -19,7 +19,7 @@ export interface ConfirmDialogData {
   selector: 'ajm-confirm-dialog',
   templateUrl: './confirm-dialog.html',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonModule, MatDialogModule]
+  imports: [MatButtonModule, MatDialogModule],
 })
 export class ConfirmDialog {
   protected readonly data = inject<ConfirmDialogData>(MAT_DIALOG_DATA);

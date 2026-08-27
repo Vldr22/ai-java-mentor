@@ -4,41 +4,41 @@
 
 :root {
   // Поверхности
-  --bg:           #0f1117;
-  --surface:      #171a24;
-  --surface-2:    #1e2230;
-  --border:       #222630;
+  --bg: #0f1117;
+  --surface: #171a24;
+  --surface-2: #1e2230;
+  --border: #222630;
   --border-hover: #2e3240;
 
   // Основные
-  --accent:       #e8923a;
+  --accent: #e8923a;
   --accent-hover: #f0a050;
   --accent-muted: color-mix(in srgb, #e8923a 12%, transparent);
-  --ai:           #6ee7b7;
-  --ai-muted:     color-mix(in srgb, #6ee7b7 8%, transparent);
+  --ai: #6ee7b7;
+  --ai-muted: color-mix(in srgb, #6ee7b7 8%, transparent);
 
   // Текст
-  --text:        #BFBFBF;
+  --text: #BFBFBF;
   --text-strong: #e8e8e8;
-  --muted:       #8b949e;
-  --dim:         #6b7280;
+  --muted: #8b949e;
+  --dim: #6b7280;
 
   // Служебные
-  --success:       #34d399;
+  --success: #34d399;
   --success-muted: color-mix(in srgb, #34d399 10%, transparent);
-  --warning:       #d97706;
+  --warning: #d97706;
   --warning-muted: color-mix(in srgb, #d97706 10%, transparent);
-  --error:         #f87171;
-  --error-muted:   color-mix(in srgb, #f87171 10%, transparent);
+  --error: #f87171;
+  --error-muted: color-mix(in srgb, #f87171 10%, transparent);
 
   // Типографика
-  --font-mono:    'JetBrains Mono', monospace;
+  --font-mono: 'JetBrains Mono', monospace;
   --font-display: 'Unbounded', sans-serif;
-  --font-text:    system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-text: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
 
   // Формы
   --radius-sm: 7px;
-  --radius:    10px;
+  --radius: 10px;
   --radius-lg: 14px;
 
   // Размеры шрифта
@@ -50,11 +50,11 @@
   --font-size-2xl: 16px;
 
   // Отступы
-  --spacing-xs:  4px;
-  --spacing-sm:  8px;
-  --spacing-md:  16px;
-  --spacing-lg:  24px;
-  --spacing-xl:  32px;
+  --spacing-xs: 4px;
+  --spacing-sm: 8px;
+  --spacing-md: 16px;
+  --spacing-lg: 24px;
+  --spacing-xl: 32px;
   --spacing-2xl: 40px;
 
   // Иконки
@@ -64,7 +64,7 @@
 
   // Поля страницы и карточек. Вынесены отдельно от шкалы отступов:
   // на узком экране ужимаются только они, расстояния между элементами остаются.
-  --page-padding:  var(--spacing-xl);
+  --page-padding: var(--spacing-xl);
   --block-padding: var(--spacing-lg);
 }
 
@@ -72,7 +72,7 @@
 // Всё остальное перестраивается само - сетки, переносы и прокрутка блоков кода.
 @media (max-width: 600px) {
   :root {
-    --page-padding:  var(--spacing-md);
+    --page-padding: var(--spacing-md);
     --block-padding: var(--spacing-md);
   }
 }

@@ -32,6 +32,14 @@ a {
 }
 
 // Оценка ответа: цвет отражает уровень результата (см. score.utils).
-.score--high { color: var(--success); }
-.score--mid  { color: var(--warning); }
-.score--low  { color: var(--error); }
+.score--high {
+  color: var(--success);
+}
+
+.score--mid {
+  color: var(--warning);
+}
+
+.score--low {
+  color: var(--error);
+}

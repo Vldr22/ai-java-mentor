@@ -4,21 +4,18 @@ import { AppRoute, RouteParam } from '@config/routes';
 export const routes: Routes = [
   {
     path: AppRoute.HOME,
-    loadComponent: () =>
-      import('./pages/home-page/home-page').then(m => m.HomePage)
+    loadComponent: () => import('./pages/home-page/home-page').then((m) => m.HomePage),
   },
   {
     path: `${AppRoute.SESSION}/:${RouteParam.SESSION_ID}`,
-    loadComponent: () =>
-      import('./pages/session-page/session-page').then(m => m.SessionPage)
+    loadComponent: () => import('./pages/session-page/session-page').then((m) => m.SessionPage),
   },
   {
     path: `${AppRoute.STATS}/:${RouteParam.TOPIC_NAME}`,
-    loadComponent: () =>
-      import('./pages/stats-page/stats-page').then(m => m.StatsPage)
+    loadComponent: () => import('./pages/stats-page/stats-page').then((m) => m.StatsPage),
   },
   {
     path: AppRoute.WILDCARD,
-    redirectTo: AppRoute.HOME
-  }
+    redirectTo: AppRoute.HOME,
+  },
 ];
