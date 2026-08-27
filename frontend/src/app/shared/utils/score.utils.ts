@@ -1,4 +1,5 @@
 import { MAX_SCORE, SCORE_CLASSES, SCORE_THRESHOLDS } from '@constants/score';
+import { toPercent } from '@shared/utils/percent.utils';
 
 /**
  * Класс оформления по уровню оценки.
@@ -19,7 +20,7 @@ export function getScoreClass(score: number): string {
  * Доля от максимального балла в процентах - для шкал прогресса.
  */
 export function toScorePercent(score: number): number {
-  return (score / MAX_SCORE) * 100;
+  return toPercent(score, MAX_SCORE);
 }
 
 /**

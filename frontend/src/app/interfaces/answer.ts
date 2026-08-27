@@ -33,9 +33,11 @@ export type AnswerRequest = StreamingAnswerRequest | FlashcardAnswerRequest;
 
 /**
  * Проверяет, что режим оценивается моделью, а не самооценкой.
+ * Режимы перечислены явно: утверждение о типе компилятор не проверяет,
+ * и правило «всё, кроме карточек» молча пропустило бы новый режим без потока.
  */
 export function isStreamingMode(mode: LearningMode): mode is StreamingMode {
-  return mode !== LearningMode.FLASHCARD;
+  return mode === LearningMode.QUIZ || mode === LearningMode.CODE_REVIEW;
 }
 
 /**

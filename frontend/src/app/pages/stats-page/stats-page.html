@@ -46,7 +46,7 @@
 
             @if (isFlashcard()) {
               <mat-icon class="answer-row__mark" [class]="answer.scoreClass">
-                {{ answer.isKnown ? 'check_circle' : 'cancel' }}
+                {{ answer.isKnown ? icons.KNOWN : icons.UNKNOWN }}
               </mat-icon>
             } @else {
               <span class="answer-row__score" [class]="answer.scoreClass">{{ answer.scoreLabel }}</span>

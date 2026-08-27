@@ -13,12 +13,10 @@ import { NotificationService } from '@core/services/notification.service';
 import { StreamingAnswerRequest, isStreamingMode } from '@interfaces/answer';
 import { Question } from '@interfaces/question';
 import { PartialFeedback, parsePartialFeedback } from '@shared/utils/feedback-parser.utils';
+import { toPercent } from '@shared/utils/percent.utils';
 
 /** Как часто пересобирается оценка из накопленного потока. */
 const FEEDBACK_REFRESH_MS = 60;
-
-/** Перевод доли в проценты для шкалы прогресса. */
-const PERCENT_MULTIPLIER = 100;
 
 /**
  * Что показывает страница сессии.
@@ -100,9 +98,7 @@ export const SessionStore = signalStore(
     progress: computed(() => {
       const maxQuestions = store.maxQuestions();
 
-      return maxQuestions === null || maxQuestions === 0
-        ? 0
-        : (store.questionNumber() / maxQuestions) * PERCENT_MULTIPLIER;
+      return maxQuestions === null ? 0 : toPercent(store.questionNumber(), maxQuestions);
     }),
 
     /** Подпись счётчика: общее число известно не всегда. */
