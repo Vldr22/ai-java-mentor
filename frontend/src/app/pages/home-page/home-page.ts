@@ -99,7 +99,7 @@ export class HomePage {
    */
   private readonly topicStats = resource({
     params: () => ({ contentType: this.contentType() }),
-    loader: ({ params }) => firstValueFrom(this.topicStatsApi.findAll(params.contentType)),
+    loader: ({ params }) => this.loadStats(params.contentType),
     defaultValue: [] as TopicStats[],
   });
 
@@ -156,6 +156,19 @@ export class HomePage {
             session.sessionLength,
           ),
       });
+  }
+
+  /**
+   * Отказ запроса не считается сбоем страницы: темы известны из справочника,
+   * неизвестна только статистика. Поэтому вместо ошибки - пустая статистика,
+   * и карточки показываются как непройденные. О самой ошибке сообщает перехватчик.
+   */
+  private async loadStats(contentType: ContentType): Promise<TopicStats[]> {
+    try {
+      return await firstValueFrom(this.topicStatsApi.findAll(contentType));
+    } catch {
+      return [];
+    }
   }
 
   private toTopicGroupView(category: TopicCategory): TopicGroupView {

@@ -24,7 +24,7 @@ app:
     max-page-size: 100
 
   rate-limit:
-    capacity: 60
+    capacity: 1000
     refill-duration: 1h
 
   rate-limit-login:
