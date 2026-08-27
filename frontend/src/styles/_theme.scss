@@ -57,3 +57,23 @@ mat-icon.mat-icon {
   line-height: 1;
   user-select: none;
 }
+
+// Вид компонентов Material в приложении. Это часть темы, а не раскладки:
+// страницы задают, где элемент стоит, но не как он выглядит.
+mat-progress-bar {
+  --mat-progress-bar-track-color: var(--surface-2);
+  --mat-progress-bar-active-indicator-color: var(--accent);
+  --mat-progress-bar-track-height: 3px;
+  --mat-progress-bar-track-shape: 2px;
+}
+
+mat-form-field {
+  --mat-form-field-container-text-font: var(--font-mono), monospace;
+  --mat-form-field-container-text-size: var(--font-size-lg);
+  --mat-form-field-subscript-text-size: var(--font-size-xs);
+  --mdc-outlined-text-field-outline-color: var(--border);
+  --mdc-outlined-text-field-hover-outline-color: var(--border-hover);
+  --mdc-outlined-text-field-focus-outline-color: var(--accent);
+  --mdc-outlined-text-field-input-text-color: var(--text);
+  --mdc-outlined-text-field-input-text-placeholder-color: var(--dim);
+}

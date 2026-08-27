@@ -33,3 +33,20 @@ export interface AnsweredQuestionSummary {
 export interface SessionResult extends Session {
   answers: AnsweredQuestionSummary[];
 }
+
+/**
+ * Проверяет, что значение похоже на итоги сессии.
+ * Нужна на границе с состоянием перехода: после перезагрузки страницы
+ * его восстанавливает браузер, и содержимое там может быть любым.
+ */
+export function isSessionResult(value: unknown): value is SessionResult {
+  if (value === null || typeof value !== 'object') {
+    return false;
+  }
+
+  const candidate = value as Partial<SessionResult>;
+
+  return typeof candidate.sessionId === 'string'
+    && typeof candidate.mode === 'string'
+    && Array.isArray(candidate.answers);
+}

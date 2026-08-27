@@ -15,13 +15,15 @@ export const errorInterceptor: HttpInterceptorFn = (req, next) => {
       }
 
       return throwError(() => error);
-    })
+    }),
   );
 };
 
 function toMessage(error: HttpErrorResponse): string {
-  return error.error?.problemDetail?.detail
-    ?? error.error?.message
-    ?? HTTP_ERROR_MESSAGES[error.status]
-    ?? DEFAULT_ERROR_MESSAGE;
+  return (
+    error.error?.problemDetail?.detail ??
+    error.error?.message ??
+    HTTP_ERROR_MESSAGES[error.status] ??
+    DEFAULT_ERROR_MESSAGE
+  );
 }

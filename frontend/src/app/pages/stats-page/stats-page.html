@@ -8,8 +8,8 @@
 
   <div class="stats__content">
     <div class="stats__title-block">
-      <h1 class="stats__title">{{ topic() }}</h1>
-      @if (session()) {
+      <h1 class="stats__title">{{ topicName() }}</h1>
+      @if (sessionResult()) {
         <p class="stats__subtitle">{{ labels.SESSION_FINISHED }}</p>
       } @else if (topicSummary()) {
         <p class="stats__subtitle">{{ topicSummary() }}</p>
@@ -28,7 +28,7 @@
           [value]="scoreProgress()"/>
       </div>
 
-      @if (session()) {
+      @if (sessionResult()) {
         <div class="stat-card">
           <div class="stat-card__value stat-card__value--questions">{{ answeredCount() }}</div>
           <div class="stat-card__label">{{ answeredLabel() }}</div>
@@ -53,7 +53,7 @@
           </div>
         }
       </div>
-    } @else if (!session()) {
+    } @else if (!sessionResult()) {
       <p class="stats__empty">{{ labels.RESULTS_NOT_RESTORED }}</p>
     }
 

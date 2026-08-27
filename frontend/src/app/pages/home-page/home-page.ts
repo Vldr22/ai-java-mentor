@@ -1,26 +1,36 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, computed, inject, resource, signal } from '@angular/core';
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  computed,
+  inject,
+  resource,
+  signal,
+} from '@angular/core';
+
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatButtonToggleChange, MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
-import { firstValueFrom } from 'rxjs';
-import { CONTENT_TYPE_UNITS, TOPIC_UNITS } from '@constants/plural-units';
-import { TOPIC_LABELS } from '@pages/home-page/topic-labels';
+import { finalize, firstValueFrom } from 'rxjs';
 import {
   LEARNING_MODE_OPTIONS,
   SESSION_LENGTH_FALLBACK_LABELS,
-  SESSION_LENGTH_OPTIONS
+  SESSION_LENGTH_OPTIONS,
 } from '@config/session-options';
 import { TOPIC_CATEGORIES, TOPIC_OPTIONS, TopicCategory, TopicOption } from '@config/topics';
-import { LearningMode, contentTypeOf } from '@enums/learning-mode';
-import { SessionLength } from '@enums/session-length';
+import { CONTENT_TYPE_UNITS, TOPIC_UNITS } from '@constants/plural-units';
+import { ContentType } from '@enums/content-type';
+import { LearningMode, contentTypeOf, isLearningMode } from '@enums/learning-mode';
+import { SessionLength, isSessionLength } from '@enums/session-length';
 import { TopicName } from '@enums/topic-name';
-import { ConfigService } from '@core/services/config.service';
-import { NavigationService } from '@core/services/navigation.service';
 import { SessionApi } from '@core/http/session-api';
 import { TopicStatsApi } from '@core/http/topic-stats-api';
+import { ConfigService } from '@core/services/config.service';
+import { NavigationService } from '@core/services/navigation.service';
 import { TopicStats } from '@interfaces/topic-stats';
+import { HOME_LABELS } from '@pages/home-page/home-labels';
 import { pluralize } from '@shared/utils/plural.utils';
 import { toScorePercent } from '@shared/utils/score.utils';
 import { toStatsSummary } from '@shared/utils/topic-stats.utils';
@@ -58,7 +68,7 @@ interface SessionLengthView {
   templateUrl: './home-page.html',
   styleUrl: './home-page.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [MatButtonToggleModule, MatIconModule, MatProgressBarModule, MatRippleModule]
+  imports: [MatButtonToggleModule, MatIconModule, MatProgressBarModule, MatRippleModule],
 })
 export class HomePage {
   private readonly sessionApi = inject(SessionApi);
@@ -67,8 +77,8 @@ export class HomePage {
   private readonly navigationService = inject(NavigationService);
   private readonly destroyRef = inject(DestroyRef);
 
+  protected readonly labels = HOME_LABELS;
   protected readonly learningModeOptions = LEARNING_MODE_OPTIONS;
-  protected readonly labels = TOPIC_LABELS;
 
   protected readonly selectedMode = signal(LearningMode.QUIZ);
 
@@ -77,6 +87,7 @@ export class HomePage {
    * поэтому первый запуск проходит без отказа по лимитам.
    */
   protected readonly selectedLength = signal(SessionLength.SHORT);
+
   protected readonly isCreatingSession = signal(false);
 
   private readonly contentType = computed(() => contentTypeOf(this.selectedMode()));
@@ -88,66 +99,81 @@ export class HomePage {
   private readonly topicStats = resource({
     params: () => ({ contentType: this.contentType() }),
     loader: ({ params }) => firstValueFrom(this.topicStatsApi.findAll(params.contentType)),
-    defaultValue: [] as TopicStats[]
+    defaultValue: [] as TopicStats[],
   });
+
+  private readonly statsByTopic = computed(
+    () => new Map(this.topicStats.value().map((stats) => [stats.topicName, stats])),
+  );
 
   protected readonly isStatsLoading = this.topicStats.isLoading;
 
-  private readonly statsByTopic = computed(() =>
-    new Map(this.topicStats.value().map(stats => [stats.topicName, stats])));
+  protected readonly topicGroups = computed<TopicGroupView[]>(() =>
+    Object.values(TOPIC_CATEGORIES)
+      .map((category) => this.toTopicGroupView(category))
+      .filter((group) => group.topics.length > 0),
+  );
 
-  protected readonly topicGroups = computed<TopicGroupView[]>(() => {
-    const contentType = this.contentType();
-    const statsByTopic = this.statsByTopic();
+  protected readonly sessionLengths = computed<SessionLengthView[]>(() =>
+    SESSION_LENGTH_OPTIONS.map((length) => this.toSessionLengthView(length)),
+  );
 
-    return Object.values(TOPIC_CATEGORIES)
-      .map(category => {
-        const topics = TOPIC_OPTIONS
-          .filter(option => option.category === category && option.contentTypes.includes(contentType))
-          .map(option => this.toTopicView(option, statsByTopic.get(option.name) ?? null));
-
-        return {
-          category,
-          topics,
-          topicsLabel: pluralize(topics.length, TOPIC_UNITS.one, TOPIC_UNITS.few, TOPIC_UNITS.many)
-        };
-      })
-      .filter(group => group.topics.length > 0);
-  });
-
-  protected readonly sessionLengths = computed<SessionLengthView[]>(() => {
-    const contentType = this.contentType();
-    const units = CONTENT_TYPE_UNITS[contentType];
-
-    return SESSION_LENGTH_OPTIONS.map(length => {
-      const maxQuestions = this.configService.maxQuestions(length, contentType);
-
-      return {
-        length,
-        label: maxQuestions === null
-          ? SESSION_LENGTH_FALLBACK_LABELS[length]
-          : pluralize(maxQuestions, units.one, units.few, units.many)
-      };
-    });
-  });
-
-  protected selectMode(mode: LearningMode): void {
-    this.selectedMode.set(mode);
+  /**
+   * Переключатель Material отдаёт значение нетипизированным,
+   * поэтому режим и длина проверяются, а не принимаются на веру.
+   */
+  protected selectMode(event: MatButtonToggleChange): void {
+    if (isLearningMode(event.value)) {
+      this.selectedMode.set(event.value);
+    }
   }
 
-  protected selectLength(length: SessionLength): void {
-    this.selectedLength.set(length);
+  protected selectLength(event: MatButtonToggleChange): void {
+    if (isSessionLength(event.value)) {
+      this.selectedLength.set(event.value);
+    }
   }
 
+  /**
+   * Создаёт сессию и переходит к ней. Признак работы снимается в любом исходе:
+   * при отказе - чтобы дать повторить, при успехе - на случай несостоявшегося перехода.
+   */
   protected startSession(topicName: TopicName): void {
     this.isCreatingSession.set(true);
 
-    this.sessionApi.create(topicName, this.selectedMode(), this.selectedLength())
-      .pipe(takeUntilDestroyed(this.destroyRef))
+    this.sessionApi
+      .create(topicName, this.selectedMode(), this.selectedLength())
+      .pipe(
+        takeUntilDestroyed(this.destroyRef),
+        finalize(() => this.isCreatingSession.set(false)),
+      )
       .subscribe({
-        next: session => this.navigationService.goToSession(session.sessionId, session.mode, session.sessionLength),
-        error: () => this.isCreatingSession.set(false)
+        next: (session) =>
+          this.navigationService.goToSession(
+            session.sessionId,
+            session.mode,
+            session.sessionLength,
+          ),
       });
+  }
+
+  private toTopicGroupView(category: TopicCategory): TopicGroupView {
+    const topics = this.toCategoryTopics(category);
+
+    return {
+      category,
+      topics,
+      topicsLabel: pluralize(topics.length, TOPIC_UNITS.one, TOPIC_UNITS.few, TOPIC_UNITS.many),
+    };
+  }
+
+  private toCategoryTopics(category: TopicCategory): TopicView[] {
+    const contentType = this.contentType();
+    const statsByTopic = this.statsByTopic();
+
+    return TOPIC_OPTIONS.filter(
+      (option) => option.category === category && option.contentTypes.includes(contentType),
+    ).map((option) => this.toTopicView(option, statsByTopic.get(option.name) ?? null));
   }
 
   private toTopicView(option: TopicOption, stats: TopicStats | null): TopicView {
@@ -158,7 +184,26 @@ export class HomePage {
       label: option.label,
       score,
       progress: score === null ? 0 : toScorePercent(score),
-      summary: stats === null ? TOPIC_LABELS.NEW : toStatsSummary(stats)
+      summary: stats === null ? this.labels.NEW_TOPIC : toStatsSummary(stats),
     };
+  }
+
+  private toSessionLengthView(length: SessionLength): SessionLengthView {
+    const contentType = this.contentType();
+    const maxQuestions = this.configService.maxQuestions(length, contentType);
+
+    return {
+      length,
+      label:
+        maxQuestions === null
+          ? SESSION_LENGTH_FALLBACK_LABELS[length]
+          : this.toQuestionsLabel(maxQuestions, contentType),
+    };
+  }
+
+  private toQuestionsLabel(count: number, contentType: ContentType): string {
+    const units = CONTENT_TYPE_UNITS[contentType];
+
+    return pluralize(count, units.one, units.few, units.many);
   }
 }

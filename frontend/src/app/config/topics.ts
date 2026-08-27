@@ -5,6 +5,9 @@ import { TopicName } from '@enums/topic-name';
  * Категория тем: определяет группу на главной, её иконку и цветовое оформление.
  */
 export interface TopicCategory {
+  /** Постоянный идентификатор группы; по нему список различает элементы при перерисовке. */
+  id: string;
+
   label: string;
   icon: string;
   cssClass: string;
@@ -34,26 +37,31 @@ const THEORY_AND_CODE_REVIEW: ContentType[] = [ContentType.THEORY, ContentType.C
  */
 export const TOPIC_CATEGORIES = {
   JAVA_CORE: {
+    id: 'java-core',
     label: 'Java Core',
     icon: 'code',
     cssClass: 'java-core',
   },
   SPRING: {
+    id: 'spring',
     label: 'Spring',
     icon: 'eco',
     cssClass: 'spring',
   },
   DATABASE: {
+    id: 'database',
     label: 'Database',
     icon: 'storage',
     cssClass: 'database',
   },
   ARCHITECTURE: {
+    id: 'architecture',
     label: 'Architecture',
     icon: 'hub',
     cssClass: 'architecture',
   },
   TOOLS: {
+    id: 'tools',
     label: 'Tools',
     icon: 'terminal',
     cssClass: 'tools',

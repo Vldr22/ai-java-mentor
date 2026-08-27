@@ -18,13 +18,22 @@
     letter-spacing: -1px;
   }
 
-  &__title-ai { color: var(--ai); }
-  &__title-java { color: var(--accent); }
-  &__title-mentor { color: var(--muted); }
+  &__title-ai {
+    color: var(--ai);
+  }
+
+  &__title-java {
+    color: var(--accent);
+  }
+
+  &__title-mentor {
+    color: var(--muted);
+  }
 
   &__subtitle {
-    font-size: var(--font-size-md);
+    font-size: var(--font-size-2xl);
     color: var(--muted);
+    line-height: 1.5;
   }
 
   &__controls {
@@ -180,11 +189,6 @@
   }
 
   &__progress {
-    --mat-progress-bar-track-color: var(--surface-2);
-    --mat-progress-bar-active-indicator-color: var(--accent);
-    --mat-progress-bar-track-height: 3px;
-    --mat-progress-bar-track-shape: 2px;
-
     margin-bottom: 6px;
   }
 
@@ -203,16 +207,20 @@
 }
 
 @keyframes shimmer {
-  0% { background-position: -200% 0; }
-  100% { background-position: 200% 0; }
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
 }
 
 .skeleton {
   background: linear-gradient(
-      90deg,
-      var(--surface-2) 25%,
-      var(--border-hover) 50%,
-      var(--surface-2) 75%
+    90deg,
+    var(--surface-2) 25%,
+    var(--border-hover) 50%,
+    var(--surface-2) 75%
   );
   background-size: 200% 100%;
   animation: shimmer 1.5s infinite;

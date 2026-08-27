@@ -53,12 +53,6 @@
     font-size: var(--font-size-md);
   }
 
-  &__progress {
-    --mat-progress-bar-track-color: var(--surface-2);
-    --mat-progress-bar-active-indicator-color: var(--accent);
-    --mat-progress-bar-track-height: 3px;
-    --mat-progress-bar-track-shape: 2px;
-  }
 }
 
 .question-card {

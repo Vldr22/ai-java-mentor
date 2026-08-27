@@ -13,15 +13,6 @@
 
   &__field {
     width: 100%;
-
-    --mat-form-field-container-text-font: var(--font-mono), monospace;
-    --mat-form-field-container-text-size: var(--font-size-lg);
-    --mdc-outlined-text-field-outline-color: var(--border);
-    --mdc-outlined-text-field-hover-outline-color: var(--border-hover);
-    --mdc-outlined-text-field-focus-outline-color: var(--accent);
-    --mdc-outlined-text-field-input-text-color: var(--text);
-    --mdc-outlined-text-field-input-text-placeholder-color: var(--dim);
-    --mat-form-field-subscript-text-size: var(--font-size-xs);
   }
 
   &__submit {
