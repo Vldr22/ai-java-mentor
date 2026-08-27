@@ -1,7 +1,7 @@
 .session {
   max-width: 800px;
   margin: 0 auto;
-  padding: var(--spacing-xl);
+  padding: var(--page-padding);
 
   &__status {
     display: flex;
@@ -59,7 +59,7 @@
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  padding: var(--spacing-lg) var(--spacing-xl);
+  padding: var(--block-padding);
   display: flex;
   flex-direction: column;
   gap: var(--spacing-sm);

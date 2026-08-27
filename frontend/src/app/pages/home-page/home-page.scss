@@ -1,7 +1,7 @@
 .home {
   max-width: 1140px;
   margin: 0 auto;
-  padding: var(--spacing-xl);
+  padding: var(--page-padding);
 
   &__header {
     text-align: center;
@@ -14,7 +14,7 @@
 
   &__title {
     font-family: var(--font-display), sans-serif;
-    font-size: 28px;
+    font-size: clamp(20px, 6vw, 28px);
     letter-spacing: -1px;
   }
 
