@@ -1,3 +1,18 @@
+import { LearningMode } from '@enums/learning-mode';
+
+const STATS_NOT_SAVED = 'Прогресс этой сессии не сохранится в статистику.';
+const RESULTS_NOT_SHOWN = 'Итоги сессии не будут показаны.';
+
+/**
+ * Цена обрыва сессии разная по режимам: в карточках самооценка в статистику не идёт,
+ * теряется только итоговая страница с разбором пройденного.
+ */
+export const LEAVE_MESSAGES: Record<LearningMode, string> = {
+  [LearningMode.QUIZ]: STATS_NOT_SAVED,
+  [LearningMode.CODE_REVIEW]: STATS_NOT_SAVED,
+  [LearningMode.FLASHCARD]: RESULTS_NOT_SHOWN,
+};
+
 /**
  * Подписи на странице сессии.
  */
@@ -17,7 +32,6 @@ export const SESSION_LABELS = {
   LEAVE: 'Прервать сессию',
   FINISH: 'Завершить',
   LEAVE_TITLE: 'Прервать сессию?',
-  LEAVE_MESSAGE: 'Прогресс этой сессии не сохранится в статистику.',
   LEAVE_CONFIRM: 'Прервать',
   LEAVE_CANCEL: 'Отмена',
 } as const;

@@ -21,7 +21,7 @@ import { NavigationService } from '@core/services/navigation.service';
 import { CodeReview } from '@pages/session-page/components/code-review/code-review';
 import { Flashcard } from '@pages/session-page/components/flashcard/flashcard';
 import { Quiz } from '@pages/session-page/components/quiz/quiz';
-import { SESSION_LABELS } from '@pages/session-page/session-labels';
+import { LEAVE_MESSAGES, SESSION_LABELS } from '@pages/session-page/session-labels';
 import { SessionStore, SessionView } from '@pages/session-page/session-store';
 import { ConfirmDialog, ConfirmDialogData } from '@shared/ui/confirm-dialog/confirm-dialog';
 
@@ -98,16 +98,19 @@ export class SessionPage implements OnInit, OnDestroy {
 
   /**
    * Выход без ответов не требует подтверждения: терять нечего.
+   * Без режима сессия ещё не начиналась - тот же случай.
    */
   protected requestLeave(): void {
-    if (!this.store.hasAnswers()) {
+    const mode = this.store.mode();
+
+    if (mode === null || !this.store.hasAnswers()) {
       this.store.leave();
       return;
     }
 
     const data: ConfirmDialogData = {
       title: this.labels.LEAVE_TITLE,
-      message: this.labels.LEAVE_MESSAGE,
+      message: LEAVE_MESSAGES[mode],
       confirmLabel: this.labels.LEAVE_CONFIRM,
       cancelLabel: this.labels.LEAVE_CANCEL,
     };
