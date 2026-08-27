@@ -1,11 +1,14 @@
 import { Injectable } from '@angular/core';
 import { createParser, type EventSourceMessage } from 'eventsource-parser';
-import { ABORT_ERROR_NAME, ContentTypeHeader, HttpHeader, NO_CONNECTION_STATUS } from '@constants/http';
-import { DEFAULT_ERROR_MESSAGE, HTTP_ERROR_MESSAGES } from '@constants/messages';
+import { DEFAULT_ERROR_MESSAGE, HTTP_ERROR_MESSAGES, NO_CONNECTION_STATUS } from '@constants/error-messages';
+import { ContentTypeHeader, HttpHeader } from '@constants/http-headers';
 import { SseEventName } from '@constants/sse-events';
 import { SseCallbacks, SseStream } from '@core/sse/sse-stream';
 import { CommonResponse } from '@interfaces/common-response';
 import { environment } from '@env/environment';
+
+/** Имя ошибки, которой fetch сообщает об отмене запроса. */
+const ABORT_ERROR_NAME = 'AbortError';
 
 interface CompletePayload {
   sessionCompleted: boolean;

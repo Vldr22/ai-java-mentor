@@ -9,11 +9,12 @@ export interface Session {
   sessionId: string;
   topicName: TopicName;
   mode: LearningMode;
-  sessionLength?: SessionLength;
+  sessionLength: SessionLength;
 
   /** Сколько вопросов уже отвечено, а не запланировано на сессию. */
   totalQuestions: number;
 
+  /** Появляется только у завершённой сессии. */
   averageScore?: number;
 }
 

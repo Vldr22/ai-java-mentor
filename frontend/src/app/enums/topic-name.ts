@@ -50,3 +50,11 @@ export enum TopicName {
   CI_CD = 'CI_CD',
   LOGGING = 'LOGGING',
 }
+
+/**
+ * Проверяет, что значение - известная тема.
+ * Нужна на границе с внешним миром: тема приходит из адреса страницы.
+ */
+export function isTopicName(value: unknown): value is TopicName {
+  return Object.values(TopicName).includes(value as TopicName);
+}

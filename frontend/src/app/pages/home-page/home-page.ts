@@ -5,8 +5,8 @@ import { MatRippleModule } from '@angular/material/core';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
-import { CONTENT_TYPE_UNITS, SESSION_UNITS, QUESTION_UNITS, TOPIC_UNITS } from '@constants/plural-units';
-import { TOPIC_LABELS } from '@constants/topic-labels';
+import { CONTENT_TYPE_UNITS, TOPIC_UNITS } from '@constants/plural-units';
+import { TOPIC_LABELS } from '@pages/home-page/topic-labels';
 import {
   LEARNING_MODE_OPTIONS,
   SESSION_LENGTH_FALLBACK_LABELS,
@@ -23,6 +23,7 @@ import { TopicStatsApi } from '@core/http/topic-stats-api';
 import { TopicStats } from '@interfaces/topic-stats';
 import { pluralize } from '@shared/utils/plural.utils';
 import { toScorePercent } from '@shared/utils/score.utils';
+import { toStatsSummary } from '@shared/utils/topic-stats.utils';
 
 /**
  * Тема с накопленной статистикой и готовыми к показу подписями.
@@ -157,14 +158,7 @@ export class HomePage {
       label: option.label,
       score,
       progress: score === null ? 0 : toScorePercent(score),
-      summary: stats === null ? TOPIC_LABELS.NEW : this.toStatsSummary(stats)
+      summary: stats === null ? TOPIC_LABELS.NEW : toStatsSummary(stats)
     };
-  }
-
-  private toStatsSummary(stats: TopicStats): string {
-    const sessions = pluralize(stats.totalSessions, SESSION_UNITS.one, SESSION_UNITS.few, SESSION_UNITS.many);
-    const questions = pluralize(stats.totalQuestions, QUESTION_UNITS.one, QUESTION_UNITS.few, QUESTION_UNITS.many);
-
-    return `${sessions} · ${questions}`;
   }
 }

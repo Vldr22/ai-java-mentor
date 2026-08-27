@@ -20,6 +20,12 @@ export interface TopicOption {
   contentTypes: ContentType[];
 }
 
+/**
+ * Описание темы без её имени - имя задаётся ключом справочника,
+ * поэтому разойтись эти два значения не могут.
+ */
+type TopicDescription = Omit<TopicOption, 'name'>;
+
 const THEORY_ONLY: ContentType[] = [ContentType.THEORY];
 const THEORY_AND_CODE_REVIEW: ContentType[] = [ContentType.THEORY, ContentType.CODE_REVIEW];
 
@@ -55,239 +61,209 @@ export const TOPIC_CATEGORIES = {
 } as const satisfies Record<string, TopicCategory>;
 
 /**
- * Темы с подписями и поддерживаемыми типами контента.
- * Состав тем зеркалит бэкенд, набор для код-ревью - секцию code-review в topics.yml.
+ * Описания всех тем. Тип требует запись для каждого значения перечисления:
+ * тема, добавленная на бэкенде, не соберётся, пока ей не задали подпись и категорию.
+ * Набор для код-ревью зеркалит секцию code-review в topics.yml.
  */
-export const TOPIC_OPTIONS: TopicOption[] = [
+const TOPICS: Record<TopicName, TopicDescription> = {
   // Java Core
-  {
-    name: TopicName.OOP,
+  [TopicName.OOP]: {
     label: 'OOP & SOLID',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.COLLECTIONS,
+  [TopicName.COLLECTIONS]: {
     label: 'Collections',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.MULTITHREADING,
+  [TopicName.MULTITHREADING]: {
     label: 'Multithreading',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.JVM,
+  [TopicName.JVM]: {
     label: 'JVM',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.GENERICS,
+  [TopicName.GENERICS]: {
     label: 'Generics',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.EXCEPTIONS,
+  [TopicName.EXCEPTIONS]: {
     label: 'Exceptions',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.STREAMS,
+  [TopicName.STREAMS]: {
     label: 'Streams',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.STRINGS,
+  [TopicName.STRINGS]: {
     label: 'Strings',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.COMPARABLE_COMPARATOR,
+  [TopicName.COMPARABLE_COMPARATOR]: {
     label: 'Comparable & Comparator',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.WRAPPERS,
+  [TopicName.WRAPPERS]: {
     label: 'Wrappers & Primitives',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.KEYWORDS,
+  [TopicName.KEYWORDS]: {
     label: 'Keywords',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.MODERN_JAVA,
+  [TopicName.MODERN_JAVA]: {
     label: 'Modern Java',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.MAVEN,
+  [TopicName.MAVEN]: {
     label: 'Maven',
     category: TOPIC_CATEGORIES.JAVA_CORE,
     contentTypes: THEORY_ONLY
   },
 
   // Spring
-  {
-    name: TopicName.SPRING_CORE,
+  [TopicName.SPRING_CORE]: {
     label: 'Spring Core',
     category: TOPIC_CATEGORIES.SPRING,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.SPRING_BOOT,
+  [TopicName.SPRING_BOOT]: {
     label: 'Spring Boot',
     category: TOPIC_CATEGORIES.SPRING,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.SPRING_DATA,
+  [TopicName.SPRING_DATA]: {
     label: 'Spring Data',
     category: TOPIC_CATEGORIES.SPRING,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.SPRING_SECURITY,
+  [TopicName.SPRING_SECURITY]: {
     label: 'Spring Security',
     category: TOPIC_CATEGORIES.SPRING,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.SPRING_MVC,
+  [TopicName.SPRING_MVC]: {
     label: 'Spring MVC',
     category: TOPIC_CATEGORIES.SPRING,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.AOP,
+  [TopicName.AOP]: {
     label: 'AOP',
     category: TOPIC_CATEGORIES.SPRING,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.SPRING_TESTING,
+  [TopicName.SPRING_TESTING]: {
     label: 'Spring Testing',
     category: TOPIC_CATEGORIES.SPRING,
     contentTypes: THEORY_ONLY
   },
 
   // Database
-  {
-    name: TopicName.SQL,
+  [TopicName.SQL]: {
     label: 'SQL',
     category: TOPIC_CATEGORIES.DATABASE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.HIBERNATE,
+  [TopicName.HIBERNATE]: {
     label: 'Hibernate',
     category: TOPIC_CATEGORIES.DATABASE,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.TRANSACTIONS,
+  [TopicName.TRANSACTIONS]: {
     label: 'Transactions',
     category: TOPIC_CATEGORIES.DATABASE,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.INDEXES,
+  [TopicName.INDEXES]: {
     label: 'Indexes',
     category: TOPIC_CATEGORIES.DATABASE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.MIGRATIONS,
+  [TopicName.MIGRATIONS]: {
     label: 'Migrations',
     category: TOPIC_CATEGORIES.DATABASE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.NOSQL,
+  [TopicName.NOSQL]: {
     label: 'NoSQL',
     category: TOPIC_CATEGORIES.DATABASE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.REDIS,
+  [TopicName.REDIS]: {
     label: 'Redis',
     category: TOPIC_CATEGORIES.DATABASE,
     contentTypes: THEORY_ONLY
   },
 
   // Architecture
-  {
-    name: TopicName.DESIGN_PATTERNS,
+  [TopicName.DESIGN_PATTERNS]: {
     label: 'Design Patterns',
     category: TOPIC_CATEGORIES.ARCHITECTURE,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.MICROSERVICES,
+  [TopicName.MICROSERVICES]: {
     label: 'Microservices',
     category: TOPIC_CATEGORIES.ARCHITECTURE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.REST,
+  [TopicName.REST]: {
     label: 'REST & Web',
     category: TOPIC_CATEGORIES.ARCHITECTURE,
     contentTypes: THEORY_AND_CODE_REVIEW
   },
-  {
-    name: TopicName.SYSTEM_DESIGN,
+  [TopicName.SYSTEM_DESIGN]: {
     label: 'System Design',
     category: TOPIC_CATEGORIES.ARCHITECTURE,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.TESTING,
+  [TopicName.TESTING]: {
     label: 'Testing',
     category: TOPIC_CATEGORIES.ARCHITECTURE,
     contentTypes: THEORY_ONLY
   },
 
   // Tools
-  {
-    name: TopicName.DOCKER,
+  [TopicName.DOCKER]: {
     label: 'Docker',
     category: TOPIC_CATEGORIES.TOOLS,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.GIT,
+  [TopicName.GIT]: {
     label: 'Git',
     category: TOPIC_CATEGORIES.TOOLS,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.KAFKA,
+  [TopicName.KAFKA]: {
     label: 'Kafka',
     category: TOPIC_CATEGORIES.TOOLS,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.CI_CD,
+  [TopicName.CI_CD]: {
     label: 'CI/CD',
     category: TOPIC_CATEGORIES.TOOLS,
     contentTypes: THEORY_ONLY
   },
-  {
-    name: TopicName.LOGGING,
+  [TopicName.LOGGING]: {
     label: 'Logging',
     category: TOPIC_CATEGORIES.TOOLS,
     contentTypes: THEORY_ONLY
   },
-];
+};
+
+/**
+ * Темы в порядке отображения - он совпадает с порядком объявления в справочнике.
+ */
+export const TOPIC_OPTIONS: TopicOption[] = Object.entries(TOPICS)
+  .map(([name, description]) => ({ name: name as TopicName, ...description }));

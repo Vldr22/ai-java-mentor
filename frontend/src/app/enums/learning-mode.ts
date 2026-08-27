@@ -22,3 +22,11 @@ const CONTENT_TYPE_BY_MODE: Record<LearningMode, ContentType> = {
 export function contentTypeOf(mode: LearningMode): ContentType {
   return CONTENT_TYPE_BY_MODE[mode];
 }
+
+/**
+ * Проверяет, что значение - известный режим обучения.
+ * Нужна на границе с внешним миром: режим приходит вместе с переходом на страницу.
+ */
+export function isLearningMode(value: unknown): value is LearningMode {
+  return Object.values(LearningMode).includes(value as LearningMode);
+}

@@ -1,7 +1,7 @@
 import { HttpErrorResponse, HttpInterceptorFn } from '@angular/common/http';
 import { inject } from '@angular/core';
 import { catchError, throwError } from 'rxjs';
-import { DEFAULT_ERROR_MESSAGE, HTTP_ERROR_MESSAGES } from '@constants/messages';
+import { DEFAULT_ERROR_MESSAGE, HTTP_ERROR_MESSAGES } from '@constants/error-messages';
 import { SILENT_ERRORS } from '@core/http/http-context';
 import { NotificationService } from '@core/services/notification.service';
 

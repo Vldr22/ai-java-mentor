@@ -1,5 +1,6 @@
 import { ContentType } from '@enums/content-type';
 import { TopicName } from '@enums/topic-name';
+import { IsoDateTime } from '@interfaces/common-response';
 
 /**
  * Накопленная статистика по теме. Теория и код-ревью считаются раздельно.
@@ -10,5 +11,5 @@ export interface TopicStats {
   totalSessions: number;
   totalQuestions: number;
   averageScore?: number;
-  lastPracticedAt?: string;
+  lastPracticedAt?: IsoDateTime;
 }

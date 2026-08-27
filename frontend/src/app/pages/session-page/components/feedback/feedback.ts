@@ -1,6 +1,6 @@
 import { ChangeDetectionStrategy, Component, ViewEncapsulation, computed, input } from '@angular/core';
 import { ExplanationType } from '@enums/explanation-type';
-import { FEEDBACK_LABELS } from '@constants/feedback-labels';
+import { FEEDBACK_LABELS } from '@pages/session-page/feedback-labels';
 import { MAX_SCORE } from '@constants/score';
 import { MarkdownPipe } from '@shared/pipes/markdown.pipe';
 import { PartialFeedback } from '@shared/utils/feedback-parser.utils';

@@ -1,7 +1,7 @@
 import { ChangeDetectionStrategy, Component, computed, input, output, signal } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { FLASHCARD_LABELS } from '@constants/flashcard-labels';
+import { FLASHCARD_LABELS } from '@pages/session-page/components/flashcard/flashcard-labels';
 import { SelfEvaluation } from '@enums/self-evaluation';
 import { Question } from '@interfaces/question';
 import { MarkdownPipe } from '@shared/pipes/markdown.pipe';

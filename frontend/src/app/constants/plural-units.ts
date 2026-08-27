@@ -37,9 +37,3 @@ export const SESSION_UNITS: PluralForms = {
   few: 'сессии',
   many: 'сессий'
 };
-
-export const QUESTION_UNITS: PluralForms = {
-  one: 'вопрос',
-  few: 'вопроса',
-  many: 'вопросов'
-};

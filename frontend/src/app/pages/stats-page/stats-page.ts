@@ -5,19 +5,18 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
 import { ApiParam } from '@config/api-paths';
-import { QUESTION_UNITS, SESSION_UNITS } from '@constants/plural-units';
 import { RouteParam } from '@config/routes';
 import { MAX_SCORE } from '@constants/score';
-import { STATS_LABELS } from '@constants/stats-labels';
-import { ContentType } from '@enums/content-type';
+import { STATS_LABELS } from '@pages/stats-page/stats-labels';
+import { ContentType, isContentType } from '@enums/content-type';
 import { LearningMode } from '@enums/learning-mode';
-import { TopicName } from '@enums/topic-name';
+import { TopicName, isTopicName } from '@enums/topic-name';
 import { NavigationService } from '@core/services/navigation.service';
 import { TopicStatsApi } from '@core/http/topic-stats-api';
 import { AnsweredQuestionSummary, SessionResult } from '@interfaces/session';
 import { TopicStats } from '@interfaces/topic-stats';
-import { pluralize } from '@shared/utils/plural.utils';
 import { getScoreClass, isFullScore, toScorePercent } from '@shared/utils/score.utils';
+import { toStatsSummary } from '@shared/utils/topic-stats.utils';
 
 /**
  * Что нужно для запроса статистики темы.
@@ -51,7 +50,9 @@ export class StatsPage implements OnInit {
   private readonly navigationService = inject(NavigationService);
 
   private readonly topicName = signal<TopicName | null>(null);
-  private readonly contentType = signal<ContentType>(ContentType.THEORY);
+
+  /** Тип содержимого известен только из адреса; без него статистика не запрашивается. */
+  private readonly contentType = signal<ContentType | null>(null);
 
   /**
    * Итоги последней сессии приходят через состояние перехода и живут только
@@ -91,14 +92,8 @@ export class StatsPage implements OnInit {
 
   protected readonly topicSummary = computed(() => {
     const stats = this.topicStats.value();
-    if (stats === null) {
-      return null;
-    }
 
-    const sessions = pluralize(stats.totalSessions, SESSION_UNITS.one, SESSION_UNITS.few, SESSION_UNITS.many);
-    const questions = pluralize(stats.totalQuestions, QUESTION_UNITS.one, QUESTION_UNITS.few, QUESTION_UNITS.many);
-
-    return `${sessions} · ${questions}`;
+    return stats === null ? null : toStatsSummary(stats);
   });
 
   protected readonly answers = computed<AnswerView[]>(() => {
@@ -119,17 +114,23 @@ export class StatsPage implements OnInit {
     this.navigationService.goHome();
   }
 
+  /**
+   * Адрес страницы правит пользователь, поэтому значения проверяются,
+   * а не приводятся к типу на веру.
+   */
   private readRouteParams(): void {
-    const topicName = this.route.snapshot.paramMap.get(RouteParam.TOPIC_NAME) as TopicName | null;
-    if (topicName === null) {
+    const topicName = this.route.snapshot.paramMap.get(RouteParam.TOPIC_NAME);
+
+    if (!isTopicName(topicName)) {
       this.navigationService.goHome();
       return;
     }
 
     this.topicName.set(topicName);
 
-    const contentType = this.route.snapshot.queryParamMap.get(ApiParam.CONTENT_TYPE) as ContentType | null;
-    if (contentType !== null) {
+    const contentType = this.route.snapshot.queryParamMap.get(ApiParam.CONTENT_TYPE);
+
+    if (isContentType(contentType)) {
       this.contentType.set(contentType);
     }
   }
@@ -146,11 +147,13 @@ export class StatsPage implements OnInit {
    */
   private toStatsParams(): TopicStatsParams | undefined {
     const topicName = this.topicName();
-    if (topicName === null || this.isFlashcard()) {
+    const contentType = this.contentType();
+
+    if (topicName === null || contentType === null || this.isFlashcard()) {
       return undefined;
     }
 
-    return { topicName, contentType: this.contentType() };
+    return { topicName, contentType };
   }
 
   private toAnswerView(answer: AnsweredQuestionSummary, index: number, mode: LearningMode): AnswerView {

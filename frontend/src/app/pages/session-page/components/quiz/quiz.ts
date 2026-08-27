@@ -3,7 +3,7 @@ import { MatButtonModule } from '@angular/material/button';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
-import { SESSION_LABELS } from '@constants/session-labels';
+import { SESSION_LABELS } from '@pages/session-page/session-labels';
 import { ConfigService } from '@core/services/config.service';
 import { Question } from '@interfaces/question';
 import { PartialFeedback } from '@shared/utils/feedback-parser.utils';

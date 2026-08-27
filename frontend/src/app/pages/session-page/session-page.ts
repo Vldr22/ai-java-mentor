@@ -6,10 +6,10 @@ import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouteParam } from '@config/routes';
-import { FEEDBACK_LABELS } from '@constants/feedback-labels';
-import { SESSION_LABELS } from '@constants/session-labels';
-import { LearningMode } from '@enums/learning-mode';
-import { SessionLength } from '@enums/session-length';
+import { FEEDBACK_LABELS } from '@pages/session-page/feedback-labels';
+import { SESSION_LABELS } from '@pages/session-page/session-labels';
+import { LearningMode, isLearningMode } from '@enums/learning-mode';
+import { isSessionLength } from '@enums/session-length';
 import { NavigationService } from '@core/services/navigation.service';
 import { ConfirmDialog, ConfirmDialogData } from '@shared/ui/confirm-dialog/confirm-dialog';
 import { CodeReview } from '@pages/session-page/components/code-review/code-review';
@@ -54,12 +54,16 @@ export class SessionPage implements OnInit, OnDestroy {
       : (this.store.questionNumber() / maxQuestions) * 100;
   });
 
+  /**
+   * Режим и длина приходят состоянием перехода и теряются при перезагрузке страницы,
+   * поэтому проверяются, а не приводятся к типу на веру.
+   */
   ngOnInit(): void {
     const sessionId = this.route.snapshot.paramMap.get(RouteParam.SESSION_ID);
-    const mode = history.state?.mode as LearningMode | undefined;
-    const sessionLength = history.state?.sessionLength as SessionLength | undefined;
+    const mode = history.state?.mode;
+    const sessionLength = history.state?.sessionLength;
 
-    if (sessionId === null || mode === undefined || sessionLength === undefined) {
+    if (sessionId === null || !isLearningMode(mode) || !isSessionLength(sessionLength)) {
       this.navigationService.goHome();
       return;
     }

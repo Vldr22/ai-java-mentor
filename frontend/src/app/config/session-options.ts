@@ -11,35 +11,37 @@ export interface LearningModeOption {
 }
 
 /**
- * Режимы в порядке отображения на главной.
+ * Описание каждого режима. Тип требует запись для всех значений перечисления:
+ * добавленный режим не соберётся, пока ему не задали подпись и иконку.
  */
-export const LEARNING_MODE_OPTIONS: LearningModeOption[] = [
-  {
+const LEARNING_MODES: Record<LearningMode, LearningModeOption> = {
+  [LearningMode.QUIZ]: {
     mode: LearningMode.QUIZ,
     label: 'Quiz',
     icon: 'bolt'
   },
-  {
+  [LearningMode.FLASHCARD]: {
     mode: LearningMode.FLASHCARD,
     label: 'Flashcard',
     icon: 'style'
   },
-  {
+  [LearningMode.CODE_REVIEW]: {
     mode: LearningMode.CODE_REVIEW,
     label: 'Code Review',
     icon: 'rate_review'
   },
-];
+};
+
+/**
+ * Режимы в порядке отображения на главной - он совпадает с порядком объявления.
+ */
+export const LEARNING_MODE_OPTIONS: LearningModeOption[] = Object.values(LEARNING_MODES);
 
 /**
  * Длины сессии в порядке отображения. Подписи не заданы:
  * количество вопросов приходит с бэкенда в клиентской конфигурации.
  */
-export const SESSION_LENGTH_OPTIONS: SessionLength[] = [
-  SessionLength.SHORT,
-  SessionLength.MEDIUM,
-  SessionLength.LONG,
-];
+export const SESSION_LENGTH_OPTIONS: SessionLength[] = Object.values(SessionLength);
 
 /**
  * Подписи длины сессии на случай, когда конфигурация с бэкенда недоступна:

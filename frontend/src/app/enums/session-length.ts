@@ -7,3 +7,11 @@ export enum SessionLength {
   MEDIUM = 'MEDIUM',
   LONG = 'LONG',
 }
+
+/**
+ * Проверяет, что значение - известная длина сессии.
+ * Нужна на границе с внешним миром: длина приходит вместе с переходом на страницу.
+ */
+export function isSessionLength(value: unknown): value is SessionLength {
+  return Object.values(SessionLength).includes(value as SessionLength);
+}
