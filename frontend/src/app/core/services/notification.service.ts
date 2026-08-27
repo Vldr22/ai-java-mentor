@@ -25,8 +25,8 @@ export class NotificationService {
     this.snackBar.open(message, NOTIFICATION.DISMISS_LABEL, {
       duration: NOTIFICATION.DURATION_MS,
       panelClass,
-      horizontalPosition: 'right',
-      verticalPosition: 'top'
+      horizontalPosition: NOTIFICATION.HORIZONTAL_POSITION,
+      verticalPosition: NOTIFICATION.VERTICAL_POSITION,
     });
   }
 }
