@@ -22,3 +22,6 @@ export const HTTP_ERROR_MESSAGES: Record<number, string> = {
 };
 
 export const DEFAULT_ERROR_MESSAGE = 'Произошла неизвестная ошибка.';
+
+/** Переход на страницу не состоялся - пользователь остался там, где был. */
+export const NAVIGATION_FAILED_MESSAGE = 'Не удалось открыть страницу.';
