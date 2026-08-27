@@ -17,13 +17,13 @@
     margin-top: 0;
   }
 
+  // Выделение внутри фразы держится на насыщенности и наклоне: свой цвет
+  // тут дал бы двойной акцент и вырвал слово из строки.
   strong {
-    color: var(--text-strong);
     font-weight: 700;
   }
 
   em {
-    color: var(--text-strong);
     font-style: italic;
   }
 

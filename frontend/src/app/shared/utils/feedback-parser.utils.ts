@@ -15,7 +15,7 @@ export interface PartialFeedback {
 const EMPTY_FEEDBACK: PartialFeedback = {
   score: null,
   feedback: '',
-  explanation: []
+  explanation: [],
 };
 
 /**
@@ -37,7 +37,7 @@ export function parsePartialFeedback(accumulated: string): PartialFeedback {
   return {
     score: typeof parsed.score === 'number' ? parsed.score : null,
     feedback: typeof parsed.feedback === 'string' ? parsed.feedback : '',
-    explanation: toExplanationBlocks(parsed.explanation)
+    explanation: toExplanationBlocks(parsed.explanation),
   };
 }
 
@@ -52,10 +52,10 @@ function toExplanationBlocks(blocks: unknown): ExplanationBlock[] {
 
   return blocks
     .filter((block): block is ExplanationBlock => isRenderable(block))
-    .map(block => ({
+    .map((block) => ({
       type: block.type === ExplanationType.CODE ? ExplanationType.CODE : ExplanationType.TEXT,
       content: block.content,
-      language: block.language
+      language: block.language,
     }));
 }
 

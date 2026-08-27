@@ -11,7 +11,12 @@ const SUMMARY_SEPARATOR = ' · ';
 export function toStatsSummary(stats: TopicStats): string {
   const units = CONTENT_TYPE_UNITS[stats.contentType];
 
-  const sessions = pluralize(stats.totalSessions, SESSION_UNITS.one, SESSION_UNITS.few, SESSION_UNITS.many);
+  const sessions = pluralize(
+    stats.totalSessions,
+    SESSION_UNITS.one,
+    SESSION_UNITS.few,
+    SESSION_UNITS.many,
+  );
   const answered = pluralize(stats.totalQuestions, units.one, units.few, units.many);
 
   return `${sessions}${SUMMARY_SEPARATOR}${answered}`;

@@ -39,13 +39,15 @@
     gap: var(--spacing-sm);
   }
 
+  // Самооценка «знаю» отмечена цветом успеха, «не знаю» - нейтральной поверхностью:
+  // это выбор пользователя, а не действие, которое нужно подсвечивать акцентом.
   &__known {
-    --mdc-filled-button-container-color: var(--ai);
-    --mdc-filled-button-label-text-color: var(--bg);
+    --mat-button-filled-container-color: var(--success);
+    --mat-button-filled-label-text-color: var(--bg);
   }
 
   &__unknown {
-    --mdc-filled-button-container-color: var(--accent);
-    --mdc-filled-button-label-text-color: var(--bg);
+    --mat-button-filled-container-color: var(--surface-2);
+    --mat-button-filled-label-text-color: var(--text);
   }
 }

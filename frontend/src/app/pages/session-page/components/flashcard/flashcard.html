@@ -1,5 +1,6 @@
 <div class="flashcard">
   @if (isRevealed()) {
+
     <div class="flashcard__answer">
       <div class="flashcard__label">{{ labels.REFERENCE_TITLE }}</div>
       <div class="flashcard__text markdown-content" [innerHTML]="referenceAnswer() | markdown"></div>
@@ -11,7 +12,7 @@
         class="flashcard__known"
         [disabled]="isSubmitting()"
         (click)="evaluated.emit(selfEvaluation.KNOWN)">
-        <mat-icon aria-hidden="true">check_circle</mat-icon>
+        <mat-icon aria-hidden="true">{{ icons.KNOWN }}</mat-icon>
         {{ labels.KNOWN }}
       </button>
 
@@ -20,14 +21,17 @@
         class="flashcard__unknown"
         [disabled]="isSubmitting()"
         (click)="evaluated.emit(selfEvaluation.UNKNOWN)">
-        <mat-icon aria-hidden="true">cancel</mat-icon>
+        <mat-icon aria-hidden="true">{{ icons.UNKNOWN }}</mat-icon>
         {{ labels.UNKNOWN }}
       </button>
     </div>
+
   } @else {
+
     <button matButton="filled" class="flashcard__reveal" (click)="revealAnswer()">
-      <mat-icon aria-hidden="true">visibility</mat-icon>
+      <mat-icon aria-hidden="true">{{ icons.REVEAL }}</mat-icon>
       {{ labels.REVEAL }}
     </button>
+
   }
 </div>

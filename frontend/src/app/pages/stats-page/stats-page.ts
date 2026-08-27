@@ -14,6 +14,7 @@ import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { firstValueFrom } from 'rxjs';
 import { ApiParam } from '@config/api-paths';
 import { RouteParam } from '@config/routes';
+import { AppIcon } from '@constants/icons';
 import { MAX_SCORE } from '@constants/score';
 import { ContentType, isContentType } from '@enums/content-type';
 import { LearningMode, contentTypeOf } from '@enums/learning-mode';
@@ -58,6 +59,7 @@ export class StatsPage implements OnInit {
   private readonly navigationService = inject(NavigationService);
 
   protected readonly labels = STATS_LABELS;
+  protected readonly icons = AppIcon;
 
   protected readonly topicName = signal<TopicName | null>(null);
 
@@ -107,8 +109,7 @@ export class StatsPage implements OnInit {
     return score === null ? '' : getScoreClass(score);
   });
 
-  protected readonly answeredCount = computed(() =>
-    this.sessionResult()?.totalQuestions ?? 0);
+  protected readonly answeredCount = computed(() => this.sessionResult()?.totalQuestions ?? 0);
 
   protected readonly answeredLabel = computed(() =>
     this.sessionContentType() === ContentType.CODE_REVIEW
@@ -129,8 +130,7 @@ export class StatsPage implements OnInit {
       return [];
     }
 
-    return result.answers.map((answer, index) =>
-      this.toAnswerView(answer, index));
+    return result.answers.map((answer, index) => this.toAnswerView(answer, index));
   });
 
   ngOnInit(): void {

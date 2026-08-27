@@ -12,7 +12,6 @@
         </button>
       </div>
     }
-
     @case (sessionView.QUESTION) {
       <div class="session__content">
 
@@ -63,7 +62,6 @@
                 (answered)="store.streamAnswer($event)"
                 (next)="store.loadNextQuestion()"/>
             }
-
             @case (learningMode.CODE_REVIEW) {
               <ajm-code-review
                 [question]="question"
@@ -74,7 +72,6 @@
                 (answered)="store.streamAnswer($event)"
                 (next)="store.loadNextQuestion()"/>
             }
-
             @case (learningMode.FLASHCARD) {
               <ajm-flashcard
                 [question]="question"
@@ -86,7 +83,6 @@
         }
       </div>
     }
-
     @default {
       <div class="session__status">
         <mat-spinner [diameter]="spinnerDiameter"/>
