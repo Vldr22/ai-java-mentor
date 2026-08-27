@@ -17,6 +17,9 @@ import { PartialFeedback, parsePartialFeedback } from '@shared/utils/feedback-pa
 /** Как часто пересобирается оценка из накопленного потока. */
 const FEEDBACK_REFRESH_MS = 60;
 
+/** Перевод доли в проценты для шкалы прогресса. */
+const PERCENT_MULTIPLIER = 100;
+
 /**
  * Что показывает страница сессии.
  */
@@ -71,6 +74,13 @@ export const SessionStore = signalStore(
   withComputed((store, configService = inject(ConfigService)) => ({
     mode: computed(() => store.params()?.mode ?? null),
 
+    /** Тип содержимого сессии; по нему решается, показывать вопрос текстом или кодом. */
+    contentType: computed(() => {
+      const params = store.params();
+
+      return params === null ? null : contentTypeOf(params.mode);
+    }),
+
     /**
      * Сколько вопросов в сессии - из настроек, полученных с бэкенда.
      */
@@ -83,6 +93,25 @@ export const SessionStore = signalStore(
     }),
 
     hasAnswers: computed(() => store.answeredCount() > 0),
+  })),
+
+  withComputed((store) => ({
+    /** Доля пройденного пути в процентах; без известного общего числа шкала пуста. */
+    progress: computed(() => {
+      const maxQuestions = store.maxQuestions();
+
+      return maxQuestions === null || maxQuestions === 0
+        ? 0
+        : (store.questionNumber() / maxQuestions) * PERCENT_MULTIPLIER;
+    }),
+
+    /** Подпись счётчика: общее число известно не всегда. */
+    counterLabel: computed(() => {
+      const maxQuestions = store.maxQuestions();
+      const questionNumber = store.questionNumber();
+
+      return maxQuestions === null ? `${questionNumber}` : `${questionNumber} / ${maxQuestions}`;
+    }),
   })),
 
   withMethods(

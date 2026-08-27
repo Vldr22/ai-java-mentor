@@ -65,6 +65,19 @@ mat-progress-bar {
   --mat-progress-bar-active-indicator-color: var(--accent);
   --mat-progress-bar-track-height: 3px;
   --mat-progress-bar-track-shape: 2px;
+
+  // Шкала оценки: те же классы, что красят число, задают и цвет полосы.
+  &.score--high {
+    --mat-progress-bar-active-indicator-color: var(--success);
+  }
+
+  &.score--mid {
+    --mat-progress-bar-active-indicator-color: var(--warning);
+  }
+
+  &.score--low {
+    --mat-progress-bar-active-indicator-color: var(--error);
+  }
 }
 
 mat-form-field {

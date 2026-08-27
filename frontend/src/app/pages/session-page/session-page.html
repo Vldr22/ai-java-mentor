@@ -1,33 +1,13 @@
 <div class="session">
   @switch (store.view()) {
 
-    @case (sessionView.PREPARING) {
-      <div class="session__status">
-        <mat-spinner diameter="40"/>
-        <p>{{ labels.PREPARING }}</p>
-      </div>
-    }
-
-    @case (sessionView.LOADING_QUESTION) {
-      <div class="session__status">
-        <mat-spinner diameter="40"/>
-        <p>{{ labels.LOADING_QUESTION }}</p>
-      </div>
-    }
-
-    @case (sessionView.FINISHING) {
-      <div class="session__status">
-        <mat-spinner diameter="40"/>
-        <p>{{ labels.FINISHING }}</p>
-      </div>
-    }
-
     @case (sessionView.FAILED) {
       <div class="session__status">
-        <mat-icon class="session__status-icon" aria-hidden="true">error_outline</mat-icon>
+        <mat-icon class="session__status-icon" aria-hidden="true">{{ icons.FAILED }}</mat-icon>
         <p>{{ labels.FAILED }}</p>
+
         <button matButton="filled" (click)="goHome()">
-          <mat-icon aria-hidden="true">arrow_back</mat-icon>
+          <mat-icon aria-hidden="true">{{ icons.BACK }}</mat-icon>
           {{ labels.BACK_HOME }}
         </button>
       </div>
@@ -35,26 +15,29 @@
 
     @case (sessionView.QUESTION) {
       <div class="session__content">
+
         <header class="session__header">
           <button matButton (click)="requestLeave()">
-            <mat-icon aria-hidden="true">logout</mat-icon>
+            <mat-icon aria-hidden="true">{{ icons.LEAVE_SESSION }}</mat-icon>
             {{ labels.LEAVE }}
           </button>
 
-          <span class="session__counter">
-            {{ store.questionNumber() }} @if (store.maxQuestions() !== null) { / {{ store.maxQuestions() }} }
-          </span>
+          <span class="session__counter">{{ store.counterLabel() }}</span>
 
           <button matButton (click)="store.finish()">
-            <mat-icon aria-hidden="true">stop_circle</mat-icon>
+            <mat-icon aria-hidden="true">{{ icons.STOP_SESSION }}</mat-icon>
             {{ labels.FINISH }}
           </button>
         </header>
 
-        <mat-progress-bar class="session__progress" mode="determinate" [value]="progress()"/>
+        <mat-progress-bar
+          class="session__progress"
+          mode="determinate"
+          [value]="store.progress()"/>
 
         @if (store.question(); as question) {
-          @if (store.mode() !== learningMode.CODE_REVIEW) {
+
+          @if (hasQuestionCard()) {
             <div class="question-card">
               <span class="question-card__badge">{{ labels.QUESTION_BADGE }}</span>
               <p class="question-card__text">{{ question.content }}</p>
@@ -63,12 +46,13 @@
 
           @if (store.isStreamInterrupted()) {
             <div class="session__interrupted">
-              <mat-icon aria-hidden="true">link_off</mat-icon>
-              {{ feedbackLabels.INTERRUPTED }}
+              <mat-icon aria-hidden="true">{{ icons.DISCONNECTED }}</mat-icon>
+              {{ labels.INTERRUPTED }}
             </div>
           }
 
           @switch (store.mode()) {
+
             @case (learningMode.QUIZ) {
               <ajm-quiz
                 [question]="question"
@@ -97,9 +81,18 @@
                 [isSubmitting]="store.isSubmitting()"
                 (evaluated)="store.submitSelfEvaluation($event)"/>
             }
+
           }
         }
       </div>
     }
+
+    @default {
+      <div class="session__status">
+        <mat-spinner [diameter]="spinnerDiameter"/>
+        <p>{{ statusLabel() }}</p>
+      </div>
+    }
+
   }
 </div>

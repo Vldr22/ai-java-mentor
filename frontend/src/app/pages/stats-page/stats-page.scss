@@ -99,15 +99,18 @@
   padding: var(--spacing-lg);
   text-align: center;
 
+  // Средний балл цвет получает от шкалы оценки, поэтому здесь он не задаётся.
   &__value {
     font-family: var(--font-display), sans-serif;
     font-size: 32px;
     font-weight: 700;
     line-height: 1;
     margin-bottom: var(--spacing-xs);
+    color: var(--muted);
 
-    &--score { color: var(--accent); }
-    &--questions { color: var(--ai); }
+    &--questions {
+      color: var(--ai);
+    }
   }
 
   &__label {

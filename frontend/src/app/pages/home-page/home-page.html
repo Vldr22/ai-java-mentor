@@ -77,9 +77,7 @@
 
                 <span class="topic-card__top">
                   <span class="topic-card__name">{{ topic.label }}</span>
-                  <span
-                    class="topic-card__score"
-                    [class.topic-card__score--active]="topic.score !== null">
+                  <span class="topic-card__score" [class]="topic.scoreClass">
                     {{ topic.score === null ? labels.NO_SCORE : topic.score.toFixed(1) }}
                   </span>
                 </span>
@@ -87,6 +85,7 @@
                 <mat-progress-bar
                   class="topic-card__progress"
                   mode="determinate"
+                  [class]="topic.scoreClass"
                   [value]="topic.progress"/>
 
                 <span class="topic-card__summary">{{ topic.summary }}</span>

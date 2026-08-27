@@ -1,15 +1,10 @@
-import { ChangeDetectionStrategy, Component, computed, inject, input, output, signal } from '@angular/core';
-import { MatButtonModule } from '@angular/material/button';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { CODE_REVIEW_LABELS } from '@pages/session-page/components/code-review/code-review-labels';
-import { SESSION_LABELS } from '@pages/session-page/session-labels';
-import { ConfigService } from '@core/services/config.service';
+import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
 import { Question } from '@interfaces/question';
+import { AnswerInput } from '@pages/session-page/components/answer-input/answer-input';
+import { AnswerShell } from '@pages/session-page/components/answer-shell/answer-shell';
+import { CODE_REVIEW_LABELS } from '@pages/session-page/components/code-review/code-review-labels';
 import { MarkdownPipe } from '@shared/pipes/markdown.pipe';
 import { PartialFeedback } from '@shared/utils/feedback-parser.utils';
-import { Feedback } from '@pages/session-page/components/feedback/feedback';
 
 /**
  * Режим разбора кода: вместо вопроса показывается фрагмент, пользователь описывает
@@ -20,7 +15,7 @@ import { Feedback } from '@pages/session-page/components/feedback/feedback';
   templateUrl: './code-review.html',
   styleUrl: './code-review.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
-  imports: [Feedback, MarkdownPipe, MatButtonModule, MatFormFieldModule, MatIconModule, MatInputModule]
+  imports: [AnswerInput, AnswerShell, MarkdownPipe],
 })
 export class CodeReview {
   readonly question = input.required<Question>();
@@ -33,26 +28,4 @@ export class CodeReview {
   readonly next = output<void>();
 
   protected readonly labels = CODE_REVIEW_LABELS;
-  protected readonly sessionLabels = SESSION_LABELS;
-  protected readonly maxAnswerLength = inject(ConfigService).maxAnswerLength;
-
-  protected readonly review = signal('');
-
-  protected readonly isReviewing = computed(() => this.feedback() === null && !this.isStreaming());
-
-  protected readonly canSubmit = computed(() => this.review().trim().length > 0 && !this.isSubmitting());
-
-  protected readonly submitLabel = computed(() =>
-    this.isSubmitting() ? this.sessionLabels.SUBMITTING : this.labels.SUBMIT);
-
-  protected readonly nextLabel = computed(() =>
-    this.isLastQuestion() ? this.sessionLabels.FINISH_SESSION : this.sessionLabels.NEXT_QUESTION);
-
-  protected readonly nextIcon = computed(() => this.isLastQuestion() ? 'flag' : 'arrow_forward');
-
-  protected submit(): void {
-    if (this.canSubmit()) {
-      this.answered.emit(this.review());
-    }
-  }
 }

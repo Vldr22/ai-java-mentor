@@ -1,0 +1,15 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+.answer-shell {
+  &__actions {
+    padding-top: var(--spacing-md);
+  }
+
+  &__next {
+    width: 100%;
+  }
+}

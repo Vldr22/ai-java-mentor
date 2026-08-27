@@ -1,0 +1,18 @@
+@if (isAnswering()) {
+
+  <ng-content/>
+
+} @else {
+
+  <ajm-feedback [feedback]="feedback()" [isStreaming]="isStreaming()"/>
+
+  @if (!isStreaming()) {
+    <div class="answer-shell__actions">
+      <button matButton="filled" class="answer-shell__next" (click)="next.emit()">
+        <mat-icon aria-hidden="true">{{ nextIcon() }}</mat-icon>
+        {{ nextLabel() }}
+      </button>
+    </div>
+  }
+
+}

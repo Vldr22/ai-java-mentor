@@ -18,13 +18,14 @@
 
     <div class="stats__grid">
       <div class="stat-card">
-        <div class="stat-card__value stat-card__value--score">
-          {{ averageScore() === null ? '—' : averageScore()!.toFixed(1) }}
+        <div class="stat-card__value" [class]="averageScoreClass()">
+          {{ averageScore() === null ? labels.NO_SCORE : averageScore()!.toFixed(1) }}
         </div>
         <div class="stat-card__label">{{ labels.AVERAGE_SCORE }}</div>
         <mat-progress-bar
           class="stat-card__progress"
           mode="determinate"
+          [class]="averageScoreClass()"
           [value]="scoreProgress()"/>
       </div>
 

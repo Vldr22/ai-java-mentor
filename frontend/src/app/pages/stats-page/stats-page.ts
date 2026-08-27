@@ -98,8 +98,14 @@ export class StatsPage implements OnInit {
     () => this.sessionResult()?.averageScore ?? this.topicStats.value()?.averageScore ?? null,
   );
 
-  protected readonly scoreProgress = computed(() =>
-    toScorePercent(this.averageScore() ?? 0));
+  protected readonly scoreProgress = computed(() => toScorePercent(this.averageScore() ?? 0));
+
+  /** Средний балл окрашивается по той же шкале, что и оценки в списке ответов. */
+  protected readonly averageScoreClass = computed(() => {
+    const score = this.averageScore();
+
+    return score === null ? '' : getScoreClass(score);
+  });
 
   protected readonly answeredCount = computed(() =>
     this.sessionResult()?.totalQuestions ?? 0);

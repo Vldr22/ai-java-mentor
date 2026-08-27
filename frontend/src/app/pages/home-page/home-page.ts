@@ -32,7 +32,7 @@ import { NavigationService } from '@core/services/navigation.service';
 import { TopicStats } from '@interfaces/topic-stats';
 import { HOME_LABELS } from '@pages/home-page/home-labels';
 import { pluralize } from '@shared/utils/plural.utils';
-import { toScorePercent } from '@shared/utils/score.utils';
+import { getScoreClass, toScorePercent } from '@shared/utils/score.utils';
 import { toStatsSummary } from '@shared/utils/topic-stats.utils';
 
 /**
@@ -42,6 +42,7 @@ interface TopicView {
   name: TopicName;
   label: string;
   score: number | null;
+  scoreClass: string;
   progress: number;
   summary: string;
 }
@@ -183,6 +184,7 @@ export class HomePage {
       name: option.name,
       label: option.label,
       score,
+      scoreClass: score === null ? '' : getScoreClass(score),
       progress: score === null ? 0 : toScorePercent(score),
       summary: stats === null ? this.labels.NEW_TOPIC : toStatsSummary(stats),
     };
