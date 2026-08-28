@@ -7,6 +7,12 @@ app:
     jwt:
       secret: 1KvjcyK+mvPns+Z2o5IcGOL1HezpTGUMh4XDVy67n2OO3p14LKpLyNGuHXD9mmjB
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics
+
 logging:
   level:
     root: WARN

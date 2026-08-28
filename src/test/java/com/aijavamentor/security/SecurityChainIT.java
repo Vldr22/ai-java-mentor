@@ -26,6 +26,8 @@ class SecurityChainIT extends BaseIntegrationTest {
     private static final String PUBLIC_PATH = "/api/v1/config";
     private static final String ADMIN_PATH = "/api/v1/admin/ai-usage/today";
     private static final String LOGIN_PATH = "/api/v1/auth/login";
+    private static final String HEALTH_PATH = "/actuator/health";
+    private static final String METRICS_PATH = "/actuator/metrics";
 
     @Autowired
     private MockMvc mockMvc;
@@ -79,6 +81,27 @@ class SecurityChainIT extends BaseIntegrationTest {
 
         mockMvc.perform(post(LOGIN_PATH).contentType(MediaType.APPLICATION_JSON).content("{}"))
                 .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    @DisplayName("health открыт без токена - иначе проверка состояния контейнера не пройдёт")
+    void health_shouldBePublic() throws Exception {
+        mockMvc.perform(get(HEALTH_PATH))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    @DisplayName("гость (DEMO) - запрет на служебные эндпоинты кроме health")
+    void guest_shouldBeForbiddenOnActuatorEndpoint() throws Exception {
+        mockMvc.perform(get(METRICS_PATH))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("ADMIN-токен - доступ к служебным эндпоинтам")
+    void adminToken_shouldAccessActuatorEndpoint() throws Exception {
+        mockMvc.perform(get(METRICS_PATH).cookie(adminCookie()))
+                .andExpect(status().isOk());
     }
 
     private Cookie adminCookie() {
