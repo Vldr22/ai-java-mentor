@@ -33,7 +33,7 @@ import java.util.Set;
 @RequiredArgsConstructor
 public class IpRateLimitFilter extends OncePerRequestFilter {
 
-    private static final Set<String> UNMETERED_PATHS = Set.of(ApiPaths.CONFIG, ApiPaths.CURRENT_USER);
+    private static final Set<String> NOT_LIMITED_PATHS = Set.of(ApiPaths.CONFIG, ApiPaths.CURRENT_USER);
 
     private final RequestMatcher actuatorEndpoints = EndpointRequest.toAnyEndpoint();
 
@@ -46,7 +46,7 @@ public class IpRateLimitFilter extends OncePerRequestFilter {
      */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return actuatorEndpoints.matches(request) || UNMETERED_PATHS.contains(request.getRequestURI());
+        return actuatorEndpoints.matches(request) || NOT_LIMITED_PATHS.contains(request.getRequestURI());
     }
 
     @Override
