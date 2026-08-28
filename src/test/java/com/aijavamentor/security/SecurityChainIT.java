@@ -7,6 +7,7 @@ import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.UserRole;
 import com.aijavamentor.properties.LoginRateLimitProperties;
 import com.aijavamentor.properties.RateLimitProperties;
+import com.aijavamentor.properties.SecurityProperties;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -15,8 +16,13 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
+import java.time.Duration;
+import java.util.List;
+
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
@@ -31,12 +37,18 @@ class SecurityChainIT extends BaseIntegrationTest {
     private static final String METERED_PATH = "/api/v1/topics/stats";
     private static final String ADMIN_PATH = "/api/v1/admin/ai-usage/today";
     private static final String LOGIN_PATH = "/api/v1/auth/login";
+    private static final String LOGOUT_PATH = "/api/v1/auth/logout";
     private static final String HEALTH_PATH = "/actuator/health";
     private static final String METRICS_PATH = "/actuator/metrics";
     private static final String CONTENT_TYPE_PARAM = "contentType";
 
     /** Отдельный адрес: бакет считается по IP, и исчерпанный не должен влиять на остальные тесты. */
     private static final String CLIENT_IP = "203.0.113.10";
+
+    /** Столько остаётся жить токену, которому пора продлеваться. */
+    private static final Duration ALMOST_EXPIRED = Duration.ofMinutes(1);
+
+    private static final String CLEARED_COOKIE_MARKER = "Max-Age=0";
 
     @Autowired
     private MockMvc mockMvc;
@@ -55,6 +67,9 @@ class SecurityChainIT extends BaseIntegrationTest {
 
     @Autowired
     private RateLimitService rateLimitService;
+
+    @Autowired
+    private SecurityProperties securityProperties;
 
     @Test
     @DisplayName("нет токена - визитёру выдаётся гостевая identity (cookie) и доступ к публичному")
@@ -122,6 +137,37 @@ class SecurityChainIT extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("токен на исходе - продлевается, в ответе новая cookie")
+    void expiringToken_shouldBeRenewed() throws Exception {
+        mockMvc.perform(get(PUBLIC_PATH).cookie(expiringCookie()))
+                .andExpect(status().isOk())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE));
+    }
+
+    @Test
+    @DisplayName("свежий токен - не продлевается, cookie не переставляется")
+    void freshToken_shouldNotBeRenewed() throws Exception {
+        mockMvc.perform(get(PUBLIC_PATH).cookie(adminCookie()))
+                .andExpect(status().isOk())
+                .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+    }
+
+    @Test
+    @DisplayName("выход - токен на исходе не продлевается, cookie только гасится")
+    void logout_shouldNotRenewExpiringToken() throws Exception {
+        // when
+        MvcResult result = mockMvc.perform(post(LOGOUT_PATH).cookie(expiringCookie()))
+                .andExpect(status().isNoContent())
+                .andReturn();
+
+        // then
+        List<String> setCookies = result.getResponse().getHeaders(HttpHeaders.SET_COOKIE);
+
+        assertThat(setCookies).hasSize(1);
+        assertThat(setCookies.getFirst()).contains(CLEARED_COOKIE_MARKER);
+    }
+
+    @Test
     @DisplayName("health открыт без токена - иначе проверка состояния контейнера не пройдёт")
     void health_shouldBePublic() throws Exception {
         mockMvc.perform(get(HEALTH_PATH))
@@ -164,6 +210,20 @@ class SecurityChainIT extends BaseIntegrationTest {
 
     private Cookie adminCookie() {
         String token = jwtTokenService.generateToken(OwnerConstants.ADMIN, UserRole.ADMIN);
+        return new Cookie(SecurityConstants.COOKIE_NAME, token);
+    }
+
+    /**
+     * Токен, которому осталось жить минуту: подписан тем же секретом, но выпущен на короткий срок.
+     * Так положительный случай продления проверяется без подмены часов и без пауз.
+     */
+    private Cookie expiringCookie() {
+        SecurityProperties shortLived = new SecurityProperties(
+                securityProperties.adminKey(),
+                new SecurityProperties.Jwt(securityProperties.jwt().secret(), ALMOST_EXPIRED),
+                false);
+        String token = new JwtTokenService(shortLived).generateToken(OwnerConstants.ADMIN, UserRole.ADMIN);
+
         return new Cookie(SecurityConstants.COOKIE_NAME, token);
     }
 }

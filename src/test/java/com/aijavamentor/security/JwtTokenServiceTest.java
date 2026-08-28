@@ -40,8 +40,8 @@ class JwtTokenServiceTest {
 
         // then
         assertThat(claims).isPresent();
-        assertThat(service.extractOwnerId(claims.get())).isEqualTo(OWNER_ID);
-        assertThat(service.extractRole(claims.get())).isEqualTo(UserRole.USER);
+        assertThat(service.extractUser(claims.get()).ownerId()).isEqualTo(OWNER_ID);
+        assertThat(service.extractUser(claims.get()).role()).isEqualTo(UserRole.USER);
     }
 
     @Test
@@ -85,6 +85,34 @@ class JwtTokenServiceTest {
 
         // when & then
         assertThat(service.verifyToken("not.a.valid.jwt")).isEmpty();
+    }
+
+    @Test
+    @DisplayName("renew - выдаёт новый токен когда до конца срока осталось меньше половины")
+    void renew_shouldReturnToken_whenLessThanHalfLeft() {
+        // given - токен выпущен на 10 минут, проверяет его сервис со сроком в час
+        JwtTokenService shortLived = serviceWith(SECRET, Duration.ofMinutes(10));
+        JwtTokenService service = serviceWith(SECRET, TTL);
+        Claims claims = service.verifyToken(shortLived.generateToken(OWNER_ID, UserRole.USER)).orElseThrow();
+
+        // when
+        Optional<String> renewed = service.renew(claims);
+
+        // then
+        assertThat(renewed).isPresent();
+        assertThat(service.extractUser(service.verifyToken(renewed.get()).orElseThrow()).ownerId())
+                .isEqualTo(OWNER_ID);
+    }
+
+    @Test
+    @DisplayName("renew - ничего не выдаёт для только что выпущенного токена")
+    void renew_shouldReturnEmpty_whenTokenFresh() {
+        // given
+        JwtTokenService service = serviceWith(SECRET, TTL);
+        Claims claims = service.verifyToken(service.generateToken(OWNER_ID, UserRole.USER)).orElseThrow();
+
+        // when & then
+        assertThat(service.renew(claims)).isEmpty();
     }
 
     @Test

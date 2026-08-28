@@ -14,6 +14,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 
 import javax.crypto.SecretKey;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Date;
 import java.util.Optional;
@@ -60,12 +61,30 @@ public class JwtTokenService {
         }
     }
 
-    public String extractOwnerId(Claims claims) {
-        return claims.getSubject();
+    public Optional<String> renew(Claims claims) {
+        if (!isRenewalNeeded(claims)) {
+            return Optional.empty();
+        }
+
+        AuthenticatedUser user = extractUser(claims);
+
+        return Optional.of(generateToken(user.ownerId(), user.role()));
     }
 
-    public UserRole extractRole(Claims claims) {
-        return UserRole.valueOf(claims.get(SecurityConstants.ROLE_CLAIM, String.class));
+    public AuthenticatedUser extractUser(Claims claims) {
+        return new AuthenticatedUser(
+                claims.getSubject(),
+                UserRole.valueOf(claims.get(SecurityConstants.ROLE_CLAIM, String.class)));
+    }
+
+    private boolean isRenewalNeeded(Claims claims) {
+        Duration remaining = Duration.between(Instant.now(), claims.getExpiration().toInstant());
+
+        return remaining.compareTo(halfTtl()) < 0;
+    }
+
+    private Duration halfTtl() {
+        return securityProperties.jwt().ttl().dividedBy(2);
     }
 
     private Claims extractClaims(String token) {
