@@ -1,30 +1,34 @@
-import { Injectable } from '@angular/core';
-import { createParser, type EventSourceMessage } from 'eventsource-parser';
+import {Injectable} from '@angular/core';
+import {createParser, type EventSourceMessage} from 'eventsource-parser';
 import {
   DEFAULT_ERROR_MESSAGE,
   HTTP_ERROR_MESSAGES,
   NO_CONNECTION_STATUS,
 } from '@constants/error-messages';
-import { ContentTypeHeader, HttpHeader, HttpMethod } from '@constants/http-headers';
-import { SseEventName } from '@constants/sse-events';
-import { toApiUrl } from '@core/api-url';
-import { SseCallbacks, SseStream } from '@core/sse/sse-stream';
-import { CommonResponse } from '@interfaces/common-response';
-import { parseJsonOr } from '@shared/utils/json.utils';
+import {ContentTypeHeader, HttpHeader, HttpMethod} from '@constants/http-headers';
+import {SseEventName} from '@constants/sse-events';
+import {toApiUrl} from '@core/api-url';
+import {SseCallbacks, SseStream} from '@core/sse/sse-stream';
+import {CommonResponse} from '@interfaces/common-response';
+import {parseJsonOr} from '@shared/utils/json.utils';
 
 /** Имя ошибки, которой fetch сообщает об отмене запроса. */
 const ABORT_ERROR_NAME = 'AbortError';
+
+/** Кусок оценки едет в обёртке - иначе разбор событий съел бы ведущий пробел. */
+interface ChunkPayload {
+  text?: string;
+}
 
 interface CompletePayload {
   sessionCompleted: boolean;
 }
 
-interface ErrorPayload {
-  message?: string;
-}
-
 /** Если завершающее событие не удалось разобрать, считаем сессию незавершённой. */
-const COMPLETE_FALLBACK: CompletePayload = { sessionCompleted: false };
+const COMPLETE_FALLBACK: CompletePayload = {sessionCompleted: false};
+
+/** Ошибка внутри потока приходит в том же виде, что и отказ обычного запроса. */
+type ErrorPayload = Partial<CommonResponse<unknown>>;
 
 const ERROR_FALLBACK: ErrorPayload = {};
 
@@ -35,13 +39,13 @@ const ERROR_FALLBACK: ErrorPayload = {};
  * Переподключение намеренно не реализовано: повторный запрос сохранил бы ответ дважды
  * и оплатил бы ещё один вызов модели.
  */
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class SseClient {
   stream(path: string, body: unknown, callbacks: SseCallbacks): SseStream {
     const controller = new AbortController();
     void this.run(path, body, callbacks, controller.signal);
 
-    return { close: () => controller.abort() };
+    return {close: () => controller.abort()};
   }
 
   private async run(
@@ -118,13 +122,13 @@ export class SseClient {
     const decoder = new TextDecoder();
 
     while (true) {
-      const { done, value } = await reader.read();
+      const {done, value} = await reader.read();
 
       if (done) {
         break;
       }
 
-      parser.feed(decoder.decode(value, { stream: true }));
+      parser.feed(decoder.decode(value, {stream: true}));
     }
 
     if (!completed) {
@@ -146,13 +150,13 @@ export class SseClient {
 
       case SseEventName.ERROR: {
         const payload = parseJsonOr<ErrorPayload>(event.data, ERROR_FALLBACK);
-        callbacks.onError(payload.message ?? DEFAULT_ERROR_MESSAGE);
+        callbacks.onError(this.toDetail(payload, DEFAULT_ERROR_MESSAGE));
 
         return true;
       }
 
       default:
-        callbacks.onChunk(event.data);
+        callbacks.onChunk(this.toChunkText(event.data));
 
         return false;
     }
@@ -165,12 +169,26 @@ export class SseClient {
     const byStatus = HTTP_ERROR_MESSAGES[response.status] ?? DEFAULT_ERROR_MESSAGE;
 
     try {
-      const body = (await response.json()) as CommonResponse<unknown>;
-
-      return body.problemDetail?.detail ?? byStatus;
+      return this.toDetail((await response.json()) as ErrorPayload, byStatus);
     } catch {
       return byStatus;
     }
+  }
+
+  /**
+   * Описание ошибки одинаково для отказа до начала потока и для ошибки внутри него -
+   * бэкенд шлёт в обоих случаях общую обёртку ответа.
+   */
+  private toDetail(payload: ErrorPayload, fallback: string): string {
+    return payload.problemDetail?.detail ?? fallback;
+  }
+
+  /**
+   * Запасной вариант - принять кусок как есть. Он нужен только против бэкенда прошлой версии:
+   * во время выката новый интерфейс какое-то время работает со старым сервером.
+   */
+  private toChunkText(data: string): string {
+    return parseJsonOr<ChunkPayload>(data, {text: data}).text ?? '';
   }
 
   private isEventStream(response: Response): boolean {
