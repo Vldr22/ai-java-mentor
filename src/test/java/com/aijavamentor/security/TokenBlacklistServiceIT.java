@@ -42,6 +42,19 @@ class TokenBlacklistServiceIT extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("clear - снимает отзыв владельца")
+    void clear_shouldRemoveBlacklist() {
+        // given
+        tokenBlacklistService.blacklist(OWNER);
+
+        // when
+        tokenBlacklistService.clear(OWNER);
+
+        // then
+        assertThat(tokenBlacklistService.isBlacklisted(OWNER)).isFalse();
+    }
+
+    @Test
     @DisplayName("blacklist - запись имеет TTL")
     void blacklist_shouldSetTtl() {
         // when

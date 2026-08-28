@@ -22,6 +22,10 @@ public class TokenBlacklistService {
         bucket.set(true, securityProperties.jwt().ttl());
     }
 
+    public void clear(String ownerId) {
+        redissonClient.getBucket(CacheKeys.jwtBlacklist(ownerId)).delete();
+    }
+
     public boolean isBlacklisted(String ownerId) {
         return redissonClient.getBucket(CacheKeys.jwtBlacklist(ownerId)).isExists();
     }

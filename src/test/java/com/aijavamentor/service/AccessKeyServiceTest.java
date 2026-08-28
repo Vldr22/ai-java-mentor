@@ -93,8 +93,8 @@ class AccessKeyServiceTest {
     }
 
     @Test
-    @DisplayName("updateStatus - не блэклистит когда статус ACTIVE")
-    void updateStatus_shouldNotBlacklist_whenStatusActive() {
+    @DisplayName("updateStatus - снимает отзыв когда ключ возвращается в ACTIVE")
+    void updateStatus_shouldClearBlacklist_whenStatusActive() {
         // given
         when(mongoTemplate.findAndModify(any(Query.class), any(Update.class), eq(AccessKey.class)))
                 .thenReturn(buildAccessKey(accessKeyId, AccessKeyStatus.ACTIVE));
@@ -103,6 +103,7 @@ class AccessKeyServiceTest {
         accessKeyService.updateStatus(accessKeyId, AccessKeyStatus.ACTIVE);
 
         // then
+        verify(tokenBlacklistService).clear(accessKeyId);
         verify(tokenBlacklistService, never()).blacklist(any());
     }
 

@@ -60,7 +60,10 @@ public class AccessKeyService {
 
         log.debug("Updated access key {} status to {}", id, status);
 
-        if (status != AccessKeyStatus.ACTIVE) {
+        if (status == AccessKeyStatus.ACTIVE) {
+            tokenBlacklistService.clear(id);
+            log.debug("Cleared blacklist for owner {} - key is active again", id);
+        } else {
             tokenBlacklistService.blacklist(id);
             log.debug("Blacklisted owner {} - already issued JWT will be rejected immediately", id);
         }
