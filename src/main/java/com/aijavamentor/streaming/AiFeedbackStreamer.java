@@ -3,14 +3,18 @@ package com.aijavamentor.streaming;
 import com.aijavamentor.client.AiClient;
 import com.aijavamentor.client.AiFeedbackRequest;
 import com.aijavamentor.constants.ErrorMessages;
+import com.aijavamentor.dto.CommonResponse;
+import com.aijavamentor.dto.response.FeedbackChunkResponse;
+import com.aijavamentor.dto.response.FeedbackCompleteResponse;
 import com.aijavamentor.properties.StreamingProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ProblemDetail;
 import org.springframework.stereotype.Service;
 import org.springframework.web.servlet.mvc.method.annotation.SseEmitter;
 
 import java.io.IOException;
-import java.util.Map;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
@@ -23,8 +27,6 @@ import java.util.concurrent.atomic.AtomicBoolean;
 @RequiredArgsConstructor
 public class AiFeedbackStreamer {
 
-    private static final String FIELD_SESSION_COMPLETED = "sessionCompleted";
-    private static final String FIELD_ERROR_MESSAGE = "message";
     private static final String EVENT_COMPLETE = "complete";
     private static final String EVENT_ERROR = "error";
 
@@ -66,9 +68,9 @@ public class AiFeedbackStreamer {
     }
 
     /**
-     * Отправляет очередной кусок частичного JSON клиенту. При сбое доставки (клиент отключился)
-     * помечает соединение мёртвым и прекращает доставку — генерация при этом продолжается
-     * и ответ будет сохранён. Без спама в логах: фиксируем обрыв один раз.
+     * Отправляет очередной кусок частичного JSON клиенту. Обёртка вместо голого текста —
+     * приёмник SSE срезает пробел после {@code data:}, и кусок терял бы ведущий.
+     * При обрыве доставки помечает соединение мёртвым: генерация продолжается, ответ сохранится.
      */
     private void sendChunk(SseEmitter emitter, String chunk, AtomicBoolean clientGone) {
         if (clientGone.get()) {
@@ -76,7 +78,7 @@ public class AiFeedbackStreamer {
         }
 
         try {
-            emitter.send(SseEmitter.event().data(chunk));
+            emitter.send(SseEmitter.event().data(new FeedbackChunkResponse(chunk)));
         } catch (IOException e) {
             clientGone.set(true);
             log.debug("Client disconnected, delivery stopped (generation continues)");
@@ -93,7 +95,8 @@ public class AiFeedbackStreamer {
         try {
             emitter.send(SseEmitter.event()
                     .name(EVENT_ERROR)
-                    .data(Map.of(FIELD_ERROR_MESSAGE, ErrorMessages.INTERNAL_SERVER_ERROR)));
+                    .data(CommonResponse.error(ProblemDetail.forStatusAndDetail(
+                            HttpStatus.INTERNAL_SERVER_ERROR, ErrorMessages.INTERNAL_SERVER_ERROR))));
             emitter.complete();
         } catch (IOException e) {
             log.debug("Client disconnected while sending error event for session: {}", sessionId);
@@ -105,7 +108,7 @@ public class AiFeedbackStreamer {
         try {
             emitter.send(SseEmitter.event()
                     .name(EVENT_COMPLETE)
-                    .data(Map.of(FIELD_SESSION_COMPLETED, sessionCompleted)));
+                    .data(new FeedbackCompleteResponse(sessionCompleted)));
             emitter.complete();
             log.debug("Feedback stream completed for session: {}, sessionCompleted: {}", sessionId, sessionCompleted);
         } catch (IOException e) {

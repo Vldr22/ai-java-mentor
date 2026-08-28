@@ -20,6 +20,10 @@ body {
   font-size: var(--font-size-lg);
   line-height: 1.6;
   -webkit-font-smoothing: antialiased;
+
+  // Лигатуры выключены: JetBrains Mono рисует != как ≠, а тренажёр учит узнавать
+  // настоящий синтаксис Java - символа ≠ в языке нет.
+  font-variant-ligatures: none;
 }
 
 a {
