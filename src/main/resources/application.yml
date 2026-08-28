@@ -17,7 +17,7 @@ server:
 
 app:
   validation:
-    max-answer-length: 1000
+    max-answer-length: 2000
 
   pagination:
     default-page-size: 20
@@ -73,7 +73,7 @@ app:
       read-timeout: 60s
       max-tokens:
         generate-questions: 2048
-        generate-feedback: 1024
+        generate-feedback: 2048
 
       pricing:
         rates:
