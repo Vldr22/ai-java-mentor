@@ -1,13 +1,14 @@
 package com.aijavamentor.security;
 
+import com.aijavamentor.constants.ApiPaths;
 import com.aijavamentor.constants.OwnerConstants;
 import com.aijavamentor.domain.enums.UserRole;
+import io.jsonwebtoken.Claims;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.HttpHeaders;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -16,6 +17,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Определяет владельца запроса по JWT из cookie и кладёт его в SecurityContext.
@@ -28,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenService jwtTokenService;
     private final CookieService cookieService;
-    private final TokenBlacklistService tokenBlacklistService;
+    private final TokenRevocationService tokenRevocationService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -43,14 +45,34 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
     }
 
+    /**
+     * Отозванный владелец приравнивается к гостю. Токен на исходе продлевается, чтобы активный
+     * владелец не выпал в гостя посреди работы; на выходе не продлевается - cookie тут же гасится.
+     */
     private AuthenticatedUser resolveUser(HttpServletRequest request, HttpServletResponse response) {
-        return cookieService.extractToken(request)
-                .flatMap(jwtTokenService::verifyToken)
-                .map(claims -> new AuthenticatedUser(
-                        jwtTokenService.extractOwnerId(claims),
-                        jwtTokenService.extractRole(claims)))
-                .filter(user -> !tokenBlacklistService.isBlacklisted(user.ownerId()))
-                .orElseGet(() -> issueGuest(response));
+        Optional<Claims> verified = cookieService.extractToken(request)
+                .flatMap(jwtTokenService::verifyToken);
+
+        if (verified.isEmpty()) {
+            return issueGuest(response);
+        }
+
+        Claims claims = verified.get();
+        AuthenticatedUser user = jwtTokenService.extractUser(claims);
+
+        if (tokenRevocationService.isRevoked(user.ownerId(), claims.getIssuedAt().toInstant())) {
+            return issueGuest(response);
+        }
+
+        if (!isLogoutRequest(request)) {
+            jwtTokenService.renew(claims).ifPresent(token -> cookieService.set(response, token));
+        }
+
+        return user;
+    }
+
+    private boolean isLogoutRequest(HttpServletRequest request) {
+        return ApiPaths.LOGOUT.equals(request.getRequestURI());
     }
 
     /**
@@ -59,8 +81,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      */
     private AuthenticatedUser issueGuest(HttpServletResponse response) {
         String ownerId = OwnerConstants.guestOwnerId();
-        String token = jwtTokenService.generateToken(ownerId, UserRole.DEMO);
-        response.addHeader(HttpHeaders.SET_COOKIE, cookieService.build(token).toString());
+        cookieService.set(response, jwtTokenService.generateToken(ownerId, UserRole.DEMO));
         return new AuthenticatedUser(ownerId, UserRole.DEMO);
     }
 

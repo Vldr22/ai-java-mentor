@@ -4,7 +4,9 @@ import com.aijavamentor.constants.SecurityConstants;
 import com.aijavamentor.properties.SecurityProperties;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
 import org.springframework.stereotype.Service;
 
@@ -23,6 +25,10 @@ public class CookieService {
 
     public ResponseCookie build(String token) {
         return baseCookie(token, securityProperties.jwt().ttl());
+    }
+
+    public void set(HttpServletResponse response, String token) {
+        response.addHeader(HttpHeaders.SET_COOKIE, build(token).toString());
     }
 
     public ResponseCookie clear() {

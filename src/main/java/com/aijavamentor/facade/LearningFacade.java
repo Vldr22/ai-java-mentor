@@ -72,7 +72,7 @@ public class LearningFacade {
 
         if (requester.role() == UserRole.DEMO) {
             demoLimitService.enforceSessionLimit(requester.ownerId(), mode);
-            demoLimitService.enforceSessionLength(sessionLength);
+            demoLimitService.enforceLengthLimit(sessionLength);
         }
 
         Session session = sessionService.startSession(topicName, mode, sessionLength, requester.ownerId());

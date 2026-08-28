@@ -10,6 +10,9 @@ public record ClientConfigResponse(
         int maxAnswerLength,
 
         @Schema(description = "Количество вопросов на сессию по длине сессии и типу контента")
-        List<SessionLimitResponse> sessionLimits
+        List<SessionLimitResponse> sessionLimits,
+
+        @Schema(description = "Ограничения демо-доступа")
+        DemoLimitsResponse demoLimits
 ) {
 }

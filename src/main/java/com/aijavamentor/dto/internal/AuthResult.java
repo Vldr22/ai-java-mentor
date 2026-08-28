@@ -1,6 +1,6 @@
 package com.aijavamentor.dto.internal;
 
-import com.aijavamentor.dto.response.LoginResponse;
+import com.aijavamentor.dto.response.CurrentUserResponse;
 import org.springframework.http.ResponseCookie;
 
 /**
@@ -8,6 +8,6 @@ import org.springframework.http.ResponseCookie;
  */
 public record AuthResult(
         ResponseCookie cookie,
-        LoginResponse body
+        CurrentUserResponse body
 ) {
 }

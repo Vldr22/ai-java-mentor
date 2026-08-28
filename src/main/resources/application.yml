@@ -115,7 +115,7 @@ app:
     adminKey: ${ADMIN_ROOT_KEY}
     jwt:
       secret: ${JWT_SECRET}
-      ttl: 24h
+      ttl: 7d
 
 resilience4j:
   circuitbreaker:

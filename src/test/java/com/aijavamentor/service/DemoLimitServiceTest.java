@@ -76,19 +76,19 @@ class DemoLimitServiceTest {
     }
 
     @Test
-    @DisplayName("enforceSessionLength - бросает исключение когда длина не SHORT")
-    void enforceSessionLength_shouldThrow_whenNotShort() {
+    @DisplayName("enforceLengthLimit - бросает исключение когда длина не SHORT")
+    void enforceLengthLimit_shouldThrow_whenNotShort() {
         // when & then
-        assertThatThrownBy(() -> demoLimitService.enforceSessionLength(SessionLength.MEDIUM))
+        assertThatThrownBy(() -> demoLimitService.enforceLengthLimit(SessionLength.MEDIUM))
                 .isInstanceOf(InvalidLearningRequestException.class);
     }
 
     @Test
-    @DisplayName("enforceSessionLength - пропускает когда длина SHORT")
-    void enforceSessionLength_shouldPass_whenShort() {
+    @DisplayName("enforceLengthLimit - пропускает когда длина SHORT")
+    void enforceLengthLimit_shouldPass_whenShort() {
         // when & then
         assertThatNoException()
-                .isThrownBy(() -> demoLimitService.enforceSessionLength(SessionLength.SHORT));
+                .isThrownBy(() -> demoLimitService.enforceLengthLimit(SessionLength.SHORT));
     }
 
     @Test

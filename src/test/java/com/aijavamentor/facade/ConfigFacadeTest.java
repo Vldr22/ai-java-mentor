@@ -1,11 +1,15 @@
 package com.aijavamentor.facade;
 
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.dto.response.ClientConfigResponse;
+import com.aijavamentor.dto.response.DemoLimitsResponse;
 import com.aijavamentor.dto.response.SessionLimitResponse;
+import com.aijavamentor.properties.DemoLimitProperties;
 import com.aijavamentor.properties.SessionLengthProperties;
 import com.aijavamentor.properties.ValidationProperties;
+import com.aijavamentor.service.DemoLimitService;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -14,6 +18,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
+import java.util.Map;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
@@ -27,12 +32,17 @@ class ConfigFacadeTest {
     private static final int ANY_MAX_QUESTIONS = 7;
     private static final int THEORY_SHORT = 5;
     private static final int CODE_REVIEW_LONG = 6;
+    private static final int DEMO_SESSIONS = 2;
+    private static final int DEMO_QUIZ_QUESTIONS = 10;
 
     @Mock
     private ValidationProperties validationProperties;
 
     @Mock
     private SessionLengthProperties sessionLengthProperties;
+
+    @Mock
+    private DemoLimitProperties demoLimitProperties;
 
     @InjectMocks
     private ConfigFacade configFacade;
@@ -66,6 +76,22 @@ class ConfigFacadeTest {
         assertThat(limits).extracting(SessionLimitResponse::contentType)
                 .contains(ContentType.values());
         assertThat(limits).doesNotHaveDuplicates();
+    }
+
+    @Test
+    @DisplayName("getClientConfig - отдаёт ограничения демо-доступа из настроек")
+    void getClientConfig_shouldReturnDemoLimits() {
+        // given
+        when(demoLimitProperties.maxSessionsPerMode()).thenReturn(DEMO_SESSIONS);
+        when(demoLimitProperties.maxQuestions()).thenReturn(Map.of(LearningMode.QUIZ, DEMO_QUIZ_QUESTIONS));
+
+        // when
+        DemoLimitsResponse demoLimits = configFacade.getClientConfig().demoLimits();
+
+        // then
+        assertThat(demoLimits.sessionLength()).isEqualTo(DemoLimitService.ALLOWED_SESSION_LENGTH);
+        assertThat(demoLimits.maxSessionsPerMode()).isEqualTo(DEMO_SESSIONS);
+        assertThat(demoLimits.maxQuestions()).containsEntry(LearningMode.QUIZ, DEMO_QUIZ_QUESTIONS);
     }
 
     @Test
