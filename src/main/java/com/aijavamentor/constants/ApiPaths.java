@@ -10,4 +10,6 @@ public class ApiPaths {
 
     public final String ADMIN = "/api/v1/admin/**";
     public final String LOGIN = "/api/v1/auth/login";
+    public final String CURRENT_USER = "/api/v1/auth/me";
+    public final String CONFIG = "/api/v1/config";
 }

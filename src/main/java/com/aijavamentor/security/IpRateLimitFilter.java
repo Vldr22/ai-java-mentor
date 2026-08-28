@@ -21,6 +21,7 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
+import java.util.Set;
 
 /**
  * Ограничивает частоту запросов анонимных гостей (роль DEMO) по IP.
@@ -32,17 +33,20 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class IpRateLimitFilter extends OncePerRequestFilter {
 
+    private static final Set<String> UNMETERED_PATHS = Set.of(ApiPaths.CONFIG, ApiPaths.CURRENT_USER);
+
     private final RequestMatcher actuatorEndpoints = EndpointRequest.toAnyEndpoint();
 
     private final RateLimitService rateLimitService;
     private final ObjectMapper objectMapper;
 
     /**
-     * Служебные эндпоинты не ограничиваются: проверка состояния ходит без токена.
+     * Не считаем то, что не стоит денег: служебные эндпоинты и запросы конфигурации
+     * и роли - они уходят на каждой загрузке страницы.
      */
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return actuatorEndpoints.matches(request);
+        return actuatorEndpoints.matches(request) || UNMETERED_PATHS.contains(request.getRequestURI());
     }
 
     @Override
