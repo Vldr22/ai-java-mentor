@@ -1,0 +1,14 @@
+<ajm-answer-shell
+  [feedback]="feedback()"
+  [isStreaming]="isStreaming()"
+  [isLastQuestion]="isLastQuestion()"
+  (next)="next.emit()">
+
+  <ajm-answer-input
+    [questionId]="question().questionId"
+    [placeholder]="labels.ANSWER_PLACEHOLDER"
+    [submitLabel]="labels.SUBMIT"
+    [isSubmitting]="isSubmitting()"
+    (submitted)="answered.emit($event)"/>
+
+</ajm-answer-shell>

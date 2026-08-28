@@ -1,0 +1,53 @@
+.flashcard {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+
+  // Эталонный ответ оформлен как блок оценки: та же поверхность, мятная рамка
+  // вместо заливки - текст внутри должен читаться, а не бороться с фоном.
+  &__answer {
+    background: var(--surface);
+    border: 1px solid color-mix(in srgb, var(--ai) 35%, var(--border));
+    border-radius: var(--radius-lg);
+    padding: var(--spacing-lg);
+  }
+
+  &__label {
+    font-family: var(--font-display), sans-serif;
+    font-size: var(--font-size-lg);
+    font-weight: 700;
+    color: var(--ai);
+    margin-bottom: var(--spacing-sm);
+    padding-bottom: var(--spacing-sm);
+    border-bottom: 1px solid var(--border);
+  }
+
+  &__text {
+    font-size: var(--font-size-md);
+    color: var(--text);
+    line-height: 1.8;
+  }
+
+  &__reveal {
+    width: 100%;
+  }
+
+  // На узком экране кнопки самооценки встают друг под друга.
+  &__actions {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+    gap: var(--spacing-sm);
+  }
+
+  // Самооценка «знаю» отмечена цветом успеха, «не знаю» - нейтральной поверхностью:
+  // это выбор пользователя, а не действие, которое нужно подсвечивать акцентом.
+  &__known {
+    --mat-button-filled-container-color: var(--success);
+    --mat-button-filled-label-text-color: var(--bg);
+  }
+
+  &__unknown {
+    --mat-button-filled-container-color: var(--surface-2);
+    --mat-button-filled-label-text-color: var(--text);
+  }
+}

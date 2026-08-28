@@ -1,0 +1,117 @@
+// Оформление разметки, отрендеренной из markdown (объяснения и фидбек AI).
+// Стили глобальные намеренно: HTML приходит из markdown-пайпа и вставляется
+// через innerHTML, поэтому инкапсуляция компонента до него не достаёт.
+//
+// Внутри текста выделяем контрастом, а не цветом: цвет в приложении несёт смысл
+// (оранжевый - действие, мятный - от модели, шкала - качество), и лишний
+// цветной акцент в тексте этот смысл размывает.
+
+.markdown-content {
+  font-family: var(--font-text), sans-serif;
+  font-size: var(--font-size-2xl);
+  line-height: 1.7;
+  color: var(--text);
+
+  p {
+    margin-bottom: var(--spacing-md);
+    margin-top: 0;
+  }
+
+  // Выделение внутри фразы держится на насыщенности и наклоне: свой цвет
+  // тут дал бы двойной акцент и вырвал слово из строки.
+  strong {
+    font-weight: 700;
+  }
+
+  em {
+    font-style: italic;
+  }
+
+  // Код в строке нейтральный - так же, как в чатах моделей: он встречается десятками
+  // на абзац, и цветным превращает текст в рябь. Выделяет его подложка,
+  // а цвет остаётся за подсветкой синтаксиса в блоках кода.
+  code {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 2px 6px;
+    font-family: var(--font-mono), monospace;
+    font-size: var(--font-size-lg);
+    color: var(--text-strong);
+  }
+
+  pre {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: var(--spacing-md);
+    overflow-x: auto;
+    margin: var(--spacing-lg) 0;
+
+    code {
+      background: none;
+      border: none;
+      padding: 0;
+      color: var(--text);
+      font-size: var(--font-size-lg);
+      line-height: 1.7;
+    }
+  }
+
+  ul,
+  ol {
+    padding-left: var(--spacing-lg);
+    margin: var(--spacing-md) 0;
+
+    li {
+      margin-bottom: var(--spacing-sm);
+    }
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    color: var(--text-strong);
+    font-family: var(--font-display), sans-serif;
+    font-weight: 700;
+    line-height: 1.3;
+    margin: var(--spacing-md) 0 var(--spacing-sm);
+  }
+
+  h1,
+  h2 {
+    font-size: var(--font-size-xl);
+  }
+
+  h3,
+  h4 {
+    font-size: var(--font-size-lg);
+  }
+
+  a {
+    color: var(--accent);
+    text-decoration: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--accent) 40%, transparent);
+    transition: border-color 0.15s;
+
+    &:hover {
+      border-bottom-color: var(--accent);
+    }
+  }
+
+  blockquote {
+    margin: var(--spacing-sm) 0;
+    padding-left: var(--spacing-md);
+    border-left: 3px solid var(--border);
+    color: var(--muted);
+  }
+
+  > :first-child {
+    margin-top: 0;
+  }
+
+  > :last-child {
+    margin-bottom: 0;
+  }
+}

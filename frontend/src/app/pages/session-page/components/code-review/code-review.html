@@ -1,0 +1,16 @@
+<ajm-answer-shell
+  [feedback]="feedback()"
+  [isStreaming]="isStreaming()"
+  [isLastQuestion]="isLastQuestion()"
+  (next)="next.emit()">
+
+  <div class="code-review__snippet markdown-content" [innerHTML]="question().content | markdown"></div>
+
+  <ajm-answer-input
+    [questionId]="question().questionId"
+    [placeholder]="labels.PLACEHOLDER"
+    [submitLabel]="labels.SUBMIT"
+    [isSubmitting]="isSubmitting()"
+    (submitted)="answered.emit($event)"/>
+
+</ajm-answer-shell>

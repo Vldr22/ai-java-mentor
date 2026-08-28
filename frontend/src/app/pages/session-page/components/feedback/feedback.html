@@ -1,0 +1,44 @@
+<div class="feedback">
+
+  <div class="feedback__header">
+    <span class="feedback__label">{{ labels.TITLE }}</span>
+
+    @if (score() !== null) {
+      <span class="feedback__score" [class]="scoreClass()">{{ score() }} / {{ maxScore }}</span>
+    } @else if (isStreaming()) {
+      <span class="feedback__generating">{{ labels.GENERATING }}</span>
+    }
+  </div>
+
+  @if (isEmpty() && isStreaming()) {
+    <div class="feedback__dots" aria-hidden="true">
+      <span></span>
+      <span></span>
+      <span></span>
+    </div>
+  }
+
+  @if (verdict()) {
+    <div class="feedback__text markdown-content" [innerHTML]="verdict() | markdown"></div>
+  }
+
+  @if (explanation().length) {
+    <div class="feedback__explanation">
+      <div class="feedback__sub-label">{{ labels.EXPLANATION }}</div>
+
+      @for (block of explanation(); track $index) {
+
+        @if (block.isCode) {
+          <div class="feedback__code-block">
+            <span class="feedback__code-lang">{{ block.language }}</span>
+            <pre class="feedback__code"><code [innerHTML]="block.highlighted"></code></pre>
+          </div>
+        } @else {
+          <div class="feedback__sub-text markdown-content" [innerHTML]="block.content | markdown"></div>
+        }
+
+      }
+    </div>
+  }
+
+</div>

@@ -1,12 +1,11 @@
 import { ChangeDetectionStrategy, Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { NotificationComponent } from '@shared/components/notification/notification.component';
 
 @Component({
-  selector: 'app-root',
-  imports: [RouterOutlet, NotificationComponent],
+  selector: 'ajm-root',
+  imports: [RouterOutlet],
   templateUrl: './app.html',
   styleUrl: './app.scss',
-  changeDetection: ChangeDetectionStrategy.OnPush
+  changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class App {}

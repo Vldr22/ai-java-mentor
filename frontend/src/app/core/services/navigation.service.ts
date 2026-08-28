@@ -1,25 +1,52 @@
 import { inject, Injectable } from '@angular/core';
-import { Router } from '@angular/router';
-import { SessionResult, TopicName, LearningMode, SessionLength } from '@core/models/models';
+import { NavigationExtras, Router } from '@angular/router';
+import { ApiParam } from '@config/api-paths';
+import { AppRoute } from '@config/routes';
+import { NAVIGATION_FAILED_MESSAGE } from '@constants/error-messages';
+import { ContentType } from '@enums/content-type';
+import { LearningMode } from '@enums/learning-mode';
+import { SessionLength } from '@enums/session-length';
+import { TopicName } from '@enums/topic-name';
+import { NotificationService } from '@core/services/notification.service';
+import { SessionResult } from '@interfaces/session';
 
+/**
+ * Переходы между страницами приложения.
+ */
 @Injectable({ providedIn: 'root' })
 export class NavigationService {
   private readonly router = inject(Router);
+  private readonly notificationService = inject(NotificationService);
 
   goHome(): void {
-    this.router.navigate(['/'])
-      .catch(() => {});
+    this.navigateTo([`/${AppRoute.HOME}`]);
   }
 
-  goToSession(sessionId: string, mode: LearningMode, sessionLength?: SessionLength): void {
-    this.router.navigate(['/session', sessionId], {
-      state: { mode, sessionLength }
-    }).catch(() => {});
+  goToSession(sessionId: string, mode: LearningMode, sessionLength: SessionLength): void {
+    this.navigateTo([`/${AppRoute.SESSION}`, sessionId], {
+      state: { mode, sessionLength },
+    });
   }
 
-  goToStats(topicName: TopicName, session: SessionResult): void {
-    this.router.navigate(['/stats', topicName], {
-      state: { session }
-    }).catch(() => {});
+  /**
+   * Тип контента передаётся в адресе, а не только в состоянии перехода:
+   * после перезагрузки страница восстанавливает статистику темы сама.
+   * Итоги сессии остаются в состоянии - на бэкенде их получить нечем.
+   */
+  goToStats(topicName: TopicName, contentType: ContentType, session: SessionResult): void {
+    this.navigateTo([`/${AppRoute.STATS}`, topicName], {
+      queryParams: { [ApiParam.CONTENT_TYPE]: contentType },
+      state: { session },
+    });
+  }
+
+  /**
+   * Переход может не состояться - например, страницу отклонит будущая проверка доступа.
+   * Скрывать это нельзя: пользователь остался бы на месте без объяснения.
+   */
+  private navigateTo(commands: string[], extras?: NavigationExtras): void {
+    this.router
+      .navigate(commands, extras)
+      .catch(() => this.notificationService.error(NAVIGATION_FAILED_MESSAGE));
   }
 }

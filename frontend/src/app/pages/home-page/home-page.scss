@@ -1,0 +1,242 @@
+.home {
+  max-width: 1140px;
+  margin: 0 auto;
+  padding: var(--page-padding);
+
+  &__header {
+    text-align: center;
+    margin-bottom: 48px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-md);
+  }
+
+  &__title {
+    font-family: var(--font-display), sans-serif;
+    font-size: clamp(20px, 6vw, 28px);
+    letter-spacing: -1px;
+  }
+
+  &__title-ai {
+    color: var(--ai);
+  }
+
+  &__title-java {
+    color: var(--accent);
+  }
+
+  &__title-mentor {
+    color: var(--muted);
+  }
+
+  &__subtitle {
+    font-size: var(--font-size-2xl);
+    color: var(--muted);
+    line-height: 1.5;
+  }
+
+  &__controls {
+    display: flex;
+    gap: var(--spacing-md);
+    align-items: center;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+
+  // Переключатель Material настраивается своими токенами, без вмешательства в его разметку.
+  &__switcher {
+    --mat-button-toggle-background-color: var(--surface);
+    --mat-button-toggle-text-color: var(--muted);
+    --mat-button-toggle-selected-state-background-color: var(--accent-muted);
+    --mat-button-toggle-selected-state-text-color: var(--accent);
+    --mat-button-toggle-divider-color: var(--border);
+    --mat-button-toggle-state-layer-color: var(--accent);
+    --mat-button-toggle-label-text-font: var(--font-mono), monospace;
+    --mat-button-toggle-label-text-size: var(--font-size-md);
+    --mat-button-toggle-shape: var(--radius);
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+  }
+
+  // Иконка и подпись выстраиваются в строку в собственном контейнере,
+  // чтобы не переопределять внутреннюю разметку переключателя.
+  &__toggle-content {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  &__toggle-icon {
+    font-size: var(--icon-size-md);
+    width: var(--icon-size-md);
+    height: var(--icon-size-md);
+  }
+
+  &__content {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xl);
+  }
+}
+
+.topic-group {
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+    width: 100%;
+    color: var(--accent);
+  }
+
+  &__icon {
+    flex-shrink: 0;
+    font-size: var(--icon-size-lg);
+    width: var(--icon-size-lg);
+    height: var(--icon-size-lg);
+  }
+
+  &__name {
+    font-family: var(--font-display), sans-serif;
+    font-size: var(--font-size-xs);
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    font-weight: 700;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  &__count {
+    font-size: var(--font-size-xs);
+    color: var(--muted);
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1px 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  &__line {
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+    min-width: 20px;
+  }
+
+  // Ширина колонки фиксирована минимумом, количество подбирается под экран:
+  // сетка сама сжимается до одной колонки на телефоне.
+  &__grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+    gap: 6px;
+  }
+}
+
+.topic-card {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 10px 12px;
+  cursor: pointer;
+  transition: all 0.15s;
+  position: relative;
+  overflow: hidden;
+  text-align: left;
+  width: 100%;
+  font-family: var(--font-mono), monospace;
+
+  &:hover:not(:disabled) {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent), 0 4px 16px color-mix(in srgb, var(--accent) 10%, transparent);
+    transform: translateY(-2px);
+  }
+
+  &:disabled {
+    opacity: 0.4;
+    cursor: progress;
+    transform: none;
+  }
+
+  &__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    margin-bottom: 8px;
+  }
+
+  &__name {
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--muted);
+    line-height: 1.3;
+  }
+
+  // Цвет задаёт шкала оценки; здесь - только вид непройденной темы.
+  &__score {
+    font-size: var(--font-size-sm);
+    font-weight: 700;
+    color: var(--dim);
+    flex-shrink: 0;
+  }
+
+  &__progress {
+    margin-bottom: 6px;
+  }
+
+  &__summary {
+    font-size: var(--font-size-xs);
+    color: var(--dim);
+    line-height: 1.5;
+  }
+
+  &--skeleton {
+    cursor: default;
+    gap: var(--spacing-sm);
+    padding: 13px 14px;
+    border-radius: var(--radius);
+  }
+}
+
+@keyframes shimmer {
+  0% {
+    background-position: -200% 0;
+  }
+  100% {
+    background-position: 200% 0;
+  }
+}
+
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-2) 25%,
+    var(--border-hover) 50%,
+    var(--surface-2) 75%
+  );
+  background-size: 200% 100%;
+  animation: shimmer 1.5s infinite;
+  border-radius: 4px;
+
+  &--badge {
+    width: 60px;
+    height: 18px;
+    border-radius: 20px;
+  }
+
+  &--bar {
+    width: 100%;
+    height: 4px;
+    margin: var(--spacing-sm) 0;
+  }
+
+  &--meta {
+    width: 50%;
+    height: 12px;
+  }
+}

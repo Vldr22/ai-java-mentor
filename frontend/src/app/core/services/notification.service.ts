@@ -1,27 +1,32 @@
-import { Injectable, signal } from '@angular/core';
-import { timer } from 'rxjs';
-import { take } from 'rxjs/operators';
-import { NotificationType, Notification } from '@core/models/models';
+import { inject, Injectable } from '@angular/core';
+import { MatSnackBar } from '@angular/material/snack-bar';
+import { NOTIFICATION } from '@constants/notification';
 
+/**
+ * Короткие уведомления пользователю.
+ */
 @Injectable({ providedIn: 'root' })
 export class NotificationService {
-  private readonly _notifications = signal<Notification[]>([]);
-  private idCounter: number = 0;
+  private readonly snackBar = inject(MatSnackBar);
 
-  readonly notifications = this._notifications.asReadonly();
-
-  success(message: string): void { this.show('success', message); }
-  error(message: string): void { this.show('error', message); }
-  info(message: string): void { this.show('info', message); }
-  warning(message: string): void { this.show('warning', message); }
-
-  dismiss(id: number): void {
-    this._notifications.update(list => list.filter(n => n.id !== id));
+  success(message: string): void {
+    this.show(message, NOTIFICATION.SUCCESS_CLASS);
   }
 
-  private show(type: NotificationType, message: string): void {
-    const id = ++this.idCounter;
-    this._notifications.update(list => [...list, { id, type, message }]);
-    timer(5000).pipe(take(1)).subscribe(() => this.dismiss(id));
+  error(message: string): void {
+    this.show(message, NOTIFICATION.ERROR_CLASS);
+  }
+
+  info(message: string): void {
+    this.show(message, NOTIFICATION.INFO_CLASS);
+  }
+
+  private show(message: string, panelClass: string): void {
+    this.snackBar.open(message, NOTIFICATION.DISMISS_LABEL, {
+      duration: NOTIFICATION.DURATION_MS,
+      panelClass,
+      horizontalPosition: NOTIFICATION.HORIZONTAL_POSITION,
+      verticalPosition: NOTIFICATION.VERTICAL_POSITION,
+    });
   }
 }

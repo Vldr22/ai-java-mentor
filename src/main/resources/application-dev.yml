@@ -12,6 +12,15 @@ app:
   security:
     cookie-secure: false
 
+  rate-limit:
+    capacity: 1000
+
+  demo:
+    max-sessions-per-mode: 100
+    max-questions:
+      quiz: 100
+      code-review: 100
+
 springdoc:
   swagger-ui:
     enabled: true

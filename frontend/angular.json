@@ -3,7 +3,8 @@
   "version": 1,
   "cli": {
     "packageManager": "npm",
-    "analytics": false
+    "analytics": false,
+    "schematicCollections": ["angular-eslint"]
   },
   "newProjectRoot": "projects",
   "projects": {
@@ -16,7 +17,7 @@
       },
       "root": "",
       "sourceRoot": "src",
-      "prefix": "app",
+      "prefix": "ajm",
       "architect": {
         "build": {
           "builder": "@angular/build:application",
@@ -30,10 +31,8 @@
                 "input": "public"
               }
             ],
-            "styles": [
-              "src/styles.scss",
-              "node_modules/highlight.js/styles/atom-one-dark.css"
-            ]
+            "styles": ["src/styles.scss", "node_modules/highlight.js/styles/atom-one-dark.css"],
+            "allowedCommonJsDependencies": ["best-effort-json-parser"]
           },
           "configurations": {
             "production": {
@@ -77,6 +76,12 @@
         },
         "test": {
           "builder": "@angular/build:unit-test"
+        },
+        "lint": {
+          "builder": "@angular-eslint/builder:lint",
+          "options": {
+            "lintFilePatterns": ["src/**/*.ts", "src/**/*.html"]
+          }
         }
       }
     }

@@ -1,0 +1,92 @@
+// Тема Angular Material (M3).
+// Палитра сгенерирована из фирменных цветов (_theme-colors.scss), поэтому Material-компоненты
+// изначально попадают в гамму приложения. Ниже - мост: системные переменные Material
+// связываются с дизайн-токенами (_tokens.scss), чтобы источник правды по цвету остался один.
+
+@use '@angular/material' as mat;
+@use './theme-colors';
+
+html {
+  color-scheme: dark;
+
+  @include mat.theme((
+    color: (
+      primary: theme-colors.$primary-palette,
+      tertiary: theme-colors.$tertiary-palette,
+      theme-type: dark,
+    ),
+    typography: (
+      plain-family: 'JetBrains Mono',
+      brand-family: 'Unbounded',
+      regular-weight: 400,
+      medium-weight: 500,
+      bold-weight: 700,
+    ),
+    density: -1,
+  ));
+
+  // Мост Material -> дизайн-токены: поверхности и текст берём из своей палитры,
+  // иначе Material подставит собственные оттенки нейтрали и разъедется с вёрсткой страниц.
+  --mat-sys-background: var(--bg);
+  --mat-sys-on-background: var(--text);
+  --mat-sys-surface: var(--surface);
+  --mat-sys-surface-dim: var(--bg);
+  --mat-sys-surface-bright: var(--surface-2);
+  --mat-sys-surface-container-lowest: var(--bg);
+  --mat-sys-surface-container-low: var(--surface);
+  --mat-sys-surface-container: var(--surface);
+  --mat-sys-surface-container-high: var(--surface-2);
+  --mat-sys-surface-container-highest: var(--surface-2);
+  --mat-sys-on-surface: var(--text);
+  --mat-sys-on-surface-variant: var(--muted);
+  --mat-sys-outline: var(--border-hover);
+  --mat-sys-outline-variant: var(--border);
+  --mat-sys-primary: var(--accent);
+  --mat-sys-error: var(--error);
+
+  // Иконки подключены как Material Symbols (index.html), а не устаревший Material Icons.
+  --mat-icon-font-family: 'Material Symbols Outlined';
+}
+
+// mat-icon рассчитан на лигатурный шрифт: без настройки Material Symbols
+// покажет имя иконки текстом.
+.material-symbols-outlined,
+mat-icon.mat-icon {
+  font-family: 'Material Symbols Outlined', sans-serif;
+  font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+  line-height: 1;
+  user-select: none;
+}
+
+// Вид компонентов Material в приложении. Это часть темы, а не раскладки:
+// страницы задают, где элемент стоит, но не как он выглядит.
+mat-progress-bar {
+  --mat-progress-bar-track-color: var(--surface-2);
+  --mat-progress-bar-active-indicator-color: var(--accent);
+  --mat-progress-bar-track-height: 3px;
+  --mat-progress-bar-track-shape: 2px;
+
+  // Шкала оценки: те же классы, что красят число, задают и цвет полосы.
+  &.score--high {
+    --mat-progress-bar-active-indicator-color: var(--success);
+  }
+
+  &.score--mid {
+    --mat-progress-bar-active-indicator-color: var(--warning);
+  }
+
+  &.score--low {
+    --mat-progress-bar-active-indicator-color: var(--error);
+  }
+}
+
+mat-form-field {
+  --mat-form-field-container-text-font: var(--font-mono), monospace;
+  --mat-form-field-container-text-size: var(--font-size-lg);
+  --mat-form-field-subscript-text-size: var(--font-size-xs);
+  --mdc-outlined-text-field-outline-color: var(--border);
+  --mdc-outlined-text-field-hover-outline-color: var(--border-hover);
+  --mdc-outlined-text-field-focus-outline-color: var(--accent);
+  --mdc-outlined-text-field-input-text-color: var(--text);
+  --mdc-outlined-text-field-input-text-placeholder-color: var(--dim);
+}

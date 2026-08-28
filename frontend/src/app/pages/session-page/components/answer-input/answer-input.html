@@ -1,0 +1,27 @@
+<div class="answer-input">
+
+  <mat-form-field class="answer-input__field" appearance="outline">
+    <textarea
+      matInput
+      rows="6"
+      [placeholder]="placeholder()"
+      [attr.maxlength]="maxAnswerLength()"
+      [disabled]="isSubmitting()"
+      [value]="answer()"
+      (input)="answer.set($any($event.target).value)"></textarea>
+
+    @if (maxAnswerLength() !== null) {
+      <mat-hint align="end">{{ answer().length }} / {{ maxAnswerLength() }}</mat-hint>
+    }
+  </mat-form-field>
+
+  <button
+    matButton="filled"
+    class="answer-input__submit"
+    [disabled]="!canSubmit()"
+    (click)="submit()">
+    <mat-icon aria-hidden="true">{{ icons.SEND }}</mat-icon>
+    {{ buttonLabel() }}
+  </button>
+
+</div>

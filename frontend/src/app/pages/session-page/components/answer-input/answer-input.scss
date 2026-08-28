@@ -1,0 +1,13 @@
+.answer-input {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-sm);
+
+  &__field {
+    width: 100%;
+  }
+
+  &__submit {
+    width: 100%;
+  }
+}
