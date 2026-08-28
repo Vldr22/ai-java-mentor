@@ -3,8 +3,10 @@ package com.aijavamentor.security;
 import com.aijavamentor.BaseIntegrationTest;
 import com.aijavamentor.constants.OwnerConstants;
 import com.aijavamentor.constants.SecurityConstants;
+import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.UserRole;
 import com.aijavamentor.properties.LoginRateLimitProperties;
+import com.aijavamentor.properties.RateLimitProperties;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -13,6 +15,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
@@ -24,10 +27,16 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 class SecurityChainIT extends BaseIntegrationTest {
 
     private static final String PUBLIC_PATH = "/api/v1/config";
+    private static final String CURRENT_USER_PATH = "/api/v1/auth/me";
+    private static final String METERED_PATH = "/api/v1/topics/stats";
     private static final String ADMIN_PATH = "/api/v1/admin/ai-usage/today";
     private static final String LOGIN_PATH = "/api/v1/auth/login";
     private static final String HEALTH_PATH = "/actuator/health";
     private static final String METRICS_PATH = "/actuator/metrics";
+    private static final String CONTENT_TYPE_PARAM = "contentType";
+
+    /** Отдельный адрес: бакет считается по IP, и исчерпанный не должен влиять на остальные тесты. */
+    private static final String CLIENT_IP = "203.0.113.10";
 
     @Autowired
     private MockMvc mockMvc;
@@ -40,6 +49,12 @@ class SecurityChainIT extends BaseIntegrationTest {
 
     @Autowired
     private LoginRateLimitProperties loginRateLimitProperties;
+
+    @Autowired
+    private RateLimitProperties rateLimitProperties;
+
+    @Autowired
+    private RateLimitService rateLimitService;
 
     @Test
     @DisplayName("нет токена - визитёру выдаётся гостевая identity (cookie) и доступ к публичному")
@@ -84,6 +99,29 @@ class SecurityChainIT extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("DEMO - исчерпанный общий лимит даёт 429 на обычном запросе")
+    void demo_shouldBeRateLimited_whenAllRequestsUsed() throws Exception {
+        useAllRequests();
+
+        mockMvc.perform(get(METERED_PATH)
+                        .with(fromClientIp())
+                        .param(CONTENT_TYPE_PARAM, ContentType.THEORY.name()))
+                .andExpect(status().isTooManyRequests());
+    }
+
+    @Test
+    @DisplayName("DEMO - конфигурация и роль доступны при исчерпанном лимите")
+    void demo_configAndRole_shouldStayAvailable_whenAllRequestsUsed() throws Exception {
+        useAllRequests();
+
+        mockMvc.perform(get(PUBLIC_PATH).with(fromClientIp()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get(CURRENT_USER_PATH).with(fromClientIp()))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     @DisplayName("health открыт без токена - иначе проверка состояния контейнера не пройдёт")
     void health_shouldBePublic() throws Exception {
         mockMvc.perform(get(HEALTH_PATH))
@@ -102,6 +140,26 @@ class SecurityChainIT extends BaseIntegrationTest {
     void adminToken_shouldAccessActuatorEndpoint() throws Exception {
         mockMvc.perform(get(METRICS_PATH).cookie(adminCookie()))
                 .andExpect(status().isOk());
+    }
+
+    /**
+     * Тратит весь запас запросов гостя напрямую: гонять ради этого шесть десятков запросов
+     * через контроллеры долго, а к проверяемому подготовка отношения не имеет.
+     */
+    private void useAllRequests() {
+        for (int i = 0; i < rateLimitProperties.capacity(); i++) {
+            rateLimitService.tryConsume(CLIENT_IP);
+        }
+    }
+
+    /**
+     * Запрос с того же адреса, чей бакет опустошён - иначе счёт пойдёт по другому ключу.
+     */
+    private static RequestPostProcessor fromClientIp() {
+        return request -> {
+            request.setRemoteAddr(CLIENT_IP);
+            return request;
+        };
     }
 
     private Cookie adminCookie() {
