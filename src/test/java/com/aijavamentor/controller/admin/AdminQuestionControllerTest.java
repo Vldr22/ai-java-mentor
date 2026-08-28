@@ -84,7 +84,8 @@ class AdminQuestionControllerTest extends BaseWebMvcTest {
     @DisplayName("GET /topics/{topic}/questions - постраничный список пула возвращает 200")
     void getPoolQuestions_returnsOk() throws Exception {
         // given
-        QuestionPoolResponse question = new QuestionPoolResponse("q-1", "Что такое JVM?", 5, 9, null);
+        QuestionPoolResponse question = new QuestionPoolResponse(
+                "q-1", TopicName.OOP, ContentType.THEORY, "Что такое JVM?", 5, 9, null);
         when(adminQuestionFacade.getPoolQuestions(any()))
                 .thenReturn(new PagedResponse<>(List.of(question), 0, 20, 1, 1));
 
@@ -111,14 +112,17 @@ class AdminQuestionControllerTest extends BaseWebMvcTest {
     @DisplayName("GET /questions/{id} - существующий вопрос возвращает 200 с телом")
     void getQuestion_existing_returnsOk() throws Exception {
         // given
-        QuestionPoolResponse question = new QuestionPoolResponse("q-1", "Что такое JVM?", 5, 9, null);
+        QuestionPoolResponse question = new QuestionPoolResponse(
+                "q-1", TopicName.OOP, ContentType.THEORY, "Что такое JVM?", 5, 9, null);
         when(adminQuestionFacade.getQuestion(any())).thenReturn(question);
 
         // when & then
         mockMvc.perform(get(QUESTION_BY_ID, "q-1").cookie(adminCookie()))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value("q-1"))
-                .andExpect(jsonPath("$.data.content").value("Что такое JVM?"));
+                .andExpect(jsonPath("$.data.content").value("Что такое JVM?"))
+                .andExpect(jsonPath("$.data.topicName").value(TopicName.OOP.name()))
+                .andExpect(jsonPath("$.data.contentType").value(ContentType.THEORY.name()));
     }
 
     @Test

@@ -133,6 +133,8 @@ public class MappingService {
     public QuestionPoolResponse toQuestionPoolResponse(Question question) {
         return new QuestionPoolResponse(
                 question.getId(),
+                question.getTopicName(),
+                question.getContentType(),
                 question.getContent(),
                 question.getUsedCount(),
                 question.getBestScore(),
