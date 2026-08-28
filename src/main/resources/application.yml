@@ -15,6 +15,18 @@ server:
   port: 8080
   shutdown: graceful
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      roles: ADMIN
+      show-details: when-authorized
+      probes:
+        enabled: true
+
 app:
   validation:
     max-answer-length: 2000
