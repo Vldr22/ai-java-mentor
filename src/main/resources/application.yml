@@ -24,7 +24,7 @@ app:
     max-page-size: 100
 
   rate-limit:
-    capacity: 1000
+    capacity: 60
     refill-duration: 1h
 
   rate-limit-login:
@@ -32,10 +32,10 @@ app:
     refill-duration: 15m
 
   demo:
-    max-sessions-per-mode: 100
+    max-sessions-per-mode: 2
     max-questions:
-      quiz: 100
-      code-review: 100
+      quiz: 10
+      code-review: 2
 
   session-length:
     limits:
