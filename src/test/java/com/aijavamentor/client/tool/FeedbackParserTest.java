@@ -15,6 +15,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 class FeedbackParserTest {
 
     private static final String VALID_FEEDBACK = "fixtures/feedback/valid-feedback.json";
+    private static final String TRUNCATED_FEEDBACK = "fixtures/feedback/truncated-feedback.json";
 
     private final FeedbackParser feedbackParser = new FeedbackParser(new ObjectMapper());
 
@@ -33,6 +34,33 @@ class FeedbackParserTest {
         assertThat(result.explanation()).hasSize(1);
         assertThat(result.explanation().getFirst().type()).isEqualTo(ExplanationType.TEXT);
         assertThat(result.explanation().getFirst().content()).isEqualTo("Пояснение");
+    }
+
+    @Test
+    @DisplayName("parseFeedback - на оборванном JSON возвращает балл, оценку и дочитанные блоки")
+    void parseFeedback_shouldRecoverCompletedFields_whenTruncated() {
+        // given
+        String json = Fixtures.load(TRUNCATED_FEEDBACK);
+
+        // when
+        AiFeedback result = feedbackParser.parseFeedback(json);
+
+        // then
+        assertThat(result.score()).isEqualTo(7);
+        assertThat(result.feedback()).isEqualTo("Неполный ответ");
+        assertThat(result.explanation()).hasSize(1);
+        assertThat(result.explanation().getFirst().content()).isEqualTo("Первый блок");
+    }
+
+    @Test
+    @DisplayName("parseFeedback - бросает AiParseException когда оборвано на балле")
+    void parseFeedback_shouldThrow_whenScoreUnreadable() {
+        // given
+        String json = "{\"score\":";
+
+        // when & then
+        assertThatThrownBy(() -> feedbackParser.parseFeedback(json))
+                .isInstanceOf(AiParseException.class);
     }
 
     @Test

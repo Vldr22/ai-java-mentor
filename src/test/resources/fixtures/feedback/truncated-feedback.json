@@ -1,0 +1,6 @@
+{
+  "score": 7,
+  "feedback": "Неполный ответ",
+  "explanation": [
+    {"type": "text", "content": "Первый блок"},
+    {"type": "code", "content": "int x =
