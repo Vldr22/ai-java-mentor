@@ -13,7 +13,9 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ProblemDetail;
+import org.springframework.boot.actuate.autoconfigure.security.servlet.EndpointRequest;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
@@ -30,8 +32,18 @@ import java.nio.charset.StandardCharsets;
 @RequiredArgsConstructor
 public class IpRateLimitFilter extends OncePerRequestFilter {
 
+    private final RequestMatcher actuatorEndpoints = EndpointRequest.toAnyEndpoint();
+
     private final RateLimitService rateLimitService;
     private final ObjectMapper objectMapper;
+
+    /**
+     * Служебные эндпоинты не ограничиваются: проверка состояния ходит без токена.
+     */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return actuatorEndpoints.matches(request);
+    }
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response,

@@ -8,6 +8,12 @@ spring:
       port: 6379
       password: secret
 
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,metrics,env
+
 app:
   security:
     cookie-secure: false
