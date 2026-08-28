@@ -30,7 +30,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
 
     private final JwtTokenService jwtTokenService;
     private final CookieService cookieService;
-    private final TokenBlacklistService tokenBlacklistService;
+    private final TokenRevocationService tokenRevocationService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request,
@@ -50,21 +50,22 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
      * владелец не выпал в гостя посреди работы; на выходе не продлевается - cookie тут же гасится.
      */
     private AuthenticatedUser resolveUser(HttpServletRequest request, HttpServletResponse response) {
-        Optional<Claims> claims = cookieService.extractToken(request)
+        Optional<Claims> verified = cookieService.extractToken(request)
                 .flatMap(jwtTokenService::verifyToken);
 
-        if (claims.isEmpty()) {
+        if (verified.isEmpty()) {
             return issueGuest(response);
         }
 
-        AuthenticatedUser user = jwtTokenService.extractUser(claims.get());
+        Claims claims = verified.get();
+        AuthenticatedUser user = jwtTokenService.extractUser(claims);
 
-        if (tokenBlacklistService.isBlacklisted(user.ownerId())) {
+        if (tokenRevocationService.isRevoked(user.ownerId(), claims.getIssuedAt().toInstant())) {
             return issueGuest(response);
         }
 
         if (!isLogoutRequest(request)) {
-            jwtTokenService.renew(claims.get()).ifPresent(token -> cookieService.set(response, token));
+            jwtTokenService.renew(claims).ifPresent(token -> cookieService.set(response, token));
         }
 
         return user;

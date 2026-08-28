@@ -8,6 +8,9 @@ import com.aijavamentor.domain.enums.UserRole;
 import com.aijavamentor.properties.LoginRateLimitProperties;
 import com.aijavamentor.properties.RateLimitProperties;
 import com.aijavamentor.properties.SecurityProperties;
+import io.jsonwebtoken.Jwts;
+import io.jsonwebtoken.io.Decoders;
+import io.jsonwebtoken.security.Keys;
 import jakarta.servlet.http.Cookie;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -20,6 +23,8 @@ import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 
 import java.time.Duration;
+import java.time.Instant;
+import java.util.Date;
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -50,6 +55,8 @@ class SecurityChainIT extends BaseIntegrationTest {
 
     private static final String CLEARED_COOKIE_MARKER = "Max-Age=0";
 
+    private static final int ONE_MINUTE_SECONDS = 60;
+
     @Autowired
     private MockMvc mockMvc;
 
@@ -57,7 +64,7 @@ class SecurityChainIT extends BaseIntegrationTest {
     private JwtTokenService jwtTokenService;
 
     @Autowired
-    private TokenBlacklistService tokenBlacklistService;
+    private TokenRevocationService tokenRevocationService;
 
     @Autowired
     private LoginRateLimitProperties loginRateLimitProperties;
@@ -94,12 +101,28 @@ class SecurityChainIT extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("ADMIN-токен который в blacklist - низводится до гостя, админский эндпоинт запрещён")
-    void blacklistedToken_shouldBeDemotedToGuest() throws Exception {
-        tokenBlacklistService.blacklist(OwnerConstants.ADMIN);
+    @DisplayName("отозванный ADMIN-токен - низводится до гостя, админский эндпоинт запрещён")
+    void revokedToken_shouldBeDemotedToGuest() throws Exception {
+        // given - токен выпущен раньше отзыва
+        Cookie cookie = adminCookieIssuedEarlier();
 
-        mockMvc.perform(get(ADMIN_PATH).cookie(adminCookie()))
+        // when
+        tokenRevocationService.revoke(OwnerConstants.ADMIN);
+
+        // then
+        mockMvc.perform(get(ADMIN_PATH).cookie(cookie))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @DisplayName("после отзыва новый токен работает - повторный вход не заблокирован")
+    void tokenIssuedAfterRevoke_shouldBeAccepted() throws Exception {
+        // given
+        tokenRevocationService.revoke(OwnerConstants.ADMIN);
+
+        // when & then
+        mockMvc.perform(get(ADMIN_PATH).cookie(adminCookie()))
+                .andExpect(status().isOk());
     }
 
     @Test
@@ -150,6 +173,21 @@ class SecurityChainIT extends BaseIntegrationTest {
         mockMvc.perform(get(PUBLIC_PATH).cookie(adminCookie()))
                 .andExpect(status().isOk())
                 .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+    }
+
+    @Test
+    @DisplayName("выход - прежний токен перестаёт работать")
+    void logout_shouldRevokeToken() throws Exception {
+        // given - токен выпущен раньше выхода
+        Cookie cookie = adminCookieIssuedEarlier();
+
+        // when
+        mockMvc.perform(post(LOGOUT_PATH).cookie(cookie))
+                .andExpect(status().isNoContent());
+
+        // then
+        mockMvc.perform(get(ADMIN_PATH).cookie(cookie))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -210,6 +248,23 @@ class SecurityChainIT extends BaseIntegrationTest {
 
     private Cookie adminCookie() {
         String token = jwtTokenService.generateToken(OwnerConstants.ADMIN, UserRole.ADMIN);
+        return new Cookie(SecurityConstants.COOKIE_NAME, token);
+    }
+
+    /**
+     * Токен, выпущенный минуту назад. Отметка отзыва хранится с точностью до секунды, поэтому
+     * токен и отзыв должны попадать в разные секунды - иначе токен переживёт свой отзыв.
+     */
+    private Cookie adminCookieIssuedEarlier() {
+        Instant issuedAt = Instant.now().minusSeconds(ONE_MINUTE_SECONDS);
+        String token = Jwts.builder()
+                .subject(OwnerConstants.ADMIN)
+                .claim(SecurityConstants.ROLE_CLAIM, UserRole.ADMIN.name())
+                .issuedAt(Date.from(issuedAt))
+                .expiration(Date.from(issuedAt.plus(securityProperties.jwt().ttl())))
+                .signWith(Keys.hmacShaKeyFor(Decoders.BASE64.decode(securityProperties.jwt().secret())))
+                .compact();
+
         return new Cookie(SecurityConstants.COOKIE_NAME, token);
     }
 

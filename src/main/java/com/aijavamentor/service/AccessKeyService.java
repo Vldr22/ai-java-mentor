@@ -8,7 +8,7 @@ import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.repository.AccessKeyRepository;
 import com.aijavamentor.security.AccessKeyGenerator;
 import com.aijavamentor.security.KeyHasher;
-import com.aijavamentor.security.TokenBlacklistService;
+import com.aijavamentor.security.TokenRevocationService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.data.mongodb.core.MongoTemplate;
@@ -29,7 +29,7 @@ import java.util.List;
 public class AccessKeyService {
 
     private final AccessKeyRepository accessKeyRepository;
-    private final TokenBlacklistService tokenBlacklistService;
+    private final TokenRevocationService tokenRevocationService;
     private final MongoTemplate mongoTemplate;
 
     public CreatedAccessKey create(String description) {
@@ -60,12 +60,9 @@ public class AccessKeyService {
 
         log.debug("Updated access key {} status to {}", id, status);
 
-        if (status == AccessKeyStatus.ACTIVE) {
-            tokenBlacklistService.clear(id);
-            log.debug("Cleared blacklist for owner {} - key is active again", id);
-        } else {
-            tokenBlacklistService.blacklist(id);
-            log.debug("Blacklisted owner {} - already issued JWT will be rejected immediately", id);
+        if (status != AccessKeyStatus.ACTIVE) {
+            tokenRevocationService.revoke(id);
+            log.debug("Revoked tokens of owner {} - already issued JWT will be rejected immediately", id);
         }
     }
 }

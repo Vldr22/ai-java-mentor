@@ -5,7 +5,7 @@ import com.aijavamentor.domain.enums.AccessKeyStatus;
 import com.aijavamentor.dto.internal.CreatedAccessKey;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.repository.AccessKeyRepository;
-import com.aijavamentor.security.TokenBlacklistService;
+import com.aijavamentor.security.TokenRevocationService;
 import net.datafaker.Faker;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
@@ -36,7 +36,7 @@ class AccessKeyServiceTest {
     private AccessKeyRepository accessKeyRepository;
 
     @Mock
-    private TokenBlacklistService tokenBlacklistService;
+    private TokenRevocationService tokenRevocationService;
 
     @Mock
     private MongoTemplate mongoTemplate;
@@ -75,12 +75,12 @@ class AccessKeyServiceTest {
         // when & then
         assertThatThrownBy(() -> accessKeyService.updateStatus(accessKeyId, AccessKeyStatus.INACTIVE))
                 .isInstanceOf(ResourceNotFoundException.class);
-        verifyNoInteractions(tokenBlacklistService);
+        verifyNoInteractions(tokenRevocationService);
     }
 
     @Test
-    @DisplayName("updateStatus - блэклистит владельца когда статус становится не ACTIVE")
-    void updateStatus_shouldBlacklistOwner_whenStatusInactive() {
+    @DisplayName("updateStatus - отзывает токены владельца когда статус становится не ACTIVE")
+    void updateStatus_shouldRevokeTokens_whenStatusInactive() {
         // given
         when(mongoTemplate.findAndModify(any(Query.class), any(Update.class), eq(AccessKey.class)))
                 .thenReturn(buildAccessKey(accessKeyId, AccessKeyStatus.INACTIVE));
@@ -89,12 +89,12 @@ class AccessKeyServiceTest {
         accessKeyService.updateStatus(accessKeyId, AccessKeyStatus.INACTIVE);
 
         // then
-        verify(tokenBlacklistService).blacklist(accessKeyId);
+        verify(tokenRevocationService).revoke(accessKeyId);
     }
 
     @Test
-    @DisplayName("updateStatus - снимает отзыв когда ключ возвращается в ACTIVE")
-    void updateStatus_shouldClearBlacklist_whenStatusActive() {
+    @DisplayName("updateStatus - не трогает отзыв когда ключ возвращается в ACTIVE")
+    void updateStatus_shouldNotRevoke_whenStatusActive() {
         // given
         when(mongoTemplate.findAndModify(any(Query.class), any(Update.class), eq(AccessKey.class)))
                 .thenReturn(buildAccessKey(accessKeyId, AccessKeyStatus.ACTIVE));
@@ -103,8 +103,7 @@ class AccessKeyServiceTest {
         accessKeyService.updateStatus(accessKeyId, AccessKeyStatus.ACTIVE);
 
         // then
-        verify(tokenBlacklistService).clear(accessKeyId);
-        verify(tokenBlacklistService, never()).blacklist(any());
+        verifyNoInteractions(tokenRevocationService);
     }
 
     private AccessKey buildAccessKey(String id, AccessKeyStatus status) {

@@ -122,7 +122,7 @@ class AuthControllerTest extends BaseWebMvcTest {
     void logout_returnsNoContentWithClearedCookie() throws Exception {
         // given
         ResponseCookie cleared = ResponseCookie.from(SecurityConstants.COOKIE_NAME, "").maxAge(0).build();
-        when(authFacade.logout()).thenReturn(cleared);
+        when(authFacade.logout(any())).thenReturn(cleared);
 
         // when & then
         mockMvc.perform(post(LOGOUT_PATH))

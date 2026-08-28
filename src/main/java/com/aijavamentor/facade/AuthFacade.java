@@ -5,6 +5,7 @@ import com.aijavamentor.dto.internal.LoginResult;
 import com.aijavamentor.dto.response.CurrentUserResponse;
 import com.aijavamentor.security.AuthenticatedUser;
 import com.aijavamentor.security.CookieService;
+import com.aijavamentor.security.TokenRevocationService;
 import com.aijavamentor.service.AuthService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseCookie;
@@ -19,6 +20,7 @@ public class AuthFacade {
 
     private final AuthService authService;
     private final CookieService cookieService;
+    private final TokenRevocationService tokenRevocationService;
 
     public AuthResult login(String rawKey) {
         LoginResult result = authService.login(rawKey);
@@ -34,7 +36,12 @@ public class AuthFacade {
         return new CurrentUserResponse(user.role());
     }
 
-    public ResponseCookie logout() {
+    /**
+     * Выход завершает все сессии владельца: токены, выпущенные раньше этого момента,
+     * становятся недействительными.
+     */
+    public ResponseCookie logout(AuthenticatedUser user) {
+        tokenRevocationService.revoke(user.ownerId());
         return cookieService.clear();
     }
 }

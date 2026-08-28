@@ -48,12 +48,12 @@ public class AuthController {
     }
 
     @Operation(summary = "Выйти",
-            description = "Очищает cookie; сам токен остаётся валидным до истечения срока")
+            description = "Очищает cookie и отзывает выданные токены владельца")
     @ApiResponse(responseCode = "204", description = "Выход выполнен, cookie очищена")
     @PostMapping("/logout")
     @ResponseStatus(HttpStatus.NO_CONTENT)
-    public void logout(HttpServletResponse response) {
-        response.addHeader(HttpHeaders.SET_COOKIE, authFacade.logout().toString());
+    public void logout(@AuthenticationPrincipal AuthenticatedUser user, HttpServletResponse response) {
+        response.addHeader(HttpHeaders.SET_COOKIE, authFacade.logout(user).toString());
     }
 
 }

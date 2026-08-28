@@ -15,7 +15,7 @@ public class CacheKeys {
     private final String GENERATION_LOCK = "lock:generation:%s:%s";
     private final String RATE_LIMIT_IP = "ratelimit:ip:%s";
     private final String RATE_LIMIT_LOGIN = "ratelimit:ip:login:%s";
-    private final String JWT_BLACKLIST = "jwt:blacklist:%s";
+    private final String TOKEN_REVOCATION = "jwt:revoked:%s";
 
     public String question(String questionId) {
         return String.format(QUESTION, questionId);
@@ -37,7 +37,7 @@ public class CacheKeys {
         return String.format(RATE_LIMIT_LOGIN, ip);
     }
 
-    public String jwtBlacklist(String ownerId) {
-        return String.format(JWT_BLACKLIST, ownerId);
+    public String tokenRevocation(String ownerId) {
+        return String.format(TOKEN_REVOCATION, ownerId);
     }
 }
