@@ -2,7 +2,8 @@ package com.aijavamentor.facade;
 
 import com.aijavamentor.dto.internal.AuthResult;
 import com.aijavamentor.dto.internal.LoginResult;
-import com.aijavamentor.dto.response.LoginResponse;
+import com.aijavamentor.dto.response.CurrentUserResponse;
+import com.aijavamentor.security.AuthenticatedUser;
 import com.aijavamentor.security.CookieService;
 import com.aijavamentor.service.AuthService;
 import lombok.RequiredArgsConstructor;
@@ -22,7 +23,15 @@ public class AuthFacade {
     public AuthResult login(String rawKey) {
         LoginResult result = authService.login(rawKey);
         ResponseCookie cookie = cookieService.build(result.token());
-        return new AuthResult(cookie, new LoginResponse(result.role()));
+        return new AuthResult(cookie, new CurrentUserResponse(result.role()));
+    }
+
+    /**
+     * Кто пришёл с этим запросом. Нужен фронту после перезагрузки страницы:
+     * cookie помечена httpOnly, прочитать её и узнать роль он не может.
+     */
+    public CurrentUserResponse currentUser(AuthenticatedUser user) {
+        return new CurrentUserResponse(user.role());
     }
 
     public ResponseCookie logout() {
