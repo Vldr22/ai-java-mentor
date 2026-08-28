@@ -17,6 +17,8 @@ import org.springframework.stereotype.Service;
 @RequiredArgsConstructor
 public class DemoLimitService {
 
+    public static final SessionLength ALLOWED_SESSION_LENGTH = SessionLength.SHORT;
+
     private final DemoLimitProperties demoLimitProperties;
     private final SessionRepository sessionRepository;
     private final AnswerRepository answerRepository;
@@ -33,11 +35,10 @@ public class DemoLimitService {
     }
 
     /**
-     * Ограничивает длину сессии ролью DEMO - доступна только SHORT, чтобы не жечь токены
-     * на длинные сессии в открытом демо-доступе.
+     * Ограничивает длину сессии ролью DEMO - доступна только SHORT.
      */
-    public void enforceSessionLength(SessionLength sessionLength) {
-        if (sessionLength != SessionLength.SHORT) {
+    public void enforceLengthLimit(SessionLength sessionLength) {
+        if (sessionLength != ALLOWED_SESSION_LENGTH) {
             throw InvalidLearningRequestException.demoSessionLengthNotAllowed(sessionLength);
         }
     }
