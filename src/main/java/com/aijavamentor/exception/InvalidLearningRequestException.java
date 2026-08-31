@@ -1,8 +1,10 @@
 package com.aijavamentor.exception;
 
 import com.aijavamentor.constants.ErrorMessages;
+import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
+import com.aijavamentor.domain.enums.TopicName;
 import lombok.Getter;
 
 /**
@@ -22,6 +24,13 @@ public class InvalidLearningRequestException extends RuntimeException {
         return new InvalidLearningRequestException(
                 String.format("%s%s", ErrorMessages.DEMO_SESSION_LENGTH_NOT_ALLOWED, requested),
                 requested.name()
+        );
+    }
+
+    public static InvalidLearningRequestException topicNotSupported(TopicName topicName, ContentType contentType) {
+        return new InvalidLearningRequestException(
+                String.format("%s%s / %s", ErrorMessages.TOPIC_NOT_SUPPORTED, topicName, contentType),
+                topicName.name()
         );
     }
 

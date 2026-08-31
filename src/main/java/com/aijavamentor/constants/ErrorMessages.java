@@ -28,6 +28,7 @@ public class ErrorMessages {
     // ========== VALIDATION ==========
     public final String VALIDATION_FAILED = "Ошибка валидации";
     public final String LEARNING_MODE_MISMATCH = "Режим запроса не совпадает с режимом сессии: ";
+    public final String TOPIC_NOT_SUPPORTED = "Тема не поддерживает этот тип содержимого: ";
     public final String STREAMING_NOT_SUPPORTED = "Стриминг не поддерживается для режима: ";
     public final String SYNC_NOT_SUPPORTED = "Режим требует потоковой обработки ответа: ";
 
@@ -36,6 +37,7 @@ public class ErrorMessages {
 
     // ========== RESOURCES ==========
     public final String PROMPT_LOAD_FAILED = "Не удалось загрузить промпт: ";
+    public final String THEORY_LIMITS_INCOMPLETE = "В topics.yml описаны не все темы для теории";
     public final String INSUFFICIENT_QUESTIONS = "Недостаточно вопросов по теме!: ";
 
     // ========== AI ==========

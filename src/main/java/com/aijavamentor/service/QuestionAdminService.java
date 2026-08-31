@@ -10,6 +10,7 @@ import com.aijavamentor.dto.internal.QuestionPoolStatus;
 import com.aijavamentor.dto.internal.TopicScope;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.properties.PaginationProperties;
+import com.aijavamentor.properties.TopicsProperties;
 import com.aijavamentor.repository.QuestionRepository;
 import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.service.cache.QuestionRankingService;
@@ -51,6 +52,7 @@ public class QuestionAdminService {
     private final QuestionCacheService questionCacheService;
     private final QuestionRankingService rankingService;
     private final QuestionPoolService questionPoolService;
+    private final TopicsProperties topicsProperties;
 
     /**
      * Постраничный просмотр пула вопросов темы по типу контента.
@@ -97,9 +99,9 @@ public class QuestionAdminService {
     public List<QuestionPoolStatus> getPoolStatus() {
         Map<TopicScope, Long> counts = countQuestionsByTopic();
 
-        return Arrays.stream(TopicName.values())
-                .flatMap(topicName -> Arrays.stream(ContentType.values())
-                        .map(contentType -> toPoolStatus(topicName, contentType, counts)))
+        return Arrays.stream(ContentType.values())
+                .flatMap(contentType -> topicsProperties.configFor(contentType).topics().stream()
+                        .map(topicName -> toPoolStatus(topicName, contentType, counts)))
                 .toList();
     }
 
