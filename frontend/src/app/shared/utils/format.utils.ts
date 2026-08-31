@@ -1,4 +1,7 @@
-import { IsoDate } from '@interfaces/common-response';
+import { IsoDate, IsoDateTime } from '@interfaces/common-response';
+
+/** Длина даты в ISO: «2026-07-11». */
+const ISO_DATE_LENGTH = 10;
 
 const NUMBER_FORMAT = new Intl.NumberFormat('ru-RU');
 
@@ -36,4 +39,11 @@ export function formatIsoDate(date: IsoDate): string {
   const [year, month, day] = parts;
 
   return `${day}.${month}.${year}`;
+}
+
+/**
+ * Момент времени показывается датой: время создания ключа не несёт смысла.
+ */
+export function formatIsoDateTime(value: IsoDateTime): string {
+  return formatIsoDate(value.slice(0, ISO_DATE_LENGTH));
 }

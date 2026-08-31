@@ -36,6 +36,10 @@ export class ApiClient {
     return this.http.post<void>(toApiUrl(path), body, options);
   }
 
+  patchNoContent(path: string, body: unknown = {}, options: RequestOptions = {}): Observable<void> {
+    return this.http.patch<void>(toApiUrl(path), body, options);
+  }
+
   private unwrap<T>(response: Observable<CommonResponse<T>>): Observable<T> {
     return response.pipe(map((commonResponse) => commonResponse.data));
   }

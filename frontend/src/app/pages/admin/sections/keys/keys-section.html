@@ -1,0 +1,95 @@
+<div class="keys">
+
+  <section class="keys__create">
+    <h2 class="keys__subtitle">{{ labels.CREATE_TITLE }}</h2>
+
+    <form class="keys__form" (submit)="create(); $event.preventDefault()">
+      <mat-form-field class="keys__field" appearance="outline" subscriptSizing="dynamic">
+        <mat-label>{{ labels.DESCRIPTION_FIELD }}</mat-label>
+        <input matInput autocomplete="off" [formControl]="description"/>
+
+        @if (description.hasError('required')) {
+          <mat-error>{{ labels.DESCRIPTION_REQUIRED }}</mat-error>
+        }
+      </mat-form-field>
+
+      <div class="keys__submit-slot">
+        <button matButton="filled" type="submit" [disabled]="!canCreate()">
+          <mat-icon aria-hidden="true">{{ icons.ADD }}</mat-icon>
+          {{ createLabel() }}
+        </button>
+      </div>
+    </form>
+
+    <p class="keys__hint">{{ labels.DESCRIPTION_HINT }}</p>
+  </section>
+
+  @if (createdKey(); as created) {
+    <section class="keys__created">
+      <header class="keys__created-header">
+        <span class="keys__created-title">{{ labels.CREATED_TITLE }}</span>
+        <span class="keys__created-owner">{{ created.description }}</span>
+      </header>
+
+      <code class="keys__value">{{ created.key }}</code>
+
+      <p class="keys__warning">{{ labels.CREATED_WARNING }}</p>
+
+      <div class="keys__created-actions">
+        <button matButton="filled" (click)="copyKey()">
+          <mat-icon aria-hidden="true">{{ icons.COPY }}</mat-icon>
+          {{ labels.COPY }}
+        </button>
+
+        <button matButton (click)="dismissCreated()">{{ labels.DISMISS }}</button>
+      </div>
+    </section>
+  }
+
+  @if (keys().length === 0 && !isLoading()) {
+    <p class="keys__empty">{{ labels.EMPTY }}</p>
+  } @else {
+    <div class="keys__table-scroll">
+      <table mat-table [dataSource]="keys()" class="keys__table">
+
+        <ng-container matColumnDef="description">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.DESCRIPTION }}</th>
+          <td mat-cell *matCellDef="let key">{{ key.description }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="status">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.STATUS }}</th>
+          <td mat-cell *matCellDef="let key">
+            <span
+              class="keys__status"
+              [class.keys__status--active]="key.status === activeStatus">
+              {{ statusLabel(key.status) }}
+            </span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.CREATED_AT }}</th>
+          <td mat-cell *matCellDef="let key">{{ formatIsoDateTime(key.createdAt) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.ACTIONS }}</th>
+          <td mat-cell *matCellDef="let key">
+            <button matButton (click)="toggleStatus(key)">
+              {{ key.status === activeStatus ? labels.DEACTIVATE : labels.ACTIVATE }}
+            </button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: columns"
+          [class.keys__row--inactive]="row.status !== activeStatus"></tr>
+
+      </table>
+    </div>
+  }
+
+</div>

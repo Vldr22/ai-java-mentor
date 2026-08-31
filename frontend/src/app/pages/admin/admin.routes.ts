@@ -25,7 +25,8 @@ export const adminRoutes: Routes = [
       },
       {
         path: AdminRoute.KEYS,
-        loadComponent: pendingSection,
+        loadComponent: () =>
+          import('@pages/admin/sections/keys/keys-section').then((m) => m.KeysSection),
       },
       {
         path: AdminRoute.QUESTIONS,

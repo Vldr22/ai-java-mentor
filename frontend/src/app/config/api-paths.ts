@@ -14,6 +14,9 @@ export const ApiPath = {
 
   ADMIN_USAGE: '/admin/ai-usage',
   ADMIN_USAGE_TODAY: '/admin/ai-usage/today',
+  ADMIN_ACCESS_KEYS: '/admin/access-keys',
+
+  adminAccessKey: (id: string): string => `/admin/access-keys/${id}`,
 
   prepareSession: (sessionId: string): string => `/sessions/${sessionId}/prepare`,
   nextQuestion: (sessionId: string): string => `/sessions/${sessionId}/next-question`,
