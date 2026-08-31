@@ -1,0 +1,59 @@
+<div class="login">
+
+  <section class="login__card">
+
+    <header class="login__header">
+      <h1 class="login__title">{{ labels.TITLE }}</h1>
+      <p class="login__subtitle">{{ labels.SUBTITLE }}</p>
+    </header>
+
+    <form class="login__form" (submit)="submit(); $event.preventDefault()">
+
+      <mat-form-field class="login__field" appearance="outline">
+        <mat-label>{{ labels.KEY_FIELD }}</mat-label>
+
+        <input
+          matInput
+          autocomplete="off"
+          [formControl]="key"
+          [type]="isKeyVisible() ? 'text' : 'password'"/>
+
+        <button
+          matIconButton
+          matSuffix
+          type="button"
+          [attr.aria-label]="isKeyVisible() ? labels.HIDE_KEY : labels.SHOW_KEY"
+          (click)="toggleKeyVisibility()">
+          <mat-icon>{{ isKeyVisible() ? icons.HIDE : icons.REVEAL }}</mat-icon>
+        </button>
+
+        @if (key.hasError('required')) {
+          <mat-error>{{ labels.KEY_REQUIRED }}</mat-error>
+        } @else if (rejectionMessage(); as message) {
+          <mat-error>{{ message }}</mat-error>
+        }
+      </mat-form-field>
+
+      <button
+        matButton="filled"
+        type="submit"
+        class="login__submit"
+        [disabled]="!canSubmit()">
+        {{ submitLabel() }}
+      </button>
+
+    </form>
+
+    <footer class="login__footer">
+      <span class="login__no-key">{{ labels.NO_KEY }}</span>
+      <a class="login__request" [href]="mailtoLink">{{ labels.REQUEST_ACCESS }}</a>
+    </footer>
+
+  </section>
+
+  <button matButton class="login__back" (click)="goHome()">
+    <mat-icon aria-hidden="true">{{ icons.BACK }}</mat-icon>
+    {{ labels.BACK_HOME }}
+  </button>
+
+</div>

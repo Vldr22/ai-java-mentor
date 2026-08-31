@@ -13,6 +13,7 @@ export const AppIcon = {
   STOP_SESSION: 'stop_circle',
   RESTART: 'refresh',
   REVEAL: 'visibility',
+  HIDE: 'visibility_off',
   KNOWN: 'check_circle',
   UNKNOWN: 'cancel',
   FAILED: 'error_outline',

@@ -15,6 +15,10 @@ export const routes: Routes = [
     loadComponent: () => import('./pages/stats-page/stats-page').then((m) => m.StatsPage),
   },
   {
+    path: AppRoute.LOGIN,
+    loadComponent: () => import('./pages/login-page/login-page').then((m) => m.LoginPage),
+  },
+  {
     path: AppRoute.WILDCARD,
     redirectTo: AppRoute.HOME,
   },

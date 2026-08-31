@@ -22,6 +22,22 @@ export class NavigationService {
     this.navigateTo([`/${AppRoute.HOME}`]);
   }
 
+  /**
+   * Возвращает туда, откуда увела проверка доступа. Адрес приходит из строки запроса,
+   * поэтому уводится только внутрь приложения: чужой адрес роутер не разберёт
+   * и отправит по правилу для неизвестных путей.
+   */
+  goAfterLogin(returnUrl: string | null): void {
+    if (returnUrl === null) {
+      this.goHome();
+      return;
+    }
+
+    this.router
+      .navigateByUrl(returnUrl)
+      .catch(() => this.notificationService.error(NAVIGATION_FAILED_MESSAGE));
+  }
+
   goToSession(sessionId: string, mode: LearningMode, sessionLength: SessionLength): void {
     this.navigateTo([`/${AppRoute.SESSION}`, sessionId], {
       state: { mode, sessionLength },

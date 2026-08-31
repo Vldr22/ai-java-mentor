@@ -18,3 +18,10 @@ export enum RouteParam {
   SESSION_ID = 'id',
   TOPIC_NAME = 'topicName',
 }
+
+/**
+ * Параметры в строке запроса.
+ */
+export enum RouteQueryParam {
+  RETURN_URL = 'returnUrl',
+}
