@@ -8,6 +8,7 @@ export const KEYS_LABELS = {
   DESCRIPTION_FIELD: 'Для кого выдан',
   DESCRIPTION_HINT: 'Заметка для вас: владелец её не видит.',
   DESCRIPTION_REQUIRED: 'Укажите, для кого выдан ключ.',
+  DESCRIPTION_TOO_LONG: 'Описание длиннее допустимого.',
   CREATE: 'Создать',
   CREATING: 'Создаём...',
 
@@ -41,6 +42,12 @@ export const KEY_STATUS_LABELS: Record<AccessKeyStatus, string> = {
   [AccessKeyStatus.ACTIVE]: 'Активен',
   [AccessKeyStatus.INACTIVE]: 'Отключён',
 };
+
+/**
+ * Предел длины описания. Повторяет `@Size` на бэкенде: источник истины там,
+ * здесь - чтобы не гонять запрос ради отказа.
+ */
+export const DESCRIPTION_MAX_LENGTH = 100;
 
 /**
  * Колонки таблицы в порядке отображения.

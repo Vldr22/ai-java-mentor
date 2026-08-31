@@ -17,6 +17,7 @@ public class ValidationMessages {
     public final String ANSWER_TOO_LONG = "Ответ превышает допустимую длину";
     public final String KEY_REQUIRED = "Ключ доступа не может быть пустым";
     public final String DESCRIPTION_REQUIRED = "Описание не может быть пустым";
+    public final String DESCRIPTION_TOO_LONG = "Описание превышает допустимую длину";
     public final String STATUS_REQUIRED = "Статус не может быть пустым";
 
 }

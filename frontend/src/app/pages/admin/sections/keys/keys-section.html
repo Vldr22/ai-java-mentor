@@ -6,10 +6,16 @@
     <form class="keys__form" (submit)="create(); $event.preventDefault()">
       <mat-form-field class="keys__field" appearance="outline" subscriptSizing="dynamic">
         <mat-label>{{ labels.DESCRIPTION_FIELD }}</mat-label>
-        <input matInput autocomplete="off" [formControl]="description"/>
+        <input
+          matInput
+          autocomplete="off"
+          [formControl]="description"
+          [attr.maxlength]="maxLength"/>
 
         @if (description.hasError('required')) {
           <mat-error>{{ labels.DESCRIPTION_REQUIRED }}</mat-error>
+        } @else if (description.hasError('maxlength')) {
+          <mat-error>{{ labels.DESCRIPTION_TOO_LONG }}</mat-error>
         }
       </mat-form-field>
 
