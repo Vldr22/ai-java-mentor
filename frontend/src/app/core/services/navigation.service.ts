@@ -22,6 +22,10 @@ export class NavigationService {
     this.navigateTo([`/${AppRoute.HOME}`]);
   }
 
+  goToAdmin(): void {
+    this.navigateTo([`/${AppRoute.ADMIN}`]);
+  }
+
   goToLogin(returnUrl: string): void {
     this.navigateTo([`/${AppRoute.LOGIN}`], {
       queryParams: { [RouteQueryParam.RETURN_URL]: returnUrl },

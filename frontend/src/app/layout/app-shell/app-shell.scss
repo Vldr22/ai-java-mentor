@@ -1,0 +1,23 @@
+.shell {
+  min-height: 100vh;
+
+  // Выравнивается по колонке содержимого, а не по краю окна:
+  // иначе на широком экране кнопки уезжают далеко от страницы.
+  &__account {
+    max-width: var(--content-max-width);
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-sm) var(--page-padding) 0;
+  }
+
+  &__role {
+    font-size: var(--font-size-sm);
+    color: var(--muted);
+    padding: 2px var(--spacing-xs);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+}
