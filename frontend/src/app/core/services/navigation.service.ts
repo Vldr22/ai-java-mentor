@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { NavigationExtras, Router } from '@angular/router';
 import { ApiParam } from '@config/api-paths';
-import { AppRoute } from '@config/routes';
+import { AppRoute, RouteQueryParam } from '@config/routes';
 import { NAVIGATION_FAILED_MESSAGE } from '@constants/error-messages';
 import { ContentType } from '@enums/content-type';
 import { LearningMode } from '@enums/learning-mode';
@@ -20,6 +20,12 @@ export class NavigationService {
 
   goHome(): void {
     this.navigateTo([`/${AppRoute.HOME}`]);
+  }
+
+  goToLogin(returnUrl: string): void {
+    this.navigateTo([`/${AppRoute.LOGIN}`], {
+      queryParams: { [RouteQueryParam.RETURN_URL]: returnUrl },
+    });
   }
 
   /**
