@@ -6,6 +6,8 @@ export enum AppRoute {
   HOME = '',
   SESSION = 'session',
   STATS = 'stats',
+  LOGIN = 'login',
+  ADMIN = 'admin',
   WILDCARD = '**',
 }
 
