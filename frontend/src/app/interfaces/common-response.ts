@@ -6,6 +6,11 @@ import { ResponseStatus } from '@enums/response-status';
 export type IsoDateTime = string;
 
 /**
+ * Календарная дата в формате ISO 8601 - «2026-07-11».
+ */
+export type IsoDate = string;
+
+/**
  * Описание ошибки в формате RFC 7807.
  */
 export interface ProblemDetail {

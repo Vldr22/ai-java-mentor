@@ -1,0 +1,123 @@
+.keys {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-top: var(--spacing-lg);
+
+  &__subtitle {
+    font-size: var(--font-size-md);
+    color: var(--muted);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  // Кнопка равна по высоте рамке ввода и прижата к верху строки. Центрировать нельзя:
+  // при показе ошибки поле растёт вниз, и кнопка уезжала бы вместе с ним.
+  &__form {
+    display: flex;
+    align-items: flex-start;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+  }
+
+  &__field {
+    flex: 1 1 320px;
+  }
+
+  // Кнопка сохраняет свой размер, а по центру рамки её ставит обёртка -
+  // так выравнивание не зависит ни от высоты кнопки, ни от ошибки под полем.
+  &__submit-slot {
+    display: flex;
+    align-items: center;
+    height: var(--input-height);
+  }
+
+  &__hint {
+    margin-top: var(--spacing-xs);
+    font-size: var(--font-size-sm);
+    color: var(--dim);
+  }
+
+  // Созданный ключ выделен рамкой акцентного цвета: его нельзя пролистать,
+  // второй раз значение не покажут.
+  &__created {
+    padding: var(--block-padding);
+    background: var(--accent-muted);
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-md);
+  }
+
+  &__created-header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-sm);
+  }
+
+  &__created-title {
+    color: var(--accent);
+  }
+
+  &__created-owner {
+    font-size: var(--font-size-sm);
+    color: var(--muted);
+  }
+
+  &__value {
+    display: block;
+    font-family: var(--font-mono), monospace;
+    color: var(--text-strong);
+    word-break: break-all;
+    padding: var(--spacing-sm);
+    background: var(--surface);
+    border-radius: var(--radius-sm);
+  }
+
+  &__warning {
+    font-size: var(--font-size-sm);
+    color: var(--muted);
+    margin: var(--spacing-sm) 0;
+  }
+
+  &__created-actions {
+    display: flex;
+    gap: var(--spacing-sm);
+  }
+
+  &__table-scroll {
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    background: transparent;
+
+    th {
+      color: var(--muted);
+      font-size: var(--font-size-sm);
+      white-space: nowrap;
+    }
+
+    td {
+      color: var(--text);
+    }
+  }
+
+  // Статус остаётся заметным даже в приглушённой строке: это то, ради чего в таблицу смотрят.
+  &__status {
+    color: var(--error);
+  }
+
+  &__status--active {
+    color: var(--success);
+  }
+
+  &__row--inactive {
+    td {
+      color: var(--dim);
+    }
+  }
+
+  &__empty {
+    color: var(--muted);
+  }
+}

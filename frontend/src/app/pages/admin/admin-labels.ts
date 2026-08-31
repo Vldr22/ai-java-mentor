@@ -3,5 +3,6 @@
  */
 export const ADMIN_LABELS = {
   TITLE: 'Панель администратора',
-  SECTIONS_PENDING: 'Разделы в работе: расход на AI, ключи доступа, пул вопросов.',
+  BACK_HOME: 'На главную',
+  SECTIONS_GROUP: 'Разделы панели',
 } as const;

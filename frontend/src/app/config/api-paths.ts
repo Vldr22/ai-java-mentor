@@ -12,6 +12,16 @@ export const ApiPath = {
   LOGOUT: '/auth/logout',
   CURRENT_USER: '/auth/me',
 
+  ADMIN_USAGE: '/admin/ai-usage',
+  ADMIN_USAGE_TODAY: '/admin/ai-usage/today',
+  ADMIN_ACCESS_KEYS: '/admin/access-keys',
+
+  ADMIN_POOL_STATUS: '/admin/questions/pool-status',
+
+  adminAccessKey: (id: string): string => `/admin/access-keys/${id}`,
+  adminTopicQuestions: (topicName: TopicName): string => `/admin/topics/${topicName}/questions`,
+  adminQuestion: (id: string): string => `/admin/questions/${id}`,
+
   prepareSession: (sessionId: string): string => `/sessions/${sessionId}/prepare`,
   nextQuestion: (sessionId: string): string => `/sessions/${sessionId}/next-question`,
   answers: (sessionId: string): string => `/sessions/${sessionId}/answers`,
@@ -25,4 +35,21 @@ export const ApiPath = {
  */
 export const ApiParam = {
   CONTENT_TYPE: 'contentType',
+  START_DATE: 'startDate',
+  END_DATE: 'endDate',
+  DIRECTION: 'direction',
+  SEARCH: 'search',
+  SORT_BY: 'sortBy',
+  PAGE: 'page',
+  SIZE: 'size',
 } as const;
+
+/**
+ * Направление сортировки - как его понимает Spring Data.
+ */
+export const SortDirection = {
+  ASC: 'ASC',
+  DESC: 'DESC',
+} as const;
+
+export type SortDirectionValue = (typeof SortDirection)[keyof typeof SortDirection];

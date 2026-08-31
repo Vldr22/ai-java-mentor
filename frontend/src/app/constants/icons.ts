@@ -14,10 +14,11 @@ export const AppIcon = {
   RESTART: 'refresh',
   REVEAL: 'visibility',
   HIDE: 'visibility_off',
-  /** Вход по ключу: стрелка «login» читается как выход, поэтому здесь сам ключ. */
   LOGIN: 'key',
   LOGOUT: 'logout',
   ADMIN_PANEL: 'admin_panel_settings',
+  COPY: 'content_copy',
+  ADD: 'add',
   KNOWN: 'check_circle',
   UNKNOWN: 'cancel',
   FAILED: 'error_outline',

@@ -1,0 +1,83 @@
+<div class="questions">
+
+  <header class="questions__header">
+    <button matButton (click)="goToOverview()">
+      <mat-icon aria-hidden="true">{{ icons.BACK }}</mat-icon>
+      {{ labels.BACK }}
+    </button>
+
+    <h2 class="questions__title">{{ title() }}</h2>
+  </header>
+
+  <mat-form-field class="questions__search" appearance="outline" subscriptSizing="dynamic">
+    <mat-label>{{ labels.SEARCH }}</mat-label>
+    <input matInput autocomplete="off" [formControl]="search"/>
+  </mat-form-field>
+
+  @if (questions().length === 0 && !isLoading()) {
+    <p class="questions__empty">{{ labels.EMPTY }}</p>
+  } @else {
+    <div class="questions__table-scroll">
+      <table
+        mat-table
+        matSort
+        class="questions__table"
+        [dataSource]="questions()"
+        [matSortActive]="defaultSortColumn"
+        matSortDirection="desc"
+        (matSortChange)="changeSort($event)">
+
+        <ng-container matColumnDef="content">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.CONTENT }}</th>
+          <td mat-cell *matCellDef="let question" class="questions__content">
+            <button
+              type="button"
+              class="questions__preview"
+              [attr.aria-label]="labels.OPEN"
+              (click)="openQuestion(question)">
+              {{ question.content }}
+            </button>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="usedCount">
+          <th mat-header-cell mat-sort-header *matHeaderCellDef>{{ labels.USED_COUNT }}</th>
+          <td mat-cell *matCellDef="let question">{{ question.usedCount }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="bestScore">
+          <th mat-header-cell mat-sort-header *matHeaderCellDef>{{ labels.BEST_SCORE }}</th>
+          <td mat-cell *matCellDef="let question">
+            <span [class]="bestScoreClass(question)">{{ bestScoreLabel(question) }}</span>
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="createdAt">
+          <th mat-header-cell mat-sort-header *matHeaderCellDef>{{ labels.CREATED_AT }}</th>
+          <td mat-cell *matCellDef="let question">
+            {{ formatIsoDateTime(question.createdAt) }}
+          </td>
+        </ng-container>
+
+        <ng-container matColumnDef="actions">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.ACTIONS }}</th>
+          <td mat-cell *matCellDef="let question">
+            <button matButton (click)="requestDelete(question)">{{ labels.DELETE }}</button>
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr mat-row *matRowDef="let row; columns: columns"></tr>
+
+      </table>
+    </div>
+  }
+
+  <mat-paginator
+    [length]="totalElements()"
+    [pageIndex]="pageIndex()"
+    [pageSize]="pageSize()"
+    [pageSizeOptions]="pageSizeOptions"
+    (page)="changePage($event)"/>
+
+</div>
