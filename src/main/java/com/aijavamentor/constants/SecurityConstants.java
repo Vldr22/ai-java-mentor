@@ -14,6 +14,7 @@ public class SecurityConstants {
 
     public final String ACCESS_KEY_PREFIX = "ajm_";
     public final int ACCESS_KEY_BYTES = 32;
+    public final int ACCESS_KEY_DESCRIPTION_MAX_LENGTH = 100;
 
     public final String COOKIE_NAME = "ACCESS_TOKEN";
     public final String COOKIE_SAME_SITE = "Strict";

@@ -14,6 +14,7 @@ import { AdminAccessKeyApi } from '@core/http/admin-access-key-api';
 import { NotificationService } from '@core/services/notification.service';
 import { AccessKey, CreatedAccessKey } from '@interfaces/access-key';
 import {
+  DESCRIPTION_MAX_LENGTH,
   KEYS_COLUMNS,
   KEYS_LABELS,
   KEY_STATUS_LABELS,
@@ -46,9 +47,11 @@ export class KeysSection {
   protected readonly icons = AppIcon;
   protected readonly activeStatus = AccessKeyStatus.ACTIVE;
 
+  protected readonly maxLength = DESCRIPTION_MAX_LENGTH;
+
   protected readonly description = new FormControl('', {
     nonNullable: true,
-    validators: [Validators.required],
+    validators: [Validators.required, Validators.maxLength(DESCRIPTION_MAX_LENGTH)],
   });
 
   private readonly descriptionValue = toSignal(this.description.valueChanges, {
