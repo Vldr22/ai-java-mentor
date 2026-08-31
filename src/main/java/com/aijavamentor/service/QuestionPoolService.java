@@ -1,9 +1,11 @@
 package com.aijavamentor.service;
 
 import com.aijavamentor.constants.CacheKeys;
+import com.aijavamentor.constants.ErrorMessages;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.properties.TopicsProperties;
 import com.aijavamentor.repository.QuestionRepository;
@@ -145,9 +147,18 @@ public class QuestionPoolService {
      * Настроенный лимит вопросов темы по типу контента (из {@code topics.yml}).
      */
     public int limitFor(TopicName topicName, ContentType contentType) {
-        return switch (contentType) {
-            case THEORY -> topicsProperties.theory().getLimitForTopic(topicName);
-            case CODE_REVIEW -> topicsProperties.codeReview().getLimitForTopic(topicName);
-        };
+        return topicsProperties.configFor(contentType).limitFor(topicName)
+                .orElseThrow(() -> new IllegalStateException(
+                        ErrorMessages.TOPIC_NOT_SUPPORTED + topicName));
+    }
+
+    /**
+     * Отвергает пару, которой нет в topics.yml: пул для неё не предусмотрен,
+     * а генерация стоит денег.
+     */
+    public void enforceSupported(TopicName topicName, ContentType contentType) {
+        if (!topicsProperties.configFor(contentType).supports(topicName)) {
+            throw InvalidLearningRequestException.topicNotSupported(topicName, contentType);
+        }
     }
 }

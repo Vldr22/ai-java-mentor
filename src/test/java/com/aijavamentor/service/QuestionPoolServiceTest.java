@@ -3,6 +3,7 @@ package com.aijavamentor.service;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.properties.TopicsProperties;
 import com.aijavamentor.repository.QuestionRepository;
@@ -21,6 +22,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
 
+import static org.assertj.core.api.Assertions.assertThatNoException;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyMap;
@@ -37,6 +40,7 @@ class QuestionPoolServiceTest {
 
     private static final TopicName TOPIC = TopicName.OOP;
     private static final ContentType CONTENT = ContentType.THEORY;
+    private static final ContentType UNSUPPORTED_CONTENT = ContentType.CODE_REVIEW;
     private static final int LIMIT = 20;
     private static final int REFILL_THRESHOLD = 10;
     private static final long LOCK_WAIT_SECONDS = 20;
@@ -70,7 +74,7 @@ class QuestionPoolServiceTest {
     void ensureAvailable_shouldDoNothing_whenPoolSufficientAndRankingPresent() {
         // given
         when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(LIMIT);
-        when(topicsProperties.theory()).thenReturn(topicConfig());
+        when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
         when(rankingService.isEmpty(TOPIC.name(), CONTENT)).thenReturn(false);
 
         // when
@@ -87,7 +91,7 @@ class QuestionPoolServiceTest {
     void ensureAvailable_shouldRebuildRanking_whenPoolSufficientButRankingEmpty() {
         // given
         when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(LIMIT);
-        when(topicsProperties.theory()).thenReturn(topicConfig());
+        when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
         when(rankingService.isEmpty(TOPIC.name(), CONTENT)).thenReturn(true);
         when(questionRepository.findByTopicNameAndContentType(TOPIC, CONTENT))
                 .thenReturn(List.of(TestData.question().usedCount(3).build()));
@@ -110,7 +114,7 @@ class QuestionPoolServiceTest {
         List<Question> batch = List.of(TestData.question().usedCount(0).build());
 
         when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(total);
-        when(topicsProperties.theory()).thenReturn(topicConfig());
+        when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
         when(questionProperties.theory()).thenReturn(generationConfig());
 
         RLock lock = mock(RLock.class);
@@ -137,7 +141,7 @@ class QuestionPoolServiceTest {
     void ensureAvailable_shouldSkipGeneration_whenLockNotAcquired() throws InterruptedException {
         // given
         when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(5);
-        when(topicsProperties.theory()).thenReturn(topicConfig());
+        when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
         when(questionProperties.theory()).thenReturn(generationConfig());
 
         RLock lock = mock(RLock.class);
@@ -164,8 +168,30 @@ class QuestionPoolServiceTest {
         verify(rankingService).remove(TOPIC.name(), CONTENT);
     }
 
+    @Test
+    @DisplayName("enforceSupported - пропускает пару, описанную в topics.yml")
+    void enforceSupported_shouldPass_whenPairConfigured() {
+        // given
+        when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
+
+        // when & then
+        assertThatNoException().isThrownBy(() -> questionPoolService.enforceSupported(TOPIC, CONTENT));
+    }
+
+    @Test
+    @DisplayName("enforceSupported - отвергает пару, которой в topics.yml нет")
+    void enforceSupported_shouldThrow_whenPairMissing() {
+        // given - у этого типа контента тема не описана
+        when(topicsProperties.configFor(UNSUPPORTED_CONTENT))
+                .thenReturn(new TopicsProperties.TopicModeConfig(Map.of()));
+
+        // when & then
+        assertThatThrownBy(() -> questionPoolService.enforceSupported(TOPIC, UNSUPPORTED_CONTENT))
+                .isInstanceOf(InvalidLearningRequestException.class);
+    }
+
     private TopicsProperties.TopicModeConfig topicConfig() {
-        return new TopicsProperties.TopicModeConfig(Map.of(), QuestionPoolServiceTest.LIMIT);
+        return new TopicsProperties.TopicModeConfig(Map.of(TOPIC, LIMIT));
     }
 
     private QuestionProperties.GenerationConfig generationConfig() {

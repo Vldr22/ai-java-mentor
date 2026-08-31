@@ -20,6 +20,7 @@ import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.SessionLengthProperties;
+import com.aijavamentor.service.QuestionPoolService;
 import com.aijavamentor.streaming.AiFeedbackStreamer;
 import com.aijavamentor.streaming.FeedbackCompletion;
 import com.aijavamentor.service.AnswerService;
@@ -52,6 +53,7 @@ import java.util.stream.Collectors;
 public class LearningFacade {
 
     private final QuestionService questionService;
+    private final QuestionPoolService questionPoolService;
     private final SessionService sessionService;
     private final AnswerService answerService;
     private final MappingService mappingService;
@@ -69,6 +71,8 @@ public class LearningFacade {
     public SessionResponse startSession(TopicName topicName, LearningMode mode,
                                         SessionLength sessionLength, RequesterContext requester) {
         log.debug("Starting session — topic: {}, mode: {}, sessionLength: {}", topicName, mode, sessionLength);
+
+        questionPoolService.enforceSupported(topicName, mode.getContentType());
 
         if (requester.role() == UserRole.DEMO) {
             demoLimitService.enforceSessionLimit(requester.ownerId(), mode);
