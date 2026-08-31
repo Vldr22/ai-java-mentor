@@ -8,6 +8,10 @@ export const ApiPath = {
   SESSIONS: '/sessions',
   TOPIC_STATS: '/topics/stats',
 
+  LOGIN: '/auth/login',
+  LOGOUT: '/auth/logout',
+  CURRENT_USER: '/auth/me',
+
   prepareSession: (sessionId: string): string => `/sessions/${sessionId}/prepare`,
   nextQuestion: (sessionId: string): string => `/sessions/${sessionId}/next-question`,
   answers: (sessionId: string): string => `/sessions/${sessionId}/answers`,

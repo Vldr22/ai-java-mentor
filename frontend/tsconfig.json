@@ -24,6 +24,7 @@
       "@constants/*": ["app/constants/*"],
       "@enums/*": ["app/enums/*"],
       "@interfaces/*": ["app/interfaces/*"],
+      "@layout/*": ["app/layout/*"],
       "@pages/*": ["app/pages/*"],
       "@shared/*": ["app/shared/*"],
       "@env/*": ["environments/*"]

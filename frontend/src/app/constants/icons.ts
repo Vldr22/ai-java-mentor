@@ -13,6 +13,11 @@ export const AppIcon = {
   STOP_SESSION: 'stop_circle',
   RESTART: 'refresh',
   REVEAL: 'visibility',
+  HIDE: 'visibility_off',
+  /** Вход по ключу: стрелка «login» читается как выход, поэтому здесь сам ключ. */
+  LOGIN: 'key',
+  LOGOUT: 'logout',
+  ADMIN_PANEL: 'admin_panel_settings',
   KNOWN: 'check_circle',
   UNKNOWN: 'cancel',
   FAILED: 'error_outline',

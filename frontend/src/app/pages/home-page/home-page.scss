@@ -1,5 +1,5 @@
 .home {
-  max-width: 1140px;
+  max-width: var(--content-max-width);
   margin: 0 auto;
   padding: var(--page-padding);
 
@@ -34,6 +34,12 @@
     font-size: var(--font-size-2xl);
     color: var(--muted);
     line-height: 1.5;
+  }
+
+  // Отступ задаёт gap шапки, свой добавлять не нужно.
+  &__demo-hint {
+    font-size: var(--font-size-sm);
+    color: var(--dim);
   }
 
   &__controls {

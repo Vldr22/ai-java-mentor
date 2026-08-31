@@ -1,0 +1,32 @@
+<div class="shell">
+
+  <div class="shell__account">
+    @if (isAuthenticated()) {
+
+      @if (isAdmin()) {
+        <button matButton (click)="goToAdmin()">
+          <mat-icon aria-hidden="true">{{ icons.ADMIN_PANEL }}</mat-icon>
+          {{ labels.ADMIN_PANEL }}
+        </button>
+      }
+
+      <span class="shell__role">{{ roleLabel() }}</span>
+
+      <button matButton (click)="logout()">
+        <mat-icon aria-hidden="true">{{ icons.LOGOUT }}</mat-icon>
+        {{ labels.LOGOUT }}
+      </button>
+
+    } @else {
+
+      <button matButton (click)="goToLogin()">
+        <mat-icon aria-hidden="true">{{ icons.LOGIN }}</mat-icon>
+        {{ labels.LOGIN }}
+      </button>
+
+    }
+  </div>
+
+  <router-outlet/>
+
+</div>

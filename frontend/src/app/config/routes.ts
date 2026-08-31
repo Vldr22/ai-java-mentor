@@ -6,6 +6,8 @@ export enum AppRoute {
   HOME = '',
   SESSION = 'session',
   STATS = 'stats',
+  LOGIN = 'login',
+  ADMIN = 'admin',
   WILDCARD = '**',
 }
 
@@ -15,4 +17,11 @@ export enum AppRoute {
 export enum RouteParam {
   SESSION_ID = 'id',
   TOPIC_NAME = 'topicName',
+}
+
+/**
+ * Параметры в строке запроса.
+ */
+export enum RouteQueryParam {
+  RETURN_URL = 'returnUrl',
 }

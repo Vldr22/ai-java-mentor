@@ -1,0 +1,18 @@
+.admin {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: var(--page-padding);
+
+  &__title {
+    font-family: var(--font-display), sans-serif;
+    font-size: 24px;
+    color: var(--accent);
+    letter-spacing: -0.5px;
+    margin-bottom: var(--spacing-xs);
+  }
+
+  &__pending {
+    font-size: var(--font-size-md);
+    color: var(--muted);
+  }
+}

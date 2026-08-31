@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { NavigationExtras, Router } from '@angular/router';
 import { ApiParam } from '@config/api-paths';
-import { AppRoute } from '@config/routes';
+import { AppRoute, RouteQueryParam } from '@config/routes';
 import { NAVIGATION_FAILED_MESSAGE } from '@constants/error-messages';
 import { ContentType } from '@enums/content-type';
 import { LearningMode } from '@enums/learning-mode';
@@ -20,6 +20,32 @@ export class NavigationService {
 
   goHome(): void {
     this.navigateTo([`/${AppRoute.HOME}`]);
+  }
+
+  goToAdmin(): void {
+    this.navigateTo([`/${AppRoute.ADMIN}`]);
+  }
+
+  goToLogin(returnUrl: string): void {
+    this.navigateTo([`/${AppRoute.LOGIN}`], {
+      queryParams: { [RouteQueryParam.RETURN_URL]: returnUrl },
+    });
+  }
+
+  /**
+   * Возвращает туда, откуда увела проверка доступа. Адрес приходит из строки запроса,
+   * поэтому уводится только внутрь приложения: чужой адрес роутер не разберёт
+   * и отправит по правилу для неизвестных путей.
+   */
+  goAfterLogin(returnUrl: string | null): void {
+    if (returnUrl === null) {
+      this.goHome();
+      return;
+    }
+
+    this.router
+      .navigateByUrl(returnUrl)
+      .catch(() => this.notificationService.error(NAVIGATION_FAILED_MESSAGE));
   }
 
   goToSession(sessionId: string, mode: LearningMode, sessionLength: SessionLength): void {

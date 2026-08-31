@@ -13,8 +13,9 @@ interface RequestOptions {
 }
 
 /**
- * Транспорт REST API: разворачивает обёртку CommonResponse,
- * чтобы вызывающий код работал с полезной нагрузкой напрямую.
+ * Транспорт REST API: разворачивает обёртку CommonResponse, чтобы вызывающий код
+ * работал с полезной нагрузкой напрямую. Исключение - методы NoContent:
+ * у ответов 204 разворачивать нечего.
  */
 @Injectable({ providedIn: 'root' })
 export class ApiClient {
@@ -26,6 +27,13 @@ export class ApiClient {
 
   post<T>(path: string, body: unknown = {}, options: RequestOptions = {}): Observable<T> {
     return this.unwrap(this.http.post<CommonResponse<T>>(toApiUrl(path), body, options));
+  }
+
+  /**
+   * Для эндпоинтов, отвечающих 204: тела нет, разворачивать нечего.
+   */
+  postNoContent(path: string, body: unknown = {}, options: RequestOptions = {}): Observable<void> {
+    return this.http.post<void>(toApiUrl(path), body, options);
   }
 
   private unwrap<T>(response: Observable<CommonResponse<T>>): Observable<T> {
