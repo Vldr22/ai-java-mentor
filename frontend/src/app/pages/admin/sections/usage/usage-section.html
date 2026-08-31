@@ -1,0 +1,112 @@
+<div class="usage">
+
+  @if (today(); as todayUsage) {
+    <section class="usage__today">
+      <header class="usage__today-header">
+        <span class="usage__today-label">{{ labels.TODAY }}</span>
+        <span class="usage__today-cost">{{ formatCents(todayUsage.costCents) }}</span>
+      </header>
+
+      @if (todayUsage.requestCount === 0) {
+        <p class="usage__today-empty">{{ labels.TODAY_EMPTY }}</p>
+      } @else {
+
+      <dl class="usage__stats">
+        <div class="usage__stat">
+          <dt>{{ labels.REQUESTS }}</dt>
+          <dd>{{ formatTokens(todayUsage.requestCount) }}</dd>
+        </div>
+        <div class="usage__stat">
+          <dt>{{ labels.INPUT_TOKENS }}</dt>
+          <dd>{{ formatTokens(todayUsage.inputTokens) }}</dd>
+        </div>
+        <div class="usage__stat">
+          <dt>{{ labels.OUTPUT_TOKENS }}</dt>
+          <dd>{{ formatTokens(todayUsage.outputTokens) }}</dd>
+        </div>
+        <div class="usage__stat">
+          <dt>{{ labels.CACHE_CREATED }}</dt>
+          <dd>{{ formatTokens(todayUsage.cacheCreationTokens) }}</dd>
+        </div>
+        <div class="usage__stat">
+          <dt>{{ labels.CACHE_READ }}</dt>
+          <dd>{{ formatTokens(todayUsage.cacheReadTokens) }}</dd>
+        </div>
+      </dl>
+
+      }
+    </section>
+  }
+
+  <div class="usage__controls">
+    <mat-button-toggle-group
+      hideSingleSelectionIndicator
+      [attr.aria-label]="labels.PERIOD_GROUP"
+      [value]="selectedPeriod()"
+      (change)="selectPeriod($event)">
+
+      @for (period of periods; track period) {
+        <mat-button-toggle [value]="period">{{ periodLabels[period] }}</mat-button-toggle>
+      }
+
+    </mat-button-toggle-group>
+
+    <span class="usage__total">
+      {{ labels.TOTAL }}: {{ formatCents(totals().costCents) }}
+    </span>
+  </div>
+
+  @if (!hasUsage() && !isLoading()) {
+    <p class="usage__empty">{{ labels.EMPTY }}</p>
+  } @else {
+    <div class="usage__table-scroll">
+      <table mat-table [dataSource]="days()" class="usage__table">
+
+        <ng-container matColumnDef="date">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.DATE }}</th>
+          <td mat-cell *matCellDef="let day">{{ formatIsoDate(day.date) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="requestCount">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.REQUESTS }}</th>
+          <td mat-cell *matCellDef="let day">{{ formatTokens(day.requestCount) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="inputTokens">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.INPUT_TOKENS }}</th>
+          <td mat-cell *matCellDef="let day">{{ formatTokens(day.inputTokens) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="outputTokens">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.OUTPUT_TOKENS }}</th>
+          <td mat-cell *matCellDef="let day">{{ formatTokens(day.outputTokens) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="cacheCreationTokens">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.CACHE_CREATED }}</th>
+          <td mat-cell *matCellDef="let day">{{ formatTokens(day.cacheCreationTokens) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="cacheReadTokens">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.CACHE_READ }}</th>
+          <td mat-cell *matCellDef="let day">{{ formatTokens(day.cacheReadTokens) }}</td>
+        </ng-container>
+
+        <ng-container matColumnDef="costCents">
+          <th mat-header-cell *matHeaderCellDef>{{ labels.COST }}</th>
+          <td mat-cell *matCellDef="let day" class="usage__cost">
+            {{ formatCents(day.costCents) }}
+          </td>
+        </ng-container>
+
+        <tr mat-header-row *matHeaderRowDef="columns"></tr>
+        <tr
+          mat-row
+          *matRowDef="let row; columns: columns"
+          [class.usage__row--quiet]="row.requestCount === 0"></tr>
+
+      </table>
+    </div>
+  }
+
+</div>

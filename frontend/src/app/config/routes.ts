@@ -12,6 +12,15 @@ export enum AppRoute {
 }
 
 /**
+ * Разделы панели администратора. Вложены в {@link AppRoute.ADMIN}.
+ */
+export enum AdminRoute {
+  USAGE = 'usage',
+  KEYS = 'keys',
+  QUESTIONS = 'questions',
+}
+
+/**
  * Параметры маршрутов.
  */
 export enum RouteParam {

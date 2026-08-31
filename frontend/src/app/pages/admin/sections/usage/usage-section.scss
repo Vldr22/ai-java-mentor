@@ -1,0 +1,111 @@
+.usage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+  padding-top: var(--spacing-lg);
+
+  &__today {
+    padding: var(--block-padding);
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+  }
+
+  &__today-header {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+  }
+
+  &__today-label {
+    font-size: var(--font-size-md);
+    color: var(--muted);
+  }
+
+  &__today-cost {
+    font-family: var(--font-mono), monospace;
+    font-size: 24px;
+    color: var(--accent);
+  }
+
+  &__stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(120px, 1fr));
+    gap: var(--spacing-sm);
+  }
+
+  &__stat {
+    dt {
+      font-size: var(--font-size-sm);
+      color: var(--dim);
+      margin-bottom: 2px;
+    }
+
+    dd {
+      font-family: var(--font-mono), monospace;
+      color: var(--text-strong);
+    }
+  }
+
+  &__controls {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+  }
+
+  &__total {
+    font-size: var(--font-size-sm);
+    color: var(--muted);
+  }
+
+  // Семь колонок на телефоне не помещаются - таблица прокручивается,
+  // страница при этом остаётся на месте.
+  &__table-scroll {
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    background: transparent;
+
+    th {
+      color: var(--muted);
+      font-size: var(--font-size-sm);
+      white-space: nowrap;
+    }
+
+    td {
+      font-family: var(--font-mono), monospace;
+      color: var(--text);
+      white-space: nowrap;
+    }
+  }
+
+  &__today-empty {
+    color: var(--muted);
+  }
+
+  &__cost {
+    color: var(--accent);
+  }
+
+  // Дни без вызовов достроены на фронте: они держат календарь непрерывным,
+  // но за внимание с настоящими строками спорить не должны.
+  &__row--quiet {
+    td {
+      color: var(--dim);
+    }
+
+    .usage__cost {
+      color: var(--dim);
+    }
+  }
+
+  &__empty {
+    color: var(--muted);
+  }
+}
