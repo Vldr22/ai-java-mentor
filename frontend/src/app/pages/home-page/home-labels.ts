@@ -11,4 +11,8 @@ export const HOME_LABELS = {
   LENGTH_GROUP: 'Длина сессии',
   NEW_TOPIC: 'Новая',
   NO_SCORE: '—',
+  DEMO_PREFIX: 'Демо-режим:',
+  DEMO_SESSIONS_SUFFIX: 'в каждом режиме',
+  DEMO_QUESTIONS_PREFIX: 'до',
+  DEMO_KEY_HINT: 'Ключ снимает ограничения.',
 } as const;

@@ -20,13 +20,14 @@ import {
   SESSION_LENGTH_OPTIONS,
 } from '@config/session-options';
 import { TOPIC_CATEGORIES, TOPIC_OPTIONS, TopicCategory, TopicOption } from '@config/topics';
-import { CONTENT_TYPE_UNITS, TOPIC_UNITS } from '@constants/plural-units';
+import { CONTENT_TYPE_UNITS, SESSION_UNITS, TOPIC_UNITS } from '@constants/plural-units';
 import { ContentType } from '@enums/content-type';
 import { LearningMode, contentTypeOf, isLearningMode } from '@enums/learning-mode';
 import { SessionLength, isSessionLength } from '@enums/session-length';
 import { TopicName } from '@enums/topic-name';
 import { SessionApi } from '@core/http/session-api';
 import { TopicStatsApi } from '@core/http/topic-stats-api';
+import { AuthStore } from '@core/services/auth-store';
 import { ConfigService } from '@core/services/config.service';
 import { NavigationService } from '@core/services/navigation.service';
 import { TopicStats } from '@interfaces/topic-stats';
@@ -62,6 +63,7 @@ interface TopicGroupView {
 interface SessionLengthView {
   length: SessionLength;
   label: string;
+  isDisabled: boolean;
 }
 
 @Component({
@@ -75,6 +77,7 @@ export class HomePage {
   private readonly sessionApi = inject(SessionApi);
   private readonly topicStatsApi = inject(TopicStatsApi);
   private readonly configService = inject(ConfigService);
+  private readonly authStore = inject(AuthStore);
   private readonly navigationService = inject(NavigationService);
   private readonly destroyRef = inject(DestroyRef);
 
@@ -118,6 +121,36 @@ export class HomePage {
   protected readonly sessionLengths = computed<SessionLengthView[]>(() =>
     SESSION_LENGTH_OPTIONS.map((length) => this.toSessionLengthView(length)),
   );
+
+  /**
+   * Пояснение к демо-режиму. Показывается только гостю и только когда настройки
+   * загрузились: выдумывать числа нельзя, а без них строка бессмысленна.
+   * Про длину сессии не пишем - о ней говорят неактивные переключатели.
+   */
+  protected readonly demoHint = computed<string | null>(() => {
+    const limits = this.configService.demoLimits();
+
+    if (this.authStore.isAuthenticated() || limits === null) {
+      return null;
+    }
+
+    const parts = [
+      `${pluralize(
+        limits.maxSessionsPerMode,
+        SESSION_UNITS.one,
+        SESSION_UNITS.few,
+        SESSION_UNITS.many,
+      )} ${this.labels.DEMO_SESSIONS_SUFFIX}`,
+    ];
+
+    const maxQuestions = limits.maxQuestions[this.selectedMode()];
+
+    if (maxQuestions !== undefined) {
+      parts.push(`${this.labels.DEMO_QUESTIONS_PREFIX} ${this.toQuestionsLabel(maxQuestions, this.contentType())}`);
+    }
+
+    return `${this.labels.DEMO_PREFIX} ${parts.join(', ')}. ${this.labels.DEMO_KEY_HINT}`;
+  });
 
   /**
    * Переключатель Material отдаёт значение нетипизированным,
@@ -213,7 +246,22 @@ export class HomePage {
         maxQuestions === null
           ? SESSION_LENGTH_FALLBACK_LABELS[length]
           : this.toQuestionsLabel(maxQuestions, contentType),
+      isDisabled: this.isLengthLocked(length),
     };
+  }
+
+  /**
+   * Пока настройки не загрузились, ничего не запираем: гость упрётся в отказ сервера,
+   * но выдуманное ограничение было бы хуже.
+   */
+  private isLengthLocked(length: SessionLength): boolean {
+    const limits = this.configService.demoLimits();
+
+    if (this.authStore.isAuthenticated() || limits === null) {
+      return false;
+    }
+
+    return length !== limits.sessionLength;
   }
 
   private toQuestionsLabel(count: number, contentType: ContentType): string {

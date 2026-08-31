@@ -9,6 +9,10 @@
 
     <p class="home__subtitle">{{ labels.SUBTITLE }}</p>
 
+    @if (demoHint(); as hint) {
+      <p class="home__demo-hint">{{ hint }}</p>
+    }
+
     <div class="home__controls">
       <mat-button-toggle-group
         class="home__switcher"
@@ -36,7 +40,9 @@
         (change)="selectLength($event)">
 
         @for (option of sessionLengths(); track option.length) {
-          <mat-button-toggle [value]="option.length">{{ option.label }}</mat-button-toggle>
+          <mat-button-toggle [value]="option.length" [disabled]="option.isDisabled">
+            {{ option.label }}
+          </mat-button-toggle>
         }
 
       </mat-button-toggle-group>

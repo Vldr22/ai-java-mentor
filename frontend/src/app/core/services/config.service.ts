@@ -3,7 +3,7 @@ import { firstValueFrom } from 'rxjs';
 import { ContentType } from '@enums/content-type';
 import { SessionLength } from '@enums/session-length';
 import { ConfigApi } from '@core/http/config-api';
-import { ClientConfig, SessionLimit } from '@interfaces/client-config';
+import { ClientConfig, DemoLimits, SessionLimit } from '@interfaces/client-config';
 
 /** Ключ словаря лимитов: длина сессии вместе с типом содержимого. */
 type SessionLimitKey = `${SessionLength}:${ContentType}`;
@@ -29,6 +29,8 @@ export class ConfigService {
   });
 
   readonly maxAnswerLength = computed<number | null>(() => this.config()?.maxAnswerLength ?? null);
+
+  readonly demoLimits = computed<DemoLimits | null>(() => this.config()?.demoLimits ?? null);
 
   /**
    * Загружает конфигурацию до показа первой страницы.

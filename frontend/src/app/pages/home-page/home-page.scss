@@ -36,6 +36,12 @@
     line-height: 1.5;
   }
 
+  // Отступ задаёт gap шапки, свой добавлять не нужно.
+  &__demo-hint {
+    font-size: var(--font-size-sm);
+    color: var(--dim);
+  }
+
   &__controls {
     display: flex;
     gap: var(--spacing-md);
