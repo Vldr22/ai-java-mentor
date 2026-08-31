@@ -20,6 +20,7 @@ export const ApiPath = {
 
   adminAccessKey: (id: string): string => `/admin/access-keys/${id}`,
   adminTopicQuestions: (topicName: TopicName): string => `/admin/topics/${topicName}/questions`,
+  adminQuestion: (id: string): string => `/admin/questions/${id}`,
 
   prepareSession: (sessionId: string): string => `/sessions/${sessionId}/prepare`,
   nextQuestion: (sessionId: string): string => `/sessions/${sessionId}/next-question`,
@@ -37,6 +38,10 @@ export const ApiParam = {
   START_DATE: 'startDate',
   END_DATE: 'endDate',
   DIRECTION: 'direction',
+  SEARCH: 'search',
+  SORT_BY: 'sortBy',
+  PAGE: 'page',
+  SIZE: 'size',
 } as const;
 
 /**
@@ -46,3 +51,5 @@ export const SortDirection = {
   ASC: 'ASC',
   DESC: 'DESC',
 } as const;
+
+export type SortDirectionValue = (typeof SortDirection)[keyof typeof SortDirection];

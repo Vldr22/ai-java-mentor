@@ -8,6 +8,7 @@ export const QUESTIONS_LABELS = {
   CONTENT_TYPE_GROUP: 'Тип контента',
   FULLNESS: 'Наполнение',
   ACTIONS: 'Действие',
+  OPEN: 'Открыть',
   CLEAR: 'Очистить',
   EMPTY: 'Пул пуст.',
 

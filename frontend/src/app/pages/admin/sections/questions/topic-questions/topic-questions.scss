@@ -1,0 +1,79 @@
+.questions {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  padding-top: var(--spacing-lg);
+
+  &__header {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    flex-wrap: wrap;
+  }
+
+  &__title {
+    font-size: var(--font-size-md);
+    color: var(--muted);
+  }
+
+  &__search {
+    width: 100%;
+    max-width: 420px;
+  }
+
+  &__table-scroll {
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    background: transparent;
+
+    th {
+      color: var(--muted);
+      font-size: var(--font-size-sm);
+      white-space: nowrap;
+    }
+
+    td {
+      color: var(--text);
+      white-space: nowrap;
+    }
+
+    // Содержимое вопроса переносится по строкам, остальные колонки держат строку.
+    // Селектор с двумя классами - иначе правило выше перебивает по весу.
+    td.questions__content {
+      white-space: normal;
+      min-width: 320px;
+      max-width: 640px;
+      padding-top: var(--spacing-sm);
+      padding-bottom: var(--spacing-sm);
+    }
+  }
+
+  // Предпросмотр обрезается по строкам: у код-ревью в вопросе лежит блок кода,
+  // и целиком он в таблицу не помещается. Полный текст открывает диалог.
+  &__preview {
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    width: 100%;
+    padding: 0;
+    border: none;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: 1.5;
+    text-align: left;
+    cursor: pointer;
+
+    &:hover {
+      color: var(--accent);
+    }
+  }
+
+  &__empty {
+    color: var(--muted);
+  }
+}

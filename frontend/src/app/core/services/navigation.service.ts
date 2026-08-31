@@ -1,7 +1,7 @@
 import { inject, Injectable } from '@angular/core';
 import { NavigationExtras, Router } from '@angular/router';
 import { ApiParam } from '@config/api-paths';
-import { AppRoute, RouteQueryParam } from '@config/routes';
+import { AdminRoute, AppRoute, RouteQueryParam } from '@config/routes';
 import { NAVIGATION_FAILED_MESSAGE } from '@constants/error-messages';
 import { ContentType } from '@enums/content-type';
 import { LearningMode } from '@enums/learning-mode';
@@ -24,6 +24,20 @@ export class NavigationService {
 
   goToAdmin(): void {
     this.navigateTo([`/${AppRoute.ADMIN}`]);
+  }
+
+  goToAdminQuestions(): void {
+    this.navigateTo([`/${AppRoute.ADMIN}`, AdminRoute.QUESTIONS]);
+  }
+
+  /**
+   * Пул конкретной пары. Тема в пути, тип контента в строке запроса -
+   * та же форма, что у страницы статистики.
+   */
+  goToTopicQuestions(topicName: TopicName, contentType: ContentType): void {
+    this.navigateTo([`/${AppRoute.ADMIN}`, AdminRoute.QUESTIONS, topicName], {
+      queryParams: { [ApiParam.CONTENT_TYPE]: contentType },
+    });
   }
 
   goToLogin(returnUrl: string): void {

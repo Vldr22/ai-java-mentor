@@ -42,6 +42,10 @@
         <ng-container matColumnDef="actions">
           <th mat-header-cell *matHeaderCellDef>{{ labels.ACTIONS }}</th>
           <td mat-cell *matCellDef="let row">
+            <button matButton [disabled]="row.count === 0" (click)="openTopic(row)">
+              {{ labels.OPEN }}
+            </button>
+
             <button matButton [disabled]="row.count === 0" (click)="requestClear(row)">
               {{ labels.CLEAR }}
             </button>

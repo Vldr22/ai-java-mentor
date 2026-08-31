@@ -1,5 +1,5 @@
 import { Routes } from '@angular/router';
-import { AdminRoute } from '@config/routes';
+import { AdminRoute, RouteParam } from '@config/routes';
 
 /**
  * Разделы живут отдельными адресами: на раздел можно дать ссылку, и перезагрузка
@@ -30,6 +30,13 @@ export const adminRoutes: Routes = [
         loadComponent: () =>
           import('@pages/admin/sections/questions/questions-section').then(
             (m) => m.QuestionsSection,
+          ),
+      },
+      {
+        path: `${AdminRoute.QUESTIONS}/:${RouteParam.TOPIC_NAME}`,
+        loadComponent: () =>
+          import('@pages/admin/sections/questions/topic-questions/topic-questions').then(
+            (m) => m.TopicQuestions,
           ),
       },
     ],

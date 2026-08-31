@@ -9,6 +9,7 @@ import { topicLabelOf } from '@config/topics';
 import { ContentType, isContentType } from '@enums/content-type';
 import { TopicName } from '@enums/topic-name';
 import { AdminQuestionApi } from '@core/http/admin-question-api';
+import { NavigationService } from '@core/services/navigation.service';
 import { NotificationService } from '@core/services/notification.service';
 import { QuestionPoolStatus } from '@interfaces/question-pool';
 import {
@@ -35,6 +36,7 @@ import { toPercent } from '@shared/utils/percent.utils';
 })
 export class QuestionsSection {
   private readonly adminQuestionApi = inject(AdminQuestionApi);
+  private readonly navigationService = inject(NavigationService);
   private readonly notificationService = inject(NotificationService);
   private readonly dialog = inject(MatDialog);
 
@@ -69,6 +71,10 @@ export class QuestionsSection {
 
   protected topicLabel(topicName: TopicName): string {
     return topicLabelOf(topicName);
+  }
+
+  protected openTopic(row: QuestionPoolStatus): void {
+    this.navigationService.goToTopicQuestions(row.topicName, row.contentType);
   }
 
   protected fullness(row: QuestionPoolStatus): number {
