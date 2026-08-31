@@ -1,9 +1,6 @@
 import { Routes } from '@angular/router';
 import { AdminRoute } from '@config/routes';
 
-const pendingSection = () =>
-  import('@pages/admin/sections/section-pending/section-pending').then((m) => m.SectionPending);
-
 /**
  * Разделы живут отдельными адресами: на раздел можно дать ссылку, и перезагрузка
  * возвращает туда же, а не на первую вкладку.
@@ -30,7 +27,10 @@ export const adminRoutes: Routes = [
       },
       {
         path: AdminRoute.QUESTIONS,
-        loadComponent: pendingSection,
+        loadComponent: () =>
+          import('@pages/admin/sections/questions/questions-section').then(
+            (m) => m.QuestionsSection,
+          ),
       },
     ],
   },

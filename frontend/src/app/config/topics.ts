@@ -277,3 +277,11 @@ export const TOPIC_OPTIONS: TopicOption[] = Object.entries(TOPICS).map(([name, d
   name: name as TopicName,
   ...description,
 }));
+
+/**
+ * Подпись темы. Если бэкенд назовёт тему, которой нет в справочнике, показывается
+ * её имя как есть - лучше, чем пустая ячейка.
+ */
+export function topicLabelOf(topicName: TopicName): string {
+  return TOPICS[topicName]?.label ?? topicName;
+}

@@ -1,0 +1,53 @@
+.pool {
+  padding-top: var(--spacing-lg);
+
+  &__filter {
+    margin-bottom: var(--spacing-md);
+  }
+
+  &__table-scroll {
+    overflow-x: auto;
+  }
+
+  &__table {
+    width: 100%;
+    background: transparent;
+
+    th {
+      color: var(--muted);
+      font-size: var(--font-size-sm);
+      white-space: nowrap;
+    }
+
+    td {
+      color: var(--text);
+    }
+  }
+
+  &__fullness {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    min-width: 160px;
+  }
+
+  &__count {
+    font-family: var(--font-mono), monospace;
+    white-space: nowrap;
+  }
+
+  &__bar {
+    flex: 1;
+  }
+
+  // Пустая тема ещё не наполнялась - это норма при ленивом доливе, а не проблема.
+  &__row--empty {
+    td {
+      color: var(--dim);
+    }
+  }
+
+  &__empty {
+    color: var(--muted);
+  }
+}

@@ -40,6 +40,10 @@ export class ApiClient {
     return this.http.patch<void>(toApiUrl(path), body, options);
   }
 
+  deleteNoContent(path: string, options: RequestOptions = {}): Observable<void> {
+    return this.http.delete<void>(toApiUrl(path), options);
+  }
+
   private unwrap<T>(response: Observable<CommonResponse<T>>): Observable<T> {
     return response.pipe(map((commonResponse) => commonResponse.data));
   }
