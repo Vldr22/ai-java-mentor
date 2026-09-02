@@ -1,0 +1,2963 @@
+openapi: 3.1.0
+info:
+  title: AIJavaMentor
+  description: |-
+    ## Обзор
+    AI-инструмент подготовки к Java-собеседованиям: генерирует вопросы через Claude, оценивает ответы
+    и ведёт статистику по темам. Базовый путь - `/api/v1`.
+
+    ## Аутентификация
+    * **Гостевой доступ** - без входа: посетителю автоматически выдаётся временная DEMO-identity в cookie
+    * **Вход по ключу** - `POST /api/v1/auth/login`, JWT кладётся в HttpOnly-cookie `ACCESS_TOKEN`
+    * **Выход** - `POST /api/v1/auth/logout`, cookie очищается (сам токен живёт до истечения срока)
+    * Root-ключ даёт роль `ADMIN`, активный ключ из БД - `USER`
+    * Попытки входа ограничены: 5 за 15 минут с одного IP
+
+    Авторизация обязательна только для админ-панели. Остальные эндпоинты доступны и гостю.
+
+    ## Уровни доступа
+    * `DEMO` - гость без ключа: 2 сессии на режим, только длина `SHORT`, суммарно 10 вопросов в `QUIZ`
+      и 2 в `CODE_REVIEW`, не более 60 запросов в час с одного IP
+    * `USER` - по ключу доступа: обучение без демо-лимитов, своя статистика по темам
+    * `ADMIN` - по root-ключу: всё выше плюс админ-панель `/api/v1/admin/**`
+
+    ## Режимы обучения
+    * `QUIZ` - текстовый ответ, оценка AI
+    * `FLASHCARD` - самооценка `KNOWN`/`UNKNOWN`, AI не вызывается
+    * `CODE_REVIEW` - ревью кода с ошибками, оценка AI
+
+    Тип контента следует из режима: `QUIZ` и `FLASHCARD` - `THEORY`, `CODE_REVIEW` - `CODE_REVIEW`.
+
+    ## Формат ответов
+    Все эндпоинты, кроме стриминга, возвращают `CommonResponse<T>`:
+    ```json
+    {
+      "data": {},
+      "status": "SUCCESS",
+      "timestamp": "2026-07-11T12:14:23.390"
+    }
+    ```
+
+    Ответ с ошибкой:
+    ```json
+    {
+      "status": "ERROR",
+      "problemDetail": {
+        "type": "about:blank",
+        "title": "Not Found",
+        "status": 404,
+        "detail": "Сессия не найдена: 6a52098a1874ec55b9a8f20b"
+      },
+      "timestamp": "2026-07-11T12:14:23.390"
+    }
+    ```
+
+    ## Стриминг AI-фидбека
+    `POST /api/v1/sessions/{sessionId}/answers/stream` - единственный эндпоинт вне `CommonResponse`:
+    отдаёт поток text/event-stream с частями AI-оценки по мере генерации.
+
+    * Доступен только для режимов с AI-оценкой (`QUIZ`, `CODE_REVIEW`); для `FLASHCARD` используйте обычный submit
+    * Ошибки до открытия потока (нет прав, исчерпан бюджет, режим не поддерживает стриминг) приходят
+      обычным JSON в формате `CommonResponse`
+
+    ## Пагинация, сортировка и поиск
+    Применимо к спискам с постраничной выдачей (например пул вопросов в админке):
+
+    * `page` - номер страницы с нуля, по умолчанию первая
+    * `size` - размер страницы, по умолчанию задан конфигом; значения выше максимума обрезаются
+    * `sortBy` - поле сортировки; при отсутствии применяется значение по умолчанию
+    * `direction` - `ASC` или `DESC`; при отсутствии - по убыванию
+    * `search` - поиск подстроки по текстовому содержимому, регистронезависимо
+
+    ## Коды ошибок
+    * `400` - ошибка валидации, режим ответа не совпадает с режимом сессии, недопустимый диапазон дат
+    * `401` - токен отсутствует, истёк или ключ доступа неверный
+    * `403` - недостаточно прав
+    * `404` - сессия, вопрос, ключ доступа или статистика не найдены
+    * `405` - метод не поддерживается
+    * `409` - недопустимое состояние сессии
+    * `422` - недостаточно вопросов по теме
+    * `429` - превышен лимит запросов или демо-лимит
+    * `500` - не удалось разобрать ответ AI или внутренняя ошибка
+    * `503` - AI-провайдер недоступен или исчерпан суточный бюджет на AI
+  contact:
+    name: Vladimir - GitHub
+    url: https://github.com/Vldr22
+  version: 1.0.0
+externalDocs:
+  description: Репозиторий проекта
+  url: https://github.com/Vldr22/AIJavaMentor
+servers:
+- url: http://localhost:8080
+  description: Локальный запуск
+tags:
+- name: Авторизация
+  description: Вход по ключу доступа и выход
+- name: Конфигурация
+  description: Клиентская конфигурация
+- name: Сессии
+  description: Управление сессиями обучения
+- name: Ответы
+  description: Управление ответами пользователя
+- name: Темы
+  description: Статистика по темам обучения
+- name: "Админ: ключи доступа"
+  description: Выдача и отзыв ключей доступа
+- name: "Админ: пул вопросов"
+  description: "Просмотр, поиск и удаление вопросов пула"
+- name: "Админ: расход на AI"
+  description: Отчёт о расходе на AI за день и период
+- name: "Админ: владельцы"
+  description: Список владельцев и их статистика по темам
+paths:
+  /api/v1/sessions:
+    post:
+      tags:
+      - Сессии
+      summary: Начать новую сессию обучения
+      operationId: startSession
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StartSessionRequest"
+        required: true
+      responses:
+        "429":
+          description: Демо-лимит сессий на режим исчерпан
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Длина сессии недоступна роли DEMO
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "201":
+          description: Сессия создана
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseSessionResponse"
+  /api/v1/sessions/{sessionId}/prepare:
+    post:
+      tags:
+      - Сессии
+      summary: Подготовить вопросы для сессии
+      description: При нехватке пул доливается генерацией через AI - может занять
+        время
+      operationId: prepareSession
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Бюджет на AI исчерпан или провайдер недоступен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Сессия не найдена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Недостаточно вопросов по теме
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Сессия подготовлена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseSessionResponse"
+  /api/v1/sessions/{sessionId}/finish:
+    post:
+      tags:
+      - Сессии
+      summary: Завершить сессию
+      description: Считает итоговый балл и обновляет статистику по теме
+      operationId: finishSession
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Сессия не найдена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Сессия завершена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseSessionResultResponse"
+  /api/v1/sessions/{sessionId}/answers:
+    post:
+      tags:
+      - Ответы
+      summary: Отправить ответ на вопрос
+      description: "Только для FLASHCARD: самооценка KNOWN/UNKNOWN"
+      operationId: submitAnswer
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - $ref: "#/components/schemas/CodeReviewAnswerRequest"
+              - $ref: "#/components/schemas/FlashcardAnswerRequest"
+              - $ref: "#/components/schemas/QuizAnswerRequest"
+        required: true
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Режим не совпадает с сессией или не поддерживает обычный ответ
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Сессия или вопрос не найдены
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "201":
+          description: Ответ сохранён
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseAnswerResponse"
+  /api/v1/sessions/{sessionId}/answers/stream:
+    post:
+      tags:
+      - Ответы
+      summary: Отправить ответ со стриминговым AI-фидбеком
+      description: "Для QUIZ и CODE_REVIEW: SSE-поток с оценкой"
+      operationId: submitAnswerStream
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              oneOf:
+              - $ref: "#/components/schemas/CodeReviewAnswerRequest"
+              - $ref: "#/components/schemas/FlashcardAnswerRequest"
+              - $ref: "#/components/schemas/QuizAnswerRequest"
+        required: true
+      responses:
+        "429":
+          description: Демо-лимит вопросов исчерпан
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Режим не совпадает с сессией или не поддерживает стриминг
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Бюджет на AI исчерпан или провайдер недоступен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Сессия или вопрос не найдены
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: SSE-поток открыт
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/SseEmitter"
+  /api/v1/auth/logout:
+    post:
+      tags:
+      - Авторизация
+      summary: Выйти
+      description: Очищает cookie и отзывает выданные токены владельца
+      operationId: logout
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "204":
+          description: "Выход выполнен, cookie очищена"
+  /api/v1/auth/login:
+    post:
+      tags:
+      - Авторизация
+      summary: Войти по ключу доступа
+      description: "Root-ключ даёт роль ADMIN, активный ключ из БД - USER"
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LoginRequest"
+        required: true
+      responses:
+        "429":
+          description: Превышен лимит попыток входа
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Неверный ключ доступа
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: "Вход выполнен, токен установлен в cookie"
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseCurrentUserResponse"
+  /api/v1/admin/access-keys:
+    get:
+      tags:
+      - "Админ: ключи доступа"
+      summary: Список ключей доступа
+      description: Без хэшей и сырых значений
+      operationId: getAccessKeys
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Список получен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseListAccessKeyResponse"
+      security:
+      - Cookie Authentication: []
+    post:
+      tags:
+      - "Админ: ключи доступа"
+      summary: Создать ключ доступа
+      description: "Ключ для роли USER; сырое значение возвращается один раз, в БД\
+        \ только хэш"
+      operationId: createAccessKey
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAccessKeyRequest"
+        required: true
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "201":
+          description: Ключ создан
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseCreatedAccessKeyResponse"
+      security:
+      - Cookie Authentication: []
+  /api/v1/admin/access-keys/{id}:
+    patch:
+      tags:
+      - "Админ: ключи доступа"
+      summary: Изменить статус ключа
+      description: Отзыв (INACTIVE) сразу инвалидирует выданный токен; данные владельца
+        сохраняются
+      operationId: updateAccessKeyStatus
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAccessKeyStatusRequest"
+        required: true
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Ключ не найден
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "204":
+          description: Статус изменён
+      security:
+      - Cookie Authentication: []
+  /api/v1/topics/{topicName}/stats:
+    get:
+      tags:
+      - Темы
+      summary: Получить статистику по теме
+      operationId: getStats
+      parameters:
+      - name: topicName
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - OOP
+          - COLLECTIONS
+          - MULTITHREADING
+          - JVM
+          - GENERICS
+          - EXCEPTIONS
+          - STREAMS
+          - STRINGS
+          - COMPARABLE_COMPARATOR
+          - WRAPPERS
+          - KEYWORDS
+          - MODERN_JAVA
+          - MAVEN
+          - SPRING_CORE
+          - SPRING_BOOT
+          - SPRING_DATA
+          - SPRING_SECURITY
+          - SPRING_MVC
+          - AOP
+          - SPRING_TESTING
+          - SQL
+          - HIBERNATE
+          - TRANSACTIONS
+          - INDEXES
+          - MIGRATIONS
+          - NOSQL
+          - REDIS
+          - DESIGN_PATTERNS
+          - MICROSERVICES
+          - REST
+          - SYSTEM_DESIGN
+          - TESTING
+          - DOCKER
+          - GIT
+          - KAFKA
+          - CI_CD
+          - LOGGING
+      - name: contentType
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - THEORY
+          - CODE_REVIEW
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Статистика по теме не найдена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Статистика получена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseTopicStatsResponse"
+  /api/v1/topics/stats:
+    get:
+      tags:
+      - Темы
+      summary: Получить статистику по всем темам
+      description: "Только темы, по которым есть данные; пустой список, если их не\
+        т"
+      operationId: getAllStats
+      parameters:
+      - name: contentType
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - THEORY
+          - CODE_REVIEW
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Статистика получена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseListTopicStatsResponse"
+  /api/v1/sessions/{sessionId}/next-question:
+    get:
+      tags:
+      - Сессии
+      summary: Получить следующий вопрос в сессии
+      operationId: getNextQuestion
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Сессия не подготовлена или вопросы исчерпаны
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Сессия или вопрос не найдены
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Вопрос получен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseQuestionResponse"
+  /api/v1/config:
+    get:
+      tags:
+      - Конфигурация
+      summary: Получить клиентскую конфигурацию
+      description: "Лимиты и параметры для фронтенда, например максимальная длина\
+        \ ответа"
+      operationId: getClientConfig
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Конфигурация получена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseClientConfigResponse"
+  /api/v1/auth/me:
+    get:
+      tags:
+      - Авторизация
+      summary: Узнать текущую роль
+      description: "Определяется по cookie: гостю отвечает DEMO"
+      operationId: currentUser
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Роль владельца запроса
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseCurrentUserResponse"
+  /api/v1/admin/topics/{topicName}/questions:
+    get:
+      tags:
+      - "Админ: пул вопросов"
+      summary: Просмотр пула вопросов темы
+      description: Постраничный список с поиском по содержимому и сортировкой
+      operationId: getPoolQuestions
+      parameters:
+      - name: topicName
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - OOP
+          - COLLECTIONS
+          - MULTITHREADING
+          - JVM
+          - GENERICS
+          - EXCEPTIONS
+          - STREAMS
+          - STRINGS
+          - COMPARABLE_COMPARATOR
+          - WRAPPERS
+          - KEYWORDS
+          - MODERN_JAVA
+          - MAVEN
+          - SPRING_CORE
+          - SPRING_BOOT
+          - SPRING_DATA
+          - SPRING_SECURITY
+          - SPRING_MVC
+          - AOP
+          - SPRING_TESTING
+          - SQL
+          - HIBERNATE
+          - TRANSACTIONS
+          - INDEXES
+          - MIGRATIONS
+          - NOSQL
+          - REDIS
+          - DESIGN_PATTERNS
+          - MICROSERVICES
+          - REST
+          - SYSTEM_DESIGN
+          - TESTING
+          - DOCKER
+          - GIT
+          - KAFKA
+          - CI_CD
+          - LOGGING
+      - name: contentType
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - THEORY
+          - CODE_REVIEW
+      - name: search
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: sortBy
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - USED_COUNT
+          - BEST_SCORE
+          - CREATED_AT
+      - name: direction
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ASC
+          - DESC
+      - name: page
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      - name: size
+        in: query
+        required: false
+        schema:
+          type: integer
+          format: int32
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Список получен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponsePagedResponseQuestionPoolResponse"
+      security:
+      - Cookie Authentication: []
+    delete:
+      tags:
+      - "Админ: пул вопросов"
+      summary: Удалить вопросы темы по типу контента
+      description: Пул будет перегенерирован при следующей сессии
+      operationId: deleteTopicQuestions
+      parameters:
+      - name: topicName
+        in: path
+        required: true
+        schema:
+          type: string
+          enum:
+          - OOP
+          - COLLECTIONS
+          - MULTITHREADING
+          - JVM
+          - GENERICS
+          - EXCEPTIONS
+          - STREAMS
+          - STRINGS
+          - COMPARABLE_COMPARATOR
+          - WRAPPERS
+          - KEYWORDS
+          - MODERN_JAVA
+          - MAVEN
+          - SPRING_CORE
+          - SPRING_BOOT
+          - SPRING_DATA
+          - SPRING_SECURITY
+          - SPRING_MVC
+          - AOP
+          - SPRING_TESTING
+          - SQL
+          - HIBERNATE
+          - TRANSACTIONS
+          - INDEXES
+          - MIGRATIONS
+          - NOSQL
+          - REDIS
+          - DESIGN_PATTERNS
+          - MICROSERVICES
+          - REST
+          - SYSTEM_DESIGN
+          - TESTING
+          - DOCKER
+          - GIT
+          - KAFKA
+          - CI_CD
+          - LOGGING
+      - name: contentType
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - THEORY
+          - CODE_REVIEW
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "204":
+          description: Вопросы удалены
+      security:
+      - Cookie Authentication: []
+  /api/v1/admin/questions/{id}:
+    get:
+      tags:
+      - "Админ: пул вопросов"
+      summary: Вопрос по id
+      operationId: getQuestion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Вопрос не найден
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Вопрос получен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseQuestionPoolResponse"
+      security:
+      - Cookie Authentication: []
+    delete:
+      tags:
+      - "Админ: пул вопросов"
+      summary: Удалить вопрос по id
+      description: "Удаляет из MongoDB, кэша и рейтинга"
+      operationId: deleteQuestion
+      parameters:
+      - name: id
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Вопрос не найден
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "204":
+          description: Вопрос удалён
+      security:
+      - Cookie Authentication: []
+  /api/v1/admin/questions/pool-status:
+    get:
+      tags:
+      - "Админ: пул вопросов"
+      summary: Обзор пула вопросов по темам
+      description: "По каждой паре тема и тип контента: накоплено против лимита"
+      operationId: getPoolStatus
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Обзор получен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseListQuestionPoolStatusResponse"
+      security:
+      - Cookie Authentication: []
+  /api/v1/admin/owners:
+    get:
+      tags:
+      - "Админ: владельцы"
+      summary: Список владельцев
+      description: "Только те, у кого есть статистика: USER и DEMO-гости; сам адми\
+        н исключён"
+      operationId: getOwners
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Список получен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseListOwnerResponse"
+      security:
+      - Cookie Authentication: []
+  /api/v1/admin/owners/{ownerId}/stats:
+    get:
+      tags:
+      - "Админ: владельцы"
+      summary: Статистика владельца по темам
+      operationId: getOwnerStats
+      parameters:
+      - name: ownerId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: contentType
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - THEORY
+          - CODE_REVIEW
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Статистика получена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseListTopicStatsResponse"
+      security:
+      - Cookie Authentication: []
+    delete:
+      tags:
+      - "Админ: владельцы"
+      summary: Очистить статистику владельца
+      description: Удаляет статистику по темам выбранного типа контента
+      operationId: deleteOwnerStats
+      parameters:
+      - name: ownerId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: contentType
+        in: query
+        required: true
+        schema:
+          type: string
+          enum:
+          - THEORY
+          - CODE_REVIEW
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "204":
+          description: Статистика очищена
+      security:
+      - Cookie Authentication: []
+  /api/v1/admin/ai-usage:
+    get:
+      tags:
+      - "Админ: расход на AI"
+      summary: Расход на AI за период
+      description: "По дням в диапазоне дат включительно, отсортировано хронологич\
+        ески"
+      operationId: getUsageRange
+      parameters:
+      - name: startDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: endDate
+        in: query
+        required: true
+        schema:
+          type: string
+          format: date
+      - name: direction
+        in: query
+        required: false
+        schema:
+          type: string
+          enum:
+          - ASC
+          - DESC
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Начальная дата позже конечной
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Расход получен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseListAiUsageResponse"
+      security:
+      - Cookie Authentication: []
+  /api/v1/admin/ai-usage/today:
+    get:
+      tags:
+      - "Админ: расход на AI"
+      summary: Расход на AI за сегодня
+      description: "Нулевые значения, если сегодня AI ещё не вызывался"
+      operationId: getTodayUsage
+      responses:
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Расход получен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseAiUsageResponse"
+      security:
+      - Cookie Authentication: []
+components:
+  schemas:
+    CommonResponseVoid:
+      type: object
+      properties:
+        data: {}
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    ProblemDetail:
+      type: object
+      properties:
+        type:
+          type: string
+          format: uri
+        title:
+          type: string
+        status:
+          type: integer
+          format: int32
+        detail:
+          type: string
+        instance:
+          type: string
+          format: uri
+        properties:
+          type: object
+          additionalProperties: {}
+    StartSessionRequest:
+      type: object
+      description: Запрос на старт новой сессии обучения
+      properties:
+        topicName:
+          type: string
+          description: Тема вопросов
+          enum:
+          - OOP
+          - COLLECTIONS
+          - MULTITHREADING
+          - JVM
+          - GENERICS
+          - EXCEPTIONS
+          - STREAMS
+          - STRINGS
+          - COMPARABLE_COMPARATOR
+          - WRAPPERS
+          - KEYWORDS
+          - MODERN_JAVA
+          - MAVEN
+          - SPRING_CORE
+          - SPRING_BOOT
+          - SPRING_DATA
+          - SPRING_SECURITY
+          - SPRING_MVC
+          - AOP
+          - SPRING_TESTING
+          - SQL
+          - HIBERNATE
+          - TRANSACTIONS
+          - INDEXES
+          - MIGRATIONS
+          - NOSQL
+          - REDIS
+          - DESIGN_PATTERNS
+          - MICROSERVICES
+          - REST
+          - SYSTEM_DESIGN
+          - TESTING
+          - DOCKER
+          - GIT
+          - KAFKA
+          - CI_CD
+          - LOGGING
+          example: OOP
+        mode:
+          type: string
+          description: "Режим обучения, определяет тип контента"
+          enum:
+          - QUIZ
+          - FLASHCARD
+          - CODE_REVIEW
+          example: QUIZ
+        sessionLength:
+          type: string
+          description: Длина сессии
+          enum:
+          - SHORT
+          - MEDIUM
+          - LONG
+          example: MEDIUM
+      required:
+      - mode
+      - sessionLength
+      - topicName
+    CommonResponseSessionResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SessionResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    SessionResponse:
+      type: object
+      description: Состояние сессии обучения
+      properties:
+        sessionId:
+          type: string
+          description: Id сессии
+        topicName:
+          type: string
+          description: Тема
+        mode:
+          type: string
+          description: Режим обучения
+          enum:
+          - QUIZ
+          - FLASHCARD
+          - CODE_REVIEW
+        sessionLength:
+          type: string
+          description: Длина сессии
+          enum:
+          - SHORT
+          - MEDIUM
+          - LONG
+        totalQuestions:
+          type: integer
+          format: int32
+          description: Сколько вопросов уже отвечено
+        averageScore:
+          type: number
+          format: double
+          description: Средний балл; null пока сессия не завершена
+    AnsweredQuestionSummary:
+      type: object
+      description: Сводка по отвеченному вопросу в итогах сессии
+      properties:
+        questionId:
+          type: string
+          description: Id вопроса
+        questionContent:
+          type: string
+          description: Текст вопроса
+        score:
+          type: integer
+          format: int32
+          description: Балл за ответ по шкале 0-10
+    CommonResponseSessionResultResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/SessionResultResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    SessionResultResponse:
+      type: object
+      description: Итог завершённой сессии
+      properties:
+        sessionId:
+          type: string
+          description: Id сессии
+        topicName:
+          type: string
+          description: Тема
+        mode:
+          type: string
+          description: Режим обучения
+          enum:
+          - QUIZ
+          - FLASHCARD
+          - CODE_REVIEW
+        sessionLength:
+          type: string
+          description: Длина сессии
+          enum:
+          - SHORT
+          - MEDIUM
+          - LONG
+        totalQuestions:
+          type: integer
+          format: int32
+          description: Сколько вопросов отвечено
+        averageScore:
+          type: number
+          format: double
+          description: Итоговый средний балл по шкале 0-10
+        answers:
+          type: array
+          description: Сводка по отвеченным вопросам
+          items:
+            $ref: "#/components/schemas/AnsweredQuestionSummary"
+    CodeReviewAnswerRequest:
+      allOf:
+      - $ref: "#/components/schemas/SubmitAnswerRequest"
+      - type: object
+        properties:
+          questionId:
+            type: string
+            description: "Id вопроса, на который отвечает пользователь"
+            example: 6a52098a1874ec55b9a8f20b
+            minLength: 1
+          userAnswer:
+            type: string
+            description: Ревью кода из вопроса
+            minLength: 1
+      description: "Ответ в режиме CODE_REVIEW - ревью кода, оценивается AI"
+      required:
+      - questionId
+      - userAnswer
+    FlashcardAnswerRequest:
+      allOf:
+      - $ref: "#/components/schemas/SubmitAnswerRequest"
+      - type: object
+        properties:
+          questionId:
+            type: string
+            description: "Id вопроса, на который отвечает пользователь"
+            example: 6a52098a1874ec55b9a8f20b
+            minLength: 1
+          selfEvaluation:
+            type: string
+            description: Самооценка пользователя
+            enum:
+            - KNOWN
+            - UNKNOWN
+            example: KNOWN
+      description: "Ответ в режиме FLASHCARD - самооценка, AI не вызывается"
+      required:
+      - questionId
+      - selfEvaluation
+    QuizAnswerRequest:
+      allOf:
+      - $ref: "#/components/schemas/SubmitAnswerRequest"
+      - type: object
+        properties:
+          questionId:
+            type: string
+            description: "Id вопроса, на который отвечает пользователь"
+            example: 6a52098a1874ec55b9a8f20b
+            minLength: 1
+          userAnswer:
+            type: string
+            description: Текст ответа пользователя
+            minLength: 1
+      description: "Ответ в режиме QUIZ - текстовый ответ, оценивается AI"
+      required:
+      - questionId
+      - userAnswer
+    SubmitAnswerRequest:
+      discriminator:
+        propertyName: mode
+      properties:
+        mode:
+          type: string
+      required:
+      - mode
+    AiFeedbackResponse:
+      type: object
+      description: AI-оценка ответа
+      properties:
+        score:
+          type: integer
+          format: int32
+          description: Балл по шкале 0-10
+        feedback:
+          type: string
+          description: Текстовый разбор ответа
+        explanation:
+          type: array
+          description: "Структурированное объяснение: блоки текста и кода"
+          items:
+            $ref: "#/components/schemas/ExplanationBlock"
+    AnswerResponse:
+      type: object
+      description: Результат сохранённого ответа
+      properties:
+        answerId:
+          type: string
+          description: Id ответа
+        score:
+          type: integer
+          format: int32
+          description: Балл за ответ по шкале 0-10
+        aiFeedback:
+          $ref: "#/components/schemas/AiFeedbackResponse"
+          description: AI-оценка; null для FLASHCARD
+        selfEvaluation:
+          type: string
+          description: Самооценка; заполнена только для FLASHCARD
+          enum:
+          - KNOWN
+          - UNKNOWN
+        sessionCompleted:
+          type: boolean
+          description: Завершена ли сессия этим ответом
+    CommonResponseAnswerResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AnswerResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    ExplanationBlock:
+      type: object
+      description: "Блок объяснения: текст или фрагмент кода"
+      properties:
+        type:
+          type: string
+          description: Тип блока
+          enum:
+          - text
+          - code
+        content:
+          type: string
+          description: Содержимое блока
+        language:
+          type: string
+          description: Язык кода; заполнен только для блоков с кодом
+          enum:
+          - java
+          - sql
+          - json
+          - bash
+          - yaml
+          - properties
+    SseEmitter:
+      type: object
+      properties:
+        timeout:
+          type: integer
+          format: int64
+    LoginRequest:
+      type: object
+      description: Запрос на вход по ключу доступа
+      properties:
+        key:
+          type: string
+          description: "Ключ доступа, выдаётся администратором"
+          example: ajm_<ваш-ключ>
+          minLength: 1
+      required:
+      - key
+    CommonResponseCurrentUserResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CurrentUserResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    CurrentUserResponse:
+      type: object
+      description: Текущий владелец запроса. JWT передаётся в cookie
+      properties:
+        role:
+          type: string
+          description: Роль владельца
+          enum:
+          - DEMO
+          - USER
+          - ADMIN
+    CreateAccessKeyRequest:
+      type: object
+      description: Запрос на создание ключа доступа
+      properties:
+        description:
+          type: string
+          description: Для кого выдан ключ
+          example: "Иван Иванов, тестовый доступ"
+          maxLength: 100
+          minLength: 0
+      required:
+      - description
+    CommonResponseCreatedAccessKeyResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/CreatedAccessKeyResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    CreatedAccessKeyResponse:
+      type: object
+      description: "Созданный ключ доступа. Сырое значение возвращается один раз,\
+        \ в БД хранится только хэш"
+      properties:
+        id:
+          type: string
+          description: "Id ключа, он же ownerId данных владельца"
+        key:
+          type: string
+          description: Сырой ключ доступа
+        description:
+          type: string
+          description: Для кого выдан ключ
+    UpdateAccessKeyStatusRequest:
+      type: object
+      description: Запрос на смену статуса ключа доступа
+      properties:
+        status:
+          type: string
+          description: Новый статус ключа
+          enum:
+          - ACTIVE
+          - INACTIVE
+          example: INACTIVE
+      required:
+      - status
+    CommonResponseTopicStatsResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/TopicStatsResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    TopicStatsResponse:
+      type: object
+      description: Статистика владельца по теме
+      properties:
+        topicName:
+          type: string
+          description: Тема
+        contentType:
+          type: string
+          description: Тип контента
+          enum:
+          - THEORY
+          - CODE_REVIEW
+        totalSessions:
+          type: integer
+          format: int32
+          description: Количество завершённых сессий
+        totalQuestions:
+          type: integer
+          format: int32
+          description: Суммарно отвечено вопросов
+        averageScore:
+          type: number
+          format: double
+          description: Средний балл по шкале 0-10
+        lastPracticedAt:
+          type: string
+          format: date-time
+          description: Когда последний раз практиковались по теме
+    CommonResponseListTopicStatsResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/TopicStatsResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    CommonResponseQuestionResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/QuestionResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    QuestionResponse:
+      type: object
+      description: Вопрос сессии
+      properties:
+        questionId:
+          type: string
+          description: Id вопроса
+        content:
+          type: string
+          description: Текст вопроса
+        contentType:
+          type: string
+          description: Тип контента
+          enum:
+          - THEORY
+          - CODE_REVIEW
+        referenceAnswer:
+          type: string
+          description: "Эталонный ответ; заполнен только для FLASHCARD, иначе null"
+    ClientConfigResponse:
+      type: object
+      description: Клиентская конфигурация для фронтенда
+      properties:
+        maxAnswerLength:
+          type: integer
+          format: int32
+          description: Максимальная длина ответа в символах
+        sessionLimits:
+          type: array
+          description: Количество вопросов на сессию по длине сессии и типу контента
+          items:
+            $ref: "#/components/schemas/SessionLimitResponse"
+        demoLimits:
+          $ref: "#/components/schemas/DemoLimitsResponse"
+          description: Ограничения демо-доступа
+    CommonResponseClientConfigResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/ClientConfigResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    DemoLimitsResponse:
+      type: object
+      description: Ограничения демо-доступа
+      properties:
+        sessionLength:
+          type: string
+          description: Единственная доступная длина сессии
+          enum:
+          - SHORT
+          - MEDIUM
+          - LONG
+        maxSessionsPerMode:
+          type: integer
+          format: int32
+          description: Сколько сессий доступно в каждом режиме
+        maxQuestions:
+          type: object
+          additionalProperties:
+            type: integer
+            format: int32
+          description: Предел отвеченных вопросов по режимам; режимы без AI-оценки
+            не ограничены
+    SessionLimitResponse:
+      type: object
+      description: Количество вопросов для длины сессии и типа контента
+      properties:
+        length:
+          type: string
+          description: Длина сессии
+          enum:
+          - SHORT
+          - MEDIUM
+          - LONG
+        contentType:
+          type: string
+          description: Тип контента
+          enum:
+          - THEORY
+          - CODE_REVIEW
+        maxQuestions:
+          type: integer
+          format: int32
+          description: Количество вопросов в сессии
+    CommonResponsePagedResponseQuestionPoolResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/PagedResponseQuestionPoolResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    PagedResponseQuestionPoolResponse:
+      type: object
+      description: Постраничный ответ с метаданными пагинации
+      properties:
+        content:
+          type: array
+          description: Элементы текущей страницы
+          items:
+            $ref: "#/components/schemas/QuestionPoolResponse"
+        page:
+          type: integer
+          format: int32
+          description: Номер текущей страницы с нуля
+        size:
+          type: integer
+          format: int32
+          description: Размер страницы
+        totalElements:
+          type: integer
+          format: int64
+          description: Всего элементов по всем страницам
+        totalPages:
+          type: integer
+          format: int32
+          description: Всего страниц
+    QuestionPoolResponse:
+      type: object
+      description: Вопрос пула в админском просмотре
+      properties:
+        id:
+          type: string
+          description: Id вопроса
+        topicName:
+          type: string
+          description: Тема вопроса
+          enum:
+          - OOP
+          - COLLECTIONS
+          - MULTITHREADING
+          - JVM
+          - GENERICS
+          - EXCEPTIONS
+          - STREAMS
+          - STRINGS
+          - COMPARABLE_COMPARATOR
+          - WRAPPERS
+          - KEYWORDS
+          - MODERN_JAVA
+          - MAVEN
+          - SPRING_CORE
+          - SPRING_BOOT
+          - SPRING_DATA
+          - SPRING_SECURITY
+          - SPRING_MVC
+          - AOP
+          - SPRING_TESTING
+          - SQL
+          - HIBERNATE
+          - TRANSACTIONS
+          - INDEXES
+          - MIGRATIONS
+          - NOSQL
+          - REDIS
+          - DESIGN_PATTERNS
+          - MICROSERVICES
+          - REST
+          - SYSTEM_DESIGN
+          - TESTING
+          - DOCKER
+          - GIT
+          - KAFKA
+          - CI_CD
+          - LOGGING
+        contentType:
+          type: string
+          description: Тип контента
+          enum:
+          - THEORY
+          - CODE_REVIEW
+        content:
+          type: string
+          description: Текст вопроса
+        usedCount:
+          type: integer
+          format: int32
+          description: Сколько раз вопрос выдавался в сессиях
+        bestScore:
+          type: integer
+          format: int32
+          description: "Лучший балл, полученный на этом вопросе"
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата создания
+    CommonResponseQuestionPoolResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/QuestionPoolResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    CommonResponseListQuestionPoolStatusResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/QuestionPoolStatusResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    QuestionPoolStatusResponse:
+      type: object
+      description: Наполнение пула по паре тема и тип контента
+      properties:
+        topicName:
+          type: string
+          description: Тема
+          enum:
+          - OOP
+          - COLLECTIONS
+          - MULTITHREADING
+          - JVM
+          - GENERICS
+          - EXCEPTIONS
+          - STREAMS
+          - STRINGS
+          - COMPARABLE_COMPARATOR
+          - WRAPPERS
+          - KEYWORDS
+          - MODERN_JAVA
+          - MAVEN
+          - SPRING_CORE
+          - SPRING_BOOT
+          - SPRING_DATA
+          - SPRING_SECURITY
+          - SPRING_MVC
+          - AOP
+          - SPRING_TESTING
+          - SQL
+          - HIBERNATE
+          - TRANSACTIONS
+          - INDEXES
+          - MIGRATIONS
+          - NOSQL
+          - REDIS
+          - DESIGN_PATTERNS
+          - MICROSERVICES
+          - REST
+          - SYSTEM_DESIGN
+          - TESTING
+          - DOCKER
+          - GIT
+          - KAFKA
+          - CI_CD
+          - LOGGING
+        contentType:
+          type: string
+          description: Тип контента
+          enum:
+          - THEORY
+          - CODE_REVIEW
+        count:
+          type: integer
+          format: int32
+          description: Сколько вопросов накоплено
+        limit:
+          type: integer
+          format: int32
+          description: Лимит вопросов по конфигу
+    CommonResponseListOwnerResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/OwnerResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    OwnerResponse:
+      type: object
+      description: Владелец данных со статистикой
+      properties:
+        ownerId:
+          type: string
+          description: "Id владельца: id ключа для USER или гостевой id для DEMO"
+        role:
+          type: string
+          description: "Роль владельца, выведена из формы id"
+          enum:
+          - DEMO
+          - USER
+          - ADMIN
+    AiUsageResponse:
+      type: object
+      description: Расход на AI за один день
+      properties:
+        date:
+          type: string
+          description: Дата в формате ISO yyyy-MM-dd
+          example: 2026-07-11
+        inputTokens:
+          type: integer
+          format: int64
+          description: Входные токены
+        outputTokens:
+          type: integer
+          format: int64
+          description: Выходные токены
+        cacheCreationTokens:
+          type: integer
+          format: int64
+          description: Токены на создание кэша промпта
+        cacheReadTokens:
+          type: integer
+          format: int64
+          description: Токены на чтение из кэша промпта
+        costCents:
+          type: number
+          description: Стоимость за день в центах
+        requestCount:
+          type: integer
+          format: int32
+          description: Количество запросов к AI
+    CommonResponseListAiUsageResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AiUsageResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    CommonResponseAiUsageResponse:
+      type: object
+      properties:
+        data:
+          $ref: "#/components/schemas/AiUsageResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+    AccessKeyResponse:
+      type: object
+      description: Ключ доступа в списке (без хэша и сырого значения)
+      properties:
+        id:
+          type: string
+          description: "Id ключа, он же ownerId данных владельца"
+        description:
+          type: string
+          description: Для кого выдан ключ
+        status:
+          type: string
+          description: Статус ключа
+          enum:
+          - ACTIVE
+          - INACTIVE
+        createdAt:
+          type: string
+          format: date-time
+          description: Дата создания
+    CommonResponseListAccessKeyResponse:
+      type: object
+      properties:
+        data:
+          type: array
+          items:
+            $ref: "#/components/schemas/AccessKeyResponse"
+        status:
+          type: string
+          enum:
+          - SUCCESS
+          - ERROR
+        problemDetail:
+          $ref: "#/components/schemas/ProblemDetail"
+        timestamp:
+          type: string
+          format: date-time
+  securitySchemes:
+    Cookie Authentication:
+      type: apiKey
+      description: "JWT в HttpOnly-cookie, выставляется через POST /api/v1/auth/login"
+      name: ACCESS_TOKEN
+      in: cookie

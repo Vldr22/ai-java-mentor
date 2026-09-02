@@ -78,7 +78,8 @@ Frontend - Angular 22 на сигналах: standalone-компоненты, `O
 
 ## API
 
-База - `/api/v1`; полная спецификация - Swagger UI (`/swagger-ui.html`).
+База - `/api/v1`; полная спецификация - Swagger UI (`/swagger-ui.html`)
+или [`docs/openapi.yaml`](docs/openapi.yaml).
 
 | Метод | Путь | Описание |
 |---|---|---|
