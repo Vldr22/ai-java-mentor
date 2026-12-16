@@ -90,7 +90,7 @@ public class QuestionPoolService {
     private void refillOrRebuild(TopicName topicName, ContentType contentType, int count) {
         int total = questionRepository.countByTopicNameAndContentType(topicName, contentType);
         if (isRefillNeeded(total, count, topicName, contentType)) {
-            refillQuestions(topicName, contentType);
+            refillQuestions(topicName, contentType, count);
         } else if (rankingService.isEmpty(topicName.name(), contentType)) {
             rebuildRankingCache(topicName, contentType);
         }
@@ -107,12 +107,13 @@ public class QuestionPoolService {
         return total < count || total < generationConfigFor(contentType).refillThreshold();
     }
 
-    private void generateAndSaveBatch(TopicName topicName, ContentType contentType, int requestedSize) {
+    private int generateAndSaveBatch(TopicName topicName, ContentType contentType, int requestedSize) {
         budgetService.enforceBudget();
 
         int size = batchSize(topicName, contentType, requestedSize);
         List<Question> batch = questionGenerator.generate(topicName, contentType, size);
         questionRepository.saveAll(batch);
+        return batch.size();
     }
 
     private int batchSize(TopicName topicName, ContentType contentType, int requestedSize) {
@@ -121,9 +122,28 @@ public class QuestionPoolService {
         return Math.min(Math.min(requestedSize, generationConfigFor(contentType).maxBatchSize()), remaining);
     }
 
-    private void refillQuestions(TopicName topicName, ContentType contentType) {
+    /**
+     * Доливает пул батчами, пока не хватит на сессию и на порог поддержания.
+     * Пустой батч прерывает долив: модель могла вернуть меньше запрошенного,
+     * повторять вызов с тем же результатом бессмысленно.
+     */
+    private void refillQuestions(TopicName topicName, ContentType contentType, int count) {
         log.debug("Refilling questions for topic: {}, contentType: {}", topicName, contentType);
-        generateAndSaveBatch(topicName, contentType, generationConfigFor(contentType).batchSize());
+
+        int target = Math.max(count, generationConfigFor(contentType).refillThreshold());
+        int limit = limitFor(topicName, contentType);
+        int total = (int) questionRepository.countByTopicNameAndContentType(topicName, contentType);
+
+        while (total < target && total < limit) {
+            int added = generateAndSaveBatch(topicName, contentType, generationConfigFor(contentType).batchSize());
+            if (added == 0) {
+                log.warn("Generation returned no questions for topic: {}, contentType: {} - refill stopped",
+                        topicName, contentType);
+                break;
+            }
+            total += added;
+        }
+
         rebuildRankingCache(topicName, contentType);
     }
 

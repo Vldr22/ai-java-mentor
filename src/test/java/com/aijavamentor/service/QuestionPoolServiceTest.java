@@ -3,6 +3,7 @@ package com.aijavamentor.service;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.exception.BudgetExceededException;
 import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.properties.TopicsProperties;
@@ -21,6 +22,7 @@ import org.redisson.api.RedissonClient;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import static org.assertj.core.api.Assertions.assertThatNoException;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
@@ -29,8 +31,11 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyMap;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -111,7 +116,9 @@ class QuestionPoolServiceTest {
         // given
         int total = 5;
         int expectedBatchSize = LIMIT - total;
-        List<Question> batch = List.of(TestData.question().usedCount(0).build());
+        List<Question> batch = IntStream.range(0, 5)
+                .mapToObj(i -> TestData.question().usedCount(0).build())
+                .toList();
 
         when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(total);
         when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
@@ -133,6 +140,87 @@ class QuestionPoolServiceTest {
         verify(questionGenerator).generate(TOPIC, CONTENT, expectedBatchSize);
         verify(questionRepository).saveAll(batch);
         verify(rankingService).replace(eq(TOPIC.name()), eq(CONTENT), anyMap());
+        verify(lock).unlock();
+    }
+
+    @Test
+    @DisplayName("ensureAvailable - доливает батчами, пока не хватит на длинную сессию")
+    void ensureAvailable_shouldGenerateUntilEnough_whenSingleBatchSmallerThanCount() throws InterruptedException {
+        // given - пул пуст, батч 4, а сессии нужно 6
+        List<Question> batch = questions(4);
+
+        RLock lock = acquiredLock();
+        when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(0);
+        when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
+        when(questionProperties.theory()).thenReturn(new QuestionProperties.GenerationConfig(4, 3, 4));
+        when(redissonClient.getLock(anyString())).thenReturn(lock);
+        when(questionGenerator.generate(TOPIC, CONTENT, 4)).thenReturn(batch);
+        when(questionRepository.findByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(batch);
+
+        // when
+        questionPoolService.ensureAvailable(TOPIC, CONTENT, 6);
+
+        // then
+        verify(questionGenerator, times(2)).generate(TOPIC, CONTENT, 4);
+        verify(questionRepository, times(2)).saveAll(batch);
+    }
+
+    @Test
+    @DisplayName("ensureAvailable - пустой батч прерывает долив без зацикливания")
+    void ensureAvailable_shouldStopRefill_whenGenerationReturnsEmpty() throws InterruptedException {
+        // given
+        RLock lock = acquiredLock();
+        when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(0);
+        when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
+        when(questionProperties.theory()).thenReturn(generationConfig());
+        when(redissonClient.getLock(anyString())).thenReturn(lock);
+        when(questionGenerator.generate(eq(TOPIC), eq(CONTENT), anyInt())).thenReturn(List.of());
+        when(questionRepository.findByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(List.of());
+
+        // when
+        questionPoolService.ensureAvailable(TOPIC, CONTENT, 6);
+
+        // then - повторный вызов модели не делается
+        verify(questionGenerator, times(1)).generate(eq(TOPIC), eq(CONTENT), anyInt());
+    }
+
+    @Test
+    @DisplayName("ensureAvailable - долив останавливается на лимите темы, даже если сессии нужно больше")
+    void ensureAvailable_shouldStopAtLimit_whenLimitBelowCount() throws InterruptedException {
+        // given - лимит темы 4, а сессии нужно 6
+        List<Question> batch = questions(4);
+        RLock lock = acquiredLock();
+
+        when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(0);
+        when(topicsProperties.configFor(CONTENT)).thenReturn(new TopicsProperties.TopicModeConfig(Map.of(TOPIC, 4)));
+        when(questionProperties.theory()).thenReturn(generationConfig());
+        when(redissonClient.getLock(anyString())).thenReturn(lock);
+        when(questionGenerator.generate(eq(TOPIC), eq(CONTENT), anyInt())).thenReturn(batch);
+        when(questionRepository.findByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(batch);
+
+        // when
+        questionPoolService.ensureAvailable(TOPIC, CONTENT, 6);
+
+        // then
+        verify(questionGenerator, times(1)).generate(eq(TOPIC), eq(CONTENT), anyInt());
+    }
+
+    @Test
+    @DisplayName("ensureAvailable - исчерпанный бюджет прерывает долив и освобождает лок")
+    void ensureAvailable_shouldPropagateBudgetExceeded_andUnlock() throws InterruptedException {
+        // given - бюджет кончается перед вторым батчем
+        when(questionRepository.countByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(0);
+        when(topicsProperties.configFor(CONTENT)).thenReturn(topicConfig());
+        when(questionProperties.theory()).thenReturn(new QuestionProperties.GenerationConfig(4, 3, 4));
+        RLock lock = acquiredLock();
+        when(redissonClient.getLock(anyString())).thenReturn(lock);
+        when(questionGenerator.generate(TOPIC, CONTENT, 4)).thenReturn(questions(4));
+        doNothing().doThrow(BudgetExceededException.dailyLimitReached()).when(budgetService).enforceBudget();
+
+        // when & then
+        assertThatThrownBy(() -> questionPoolService.ensureAvailable(TOPIC, CONTENT, 6))
+                .isInstanceOf(BudgetExceededException.class);
+        verify(questionGenerator, times(1)).generate(TOPIC, CONTENT, 4);
         verify(lock).unlock();
     }
 
@@ -188,6 +276,19 @@ class QuestionPoolServiceTest {
         // when & then
         assertThatThrownBy(() -> questionPoolService.enforceSupported(TOPIC, UNSUPPORTED_CONTENT))
                 .isInstanceOf(InvalidLearningRequestException.class);
+    }
+
+    private RLock acquiredLock() throws InterruptedException {
+        RLock lock = mock(RLock.class);
+        when(lock.tryLock(LOCK_WAIT_SECONDS, TimeUnit.SECONDS)).thenReturn(true);
+        when(lock.isHeldByCurrentThread()).thenReturn(true);
+        return lock;
+    }
+
+    private List<Question> questions(int count) {
+        return IntStream.range(0, count)
+                .mapToObj(i -> TestData.question().usedCount(0).build())
+                .toList();
     }
 
     private TopicsProperties.TopicModeConfig topicConfig() {
