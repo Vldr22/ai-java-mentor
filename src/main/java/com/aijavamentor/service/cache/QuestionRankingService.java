@@ -18,6 +18,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
@@ -49,23 +50,35 @@ public class QuestionRankingService {
      */
     public void addQuestions(String topicName, ContentType contentType, Map<String, Integer> questions) {
         RScoredSortedSet<String> set = getSortedSet(topicName, contentType);
-
-        Map<String, Double> scores = questions.entrySet().stream()
-                .collect(Collectors.toMap(
-                        Map.Entry::getKey,
-                        e -> e.getValue().doubleValue()
-                ));
-
-        set.addAll(scores);
+        set.addAll(toScores(questions));
         set.expire(Duration.ofDays(questionProperties.cacheTtlDays()));
     }
 
     /**
-     * Пересобирает рейтинг темы: удаляет старый и заполняет переданными вопросами.
+     * Пересобирает рейтинг атомарной подменой ключа - читатели не видят пустого окна.
      */
     public void replace(String topicName, ContentType contentType, Map<String, Integer> questions) {
-        remove(topicName, contentType);
-        addQuestions(topicName, contentType, questions);
+        if (questions.isEmpty()) {
+            remove(topicName, contentType);
+            return;
+        }
+
+        String targetKey = CacheKeys.ranking(topicName, contentType);
+        String tempKey = CacheKeys.rankingRebuild(topicName, contentType, UUID.randomUUID().toString());
+
+        RScoredSortedSet<String> temp = redissonClient.getScoredSortedSet(tempKey);
+        temp.addAll(toScores(questions));
+        temp.expire(Duration.ofDays(questionProperties.cacheTtlDays()));
+
+        redissonClient.getKeys().rename(tempKey, targetKey);
+    }
+
+    private Map<String, Double> toScores(Map<String, Integer> questions) {
+        return questions.entrySet().stream()
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> e.getValue().doubleValue()
+                ));
     }
 
     /**

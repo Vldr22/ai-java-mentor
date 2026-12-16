@@ -12,6 +12,7 @@ public class CacheKeys {
 
     private final String QUESTION = "question:%s";
     private final String RANKING = "questions:%s:%s";
+    private final String RANKING_REBUILD = "questions:%s:%s:rebuild:%s";
     private final String GENERATION_LOCK = "lock:generation:%s:%s";
     private final String RATE_LIMIT_IP = "ratelimit:ip:%s";
     private final String RATE_LIMIT_LOGIN = "ratelimit:ip:login:%s";
@@ -23,6 +24,10 @@ public class CacheKeys {
 
     public String ranking(String topicName, ContentType contentType) {
         return String.format(RANKING, topicName, contentType.name());
+    }
+
+    public String rankingRebuild(String topicName, ContentType contentType, String rebuildId) {
+        return String.format(RANKING_REBUILD, topicName, contentType.name(), rebuildId);
     }
 
     public String generationLock(TopicName topicName, ContentType contentType) {
