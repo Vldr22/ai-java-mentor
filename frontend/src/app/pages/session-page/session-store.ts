@@ -20,12 +20,6 @@ import {toPercent} from '@shared/utils/percent.utils';
 /** Как часто пересобирается оценка из накопленного потока. */
 const FEEDBACK_REFRESH_MS = 60;
 
-/** Как часто опрашивается сервер, пока он дозаписывает ответ после обрыва. */
-const PROGRESS_SYNC_INTERVAL_MS = 3000;
-
-/** Потолок ожидания - серверный таймаут SSE: дольше генерация не длится. */
-const PROGRESS_SYNC_TIMEOUT_MS = 180_000;
-
 /**
  * Что показывает страница сессии.
  */
@@ -71,10 +65,6 @@ const initialState: SessionState = {
   isSessionCompleted: false,
   isStreamInterrupted: false,
 };
-
-function delay(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
 
 export const SessionStore = signalStore(
   withState(initialState),
@@ -129,8 +119,6 @@ export const SessionStore = signalStore(
       let stream: SseStream | null = null;
       let accumulated = '';
       let refreshTimer: ReturnType<typeof setTimeout> | null = null;
-      let progressSync: Promise<Session> | null = null;
-      let destroyed = false;
 
       /**
        * Идентификатор после инициализации. Его отсутствие означает ошибку в порядке вызовов,
@@ -222,18 +210,6 @@ export const SessionStore = signalStore(
         patchState(store, {isSessionCompleted: isCompletedAfter(session.totalQuestions)});
       }
 
-      /**
-       * После обрыва ответ может ещё обрабатываться на сервере - следующий вопрос
-       * запрашивается только после того, как прогресс сойдётся с серверным.
-       */
-      async function awaitProgressSync(): Promise<void> {
-        if (progressSync !== null) {
-          const sync = progressSync;
-          progressSync = null;
-          await sync;
-        }
-      }
-
       function toAnswerRequest(questionId: string, userAnswer: string): StreamingAnswerRequest {
         const mode = requireMode();
 
@@ -271,16 +247,10 @@ export const SessionStore = signalStore(
                 await this.loadNextQuestion();
                 break;
 
-              case SessionStatus.PROCESSING: {
-                const current = await this.syncProgress();
-
-                if (current.status === SessionStatus.FINISHED) {
-                  this.goToResults(current);
-                } else {
-                  await this.loadNextQuestion();
-                }
+              case SessionStatus.PROCESSING:
+                patchState(store, {isStreamInterrupted: true});
+                await this.loadNextQuestion();
                 break;
-              }
 
               case SessionStatus.FINISHED:
                 this.goToResults(session);
@@ -312,12 +282,21 @@ export const SessionStore = signalStore(
             view: SessionView.LOADING_QUESTION,
             feedback: null,
             isStreaming: false,
-            isStreamInterrupted: false,
           });
           accumulated = '';
 
           try {
-            await awaitProgressSync();
+            if (store.isStreamInterrupted()) {
+              const session = await firstValueFrom(sessionApi.get(requireSessionId()));
+              applySession(session);
+
+              if (session.status === SessionStatus.FINISHED) {
+                this.goToResults(session);
+                return;
+              }
+
+              patchState(store, {isStreamInterrupted: session.status === SessionStatus.PROCESSING});
+            }
 
             if (store.isSessionCompleted()) {
               await this.finish();
@@ -331,25 +310,6 @@ export const SessionStore = signalStore(
             patchState(store, {question, view: SessionView.QUESTION});
           } catch {
             patchState(store, {view: SessionView.FAILED});
-          }
-        },
-
-        /**
-         * Дожидается, пока сервер закончит обработку ответа, и берёт прогресс из его ответа.
-         * Локальный счётчик после обрыва не инкрементится: сервер мог ещё не сохранить ответ.
-         */
-        async syncProgress(): Promise<Session> {
-          const deadline = Date.now() + PROGRESS_SYNC_TIMEOUT_MS;
-
-          while (true) {
-            const session = await firstValueFrom(sessionApi.get(requireSessionId()));
-            applySession(session);
-
-            if (session.status !== SessionStatus.PROCESSING || Date.now() >= deadline || destroyed) {
-              return session;
-            }
-
-            await delay(PROGRESS_SYNC_INTERVAL_MS);
           }
         },
 
@@ -402,16 +362,11 @@ export const SessionStore = signalStore(
               },
 
               /**
-               * Связь оборвалась, но обработка на сервере продолжается независимо от доставки.
-               * Прогресс дожидается сервера, а не считается локально: ответ мог ещё не сохраниться.
+               * Связь оборвалась; прогресс при следующем шаге берётся с сервера, не локально.
                */
               onInterrupted: () => {
                 finishStreaming();
                 patchState(store, {isStreamInterrupted: true});
-
-                progressSync = this.syncProgress();
-                // Без этого обработчика отказ ожидания остался бы необработанным.
-                void progressSync.catch(() => patchState(store, {view: SessionView.FAILED}));
               },
             },
           );
@@ -472,7 +427,6 @@ export const SessionStore = signalStore(
         },
 
         destroy(): void {
-          destroyed = true;
           closeStream();
 
           if (refreshTimer !== null) {
