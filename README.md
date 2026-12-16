@@ -1,11 +1,12 @@
 # AIJavaMentor
 
+[![CI](https://github.com/Vldr22/ai-java-mentor/actions/workflows/ci.yml/badge.svg)](https://github.com/Vldr22/ai-java-mentor/actions/workflows/ci.yml)
 ![Java](https://img.shields.io/badge/Java-21-ED8B00?logo=openjdk&logoColor=white)
 ![Spring Boot](https://img.shields.io/badge/Spring%20Boot-3.5-6DB33F?logo=springboot&logoColor=white)
 ![MongoDB](https://img.shields.io/badge/MongoDB-8-47A248?logo=mongodb&logoColor=white)
 ![Redis](https://img.shields.io/badge/Redis-7-DC382D?logo=redis&logoColor=white)
 ![Claude](https://img.shields.io/badge/Claude-tool__use-D97757?logo=anthropic&logoColor=white)
-![Anthropic SDK](https://img.shields.io/badge/Anthropic%20SDK-2.40-5382A1?logo=anthropic&logoColor=white)
+![Anthropic SDK](https://img.shields.io/badge/Anthropic%20SDK-2.40.1-5382A1?logo=anthropic&logoColor=white)
 ![Angular](https://img.shields.io/badge/Angular-22-DD0031?logo=angular&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 ![Swagger](https://img.shields.io/badge/Swagger-OpenAPI%203.0-85EA2D?logo=swagger&logoColor=black)
@@ -14,72 +15,48 @@ AI-тренажёр для подготовки к Java-собеседовани
 оценивает ответы **стримингом** и ведёт статистику по темам. Обращения к модели идут через
 официальный **Anthropic Java SDK**. Backend на Spring Boot, frontend - Angular SPA.
 
+<p align="center">
+  <img src="docs/screenshots/quiz-feedback.png" alt="QUIZ: вопрос и AI-оценка ответа" width="600">
+</p>
+
+| | |
+|---|---|
+| <img src="docs/screenshots/home.png" alt="Главная: темы и личная статистика" width="450"> | <img src="docs/screenshots/code-review.png" alt="CODE_REVIEW: задача на разбор кода" width="450"> |
+| <img src="docs/screenshots/session-result.png" alt="Итоги сессии" width="450"> | <img src="docs/screenshots/admin.png" alt="Панель администратора: расход на AI" width="450"> |
+
 ## Ключевые особенности
 
-**Обучение**
-
-- **Три режима** - `QUIZ` (AI-оценка стримингом), `FLASHCARD` (самооценка, без обращения к модели),
-  `CODE_REVIEW` (разбор кода с AI).
-- **Личная статистика** - у каждого владельца своя, раздельно по темам и типам контента.
-
-**Работа с моделью**
-
-- **Структурный вывод через tool_use** - форсированный `tool_choice`: модель обязана вернуть JSON
-  заданной формы, а enum-значения ограничены схемой. Разбора свободного текста в проекте нет вовсе.
-- **Prompt caching** - системный блок кэшируется на стороне Anthropic (TTL 1 час), повторные вызовы
-  платят за дешёвое чтение из кэша. Вместе со строгой схемой это позволило удержать работу
-  на недорогой модели: и генерация, и оценка идут на Haiku.
-- **Учёт стоимости** - входные, выходные и кэш-токены считаются раздельно по своим ценам,
-  расход копится в суточном документе (`BigDecimal`, без потери точности на долях цента).
-- **Стриминговый фидбек по SSE** - оценка появляется по мере генерации. Доступность провайдера
-  проверяется синхронным гейтом **до** открытия потока: иначе отказ ушёл бы клиенту как `200`
-  с ошибкой внутри стрима вместо честного `503`.
-
-**Пул вопросов**
-
-- **Ленивый долив под распределённым локом** - темы, в которые никто не заходит, не тратят денег,
-  а два параллельных запроса генерируют один раз (`RLock`).
-- **Кэш в Redis** - выдача в сессию идёт из Redis (cache-aside, при промахе -> MongoDB),
-  ранжирование по числу выдач лежит там же.
-
-**Доступ и расход**
-
-- **Роли** - гость `DEMO` (без регистрации, изолированная область данных), `USER` (по ключу доступа),
-  `ADMIN`. Токен в `httpOnly`-cookie, продлевается на активности; выход отзывает его отметкой
-  времени - одна запись на владельца вместо списка выданных токенов.
-- **Панель администратора** - расход на AI по дням, выпуск и отзыв ключей доступа, просмотр
-  и чистка пула вопросов.
-- **Защита от расхода** - суточный $-бюджет, лимиты демо-режима, ограничение частоты по IP,
-  circuit breaker поверх retry из SDK: SDK повторяет запрос, breaker перестаёт звонить в упавший
-  провайдер.
-- **Сменный провайдер AI** - вся работа с моделью за швом `AiClient`, реализация Anthropic лежит
-  отдельным пакетом: новый провайдер добавляется без правок в существующем коде.
+- **Три режима обучения** - `QUIZ` (AI-оценка стримингом), `FLASHCARD` (самооценка, без обращения
+  к модели), `CODE_REVIEW` (разбор кода с AI).
+- **Структурный вывод через tool_use** - форсированный `tool_choice`: модель возвращает JSON
+  заданной формы, разбора свободного текста нет. Prompt caching удерживает стоимость вызовов низкой.
+- **Стриминговый фидбек по SSE** - оценка появляется по мере генерации; доступность провайдера
+  проверяется до открытия потока.
+- **Контроль расхода** - учёт токенов раздельно по типам (`BigDecimal`), суточный $-бюджет,
+  лимиты демо-режима, rate limiting по IP, circuit breaker поверх retry из SDK.
+- **Пул вопросов** - ленивый долив под распределённым локом: генерируются только востребованные
+  темы, параллельные запросы не платят дважды. Выдача из Redis-кэша, ранжирование по числу выдач.
+- **Доступ и админка** - роли `DEMO` (без регистрации), `USER` (по ключу доступа), `ADMIN`;
+  JWT в `httpOnly`-cookie с отзывом. Панель администратора: расход на AI, ключи, пул вопросов, владельцы.
 
 ## Архитектура
 
-- **Слои** - `Controller -> Facade -> Service -> Repository`: контроллеры без бизнес-логики,
-  фасады координируют сервисы и маппят домен в DTO.
-- **Стратегии вместо ветвлений** - поведение, зависящее от режима, инкапсулировано
-  в `LearningModeStrategy`; реализации собираются через Spring DI, новый режим добавляется
-  без правки существующего кода.
-- **AI за швом** - обращения к модели изолированы провайдеро-нейтральным интерфейсом `AiClient`,
-  поверх него декоратор с circuit breaker.
-- **Валидация аннотациями** - правила вынесены в собственные ограничения (`@AnswerLength`,
-  `@AllTopicsConfigured`) вместо цепочек проверок в сервисах.
-- **Сервисы не знают о безопасности** - владелец приходит в них параметром; `SecurityContext`
-  читается только на границе, в контроллере через `@AuthenticationPrincipal`.
+Frontend - Angular 22 на сигналах: standalone-компоненты, `OnPush`, состояние экрана в
+`signalStore`, Angular Material поверх собственных дизайн-токенов.
+
+- **Стратегии вместо ветвлений** - поведение режимов в `LearningModeStrategy`, новый режим -
+  новая реализация без правки существующего кода.
+- **Сменный провайдер AI** - работа с моделью за интерфейсом `AiClient`,
+  реализация Anthropic - отдельным пакетом.
 
 <p align="center">
   <img src="docs/AIJavaMentor.svg" alt="Архитектура AIJavaMentor" width="600">
 </p>
 
-Frontend - Angular 22 на сигналах: standalone-компоненты, `OnPush`, состояние экрана в
-`signalStore`, Angular Material поверх собственных дизайн-токенов.
-
 ## API
 
 База - `/api/v1`; полная спецификация - Swagger UI (`/swagger-ui.html`)
-или [`docs/openapi.yaml`](docs/openapi.yaml).
+или [`docs/api-docs.yaml`](docs/api-docs.yaml).
 
 | Метод | Путь | Описание |
 |---|---|---|
@@ -88,17 +65,20 @@ Frontend - Angular 22 на сигналах: standalone-компоненты, `O
 | `POST` | `/auth/logout` | выход с отзывом токенов |
 | `GET` | `/config` | клиентская конфигурация и лимиты демо-режима |
 | `POST` | `/sessions` | старт сессии обучения |
+| `POST` | `/sessions/{id}/prepare` | подготовка вопросов (долив пула через AI при нехватке) |
+| `GET` | `/sessions/{id}` | состояние сессии (восстановление прогресса после перезагрузки) |
 | `GET` | `/sessions/{id}/next-question` | следующий вопрос |
 | `POST` | `/sessions/{id}/answers` | ответ без обращения к модели (FLASHCARD) |
 | `POST` | `/sessions/{id}/answers/stream` | ответ с AI-фидбеком (SSE) |
 | `POST` | `/sessions/{id}/finish` | завершить сессию |
-| `GET` | `/topics/stats` | статистика по темам |
+| `GET` | `/topics/stats` | статистика по всем темам |
+| `GET` | `/topics/{topicName}/stats` | статистика по одной теме |
 | `*` | `/admin/**` | ключи доступа, пул вопросов, расход на AI, владельцы |
 
 ## Тестирование
 
-Пирамида тестов, 188 штук; покрытие считается JaCoCo, сгенерированный Lombok код исключён
-через `@Generated`.
+Пирамида тестов; покрытие считается JaCoCo, сгенерированный Lombok код исключён
+через `@Generated`. Актуальный отчёт покрытия - [GitHub Pages](https://vldr22.github.io/ai-java-mentor/).
 
 - **Unit** (Mockito) - сервисы, стратегии, security-хелперы, утилиты; без контекста, быстрые.
 - **Интеграционные** (Testcontainers) - персистентность, Redis-кэш, конкуренция (`RLock`),
@@ -106,10 +86,8 @@ Frontend - Angular 22 на сигналах: standalone-компоненты, `O
 - **Web** (`MockMvc` + реальная security) - контроллеры: статусы, валидация, маппинг ошибок,
   проброс аргументов в фасад.
 
-
-<p align="center">
-  <img src="docs/jacoco.png" alt="Отчёт покрытия JaCoCo" width="800">
-</p>
+На каждом PR GitHub Actions прогоняет `./mvnw verify` и скан секретов (gitleaks);
+при пуше в `main` отчёт покрытия обновляется на GitHub Pages.
 
 ## Быстрый старт
 
@@ -129,7 +107,6 @@ cp .env.example .env
 ```bash
 ./mvnw spring-boot:run
 ```
-Swagger UI: `http://localhost:8080/swagger-ui.html`
 
 **4. Frontend** (порт 4200, проксирует `/api` на `:8080`):
 ```bash
@@ -139,9 +116,8 @@ cd frontend && npm install && npm start
 ## Roadmap
 
 - [ ] Docker + nginx, деплой на VPS
-- [ ] CI/CD (GitHub Actions)
+- [x] CI/CD (GitHub Actions)
 - [ ] Метрики и логи в Grafana
-- [ ] Тесты фронтенда (Vitest)
 - [ ] Кабинет владельца ключа со своей статистикой
 - [ ] Аналитика по владельцам в панели администратора
 - [ ] Email-уведомления владельцам ключей доступа
