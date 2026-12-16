@@ -8,9 +8,10 @@ import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
+import com.aijavamentor.domain.enums.SessionStatus;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.domain.enums.UserRole;
-import com.aijavamentor.dto.internal.QuestionStatsUpdate;
+import com.aijavamentor.dto.internal.RecordedAnswer;
 import com.aijavamentor.dto.internal.RequesterContext;
 import com.aijavamentor.dto.request.SubmitAnswerRequest;
 import com.aijavamentor.dto.response.AnswerResponse;
@@ -19,6 +20,7 @@ import com.aijavamentor.dto.response.QuestionResponse;
 import com.aijavamentor.dto.response.SessionResponse;
 import com.aijavamentor.dto.response.SessionResultResponse;
 import com.aijavamentor.exception.InvalidLearningRequestException;
+import com.aijavamentor.exception.InvalidSessionStateException;
 import com.aijavamentor.properties.SessionLengthProperties;
 import com.aijavamentor.service.QuestionPoolService;
 import com.aijavamentor.streaming.AiFeedbackStreamer;
@@ -29,7 +31,6 @@ import com.aijavamentor.service.DemoLimitService;
 import com.aijavamentor.service.MappingService;
 import com.aijavamentor.service.QuestionService;
 import com.aijavamentor.service.SessionService;
-import com.aijavamentor.service.TopicStatsService;
 import com.aijavamentor.strategy.LearningModeStrategy;
 import com.aijavamentor.strategy.StreamingStrategy;
 import lombok.RequiredArgsConstructor;
@@ -41,6 +42,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Supplier;
 import java.util.stream.Collectors;
 
 /**
@@ -57,7 +59,6 @@ public class LearningFacade {
     private final SessionService sessionService;
     private final AnswerService answerService;
     private final MappingService mappingService;
-    private final TopicStatsService topicStatsService;
     private final AiFeedbackStreamer feedbackStreamer;
     private final SessionLengthProperties sessionLengthProperties;
     private final DemoLimitService demoLimitService;
@@ -84,18 +85,25 @@ public class LearningFacade {
     }
 
     /**
-     * Подготавливает вопросы для сессии. Может занять время при генерации новых.
+     * Подбирает вопросы для новой сессии. При повторном запросе возвращает сохранённый прогресс.
      */
     public SessionResponse prepareSession(String sessionId, String ownerId) {
         log.debug("Preparing session: {}", sessionId);
         Session session = sessionService.getSession(sessionId, ownerId);
+        if (session.getStatus() != SessionStatus.CREATED) {
+            if (session.getQuestionIds() == null) {
+                throw InvalidSessionStateException.notPrepared(sessionId);
+            }
+            return mappingService.toSessionResponse(session);
+        }
+
         ContentType contentType = session.getMode().getContentType();
         int maxQuestions = sessionLengthProperties.maxQuestions(session.getSessionLength(), contentType);
 
         List<String> questionIds = questionService.prepareSessionQuestions(
                 session.getTopicName(), contentType, maxQuestions);
-        sessionService.setQuestionIds(sessionId, questionIds);
-        return mappingService.toSessionResponse(session);
+        Session activated = sessionService.activateSession(sessionId, ownerId, questionIds);
+        return mappingService.toSessionResponse(activated);
     }
 
     /**
@@ -118,19 +126,8 @@ public class LearningFacade {
         List<Answer> answers = answerService.getAnswersBySessionId(sessionId);
         double averageScore = strategyFor(session.getMode()).averageScore(answers);
 
-        Session finished = sessionService.finishSession(sessionId, averageScore);
-
-        if (session.getMode() != LearningMode.FLASHCARD) {
-            topicStatsService.updateStats(
-                    session.getOwnerId(),
-                    session.getTopicName(),
-                    session.getMode().getContentType(),
-                    finished.getTotalQuestions(),
-                    averageScore
-            );
-        }
-
-        List<AnsweredQuestionSummary> summaries = buildAnswerSummaries(session, answers);
+        Session finished = sessionService.finishSession(session, averageScore);
+        List<AnsweredQuestionSummary> summaries = buildAnswerSummaries(finished, answers);
         return mappingService.toSessionResultResponse(finished, summaries);
     }
 
@@ -145,8 +142,9 @@ public class LearningFacade {
         ensureModeMatches(session, request);
 
         Answer answer = strategyFor(session.getMode()).process(request, question, session);
-        boolean sessionCompleted = recordAnswer(session, answer);
-        return mappingService.toAnswerResponse(answer, sessionCompleted);
+        Session processing = sessionService.beginAnswer(session, request.questionId());
+        RecordedAnswer recorded = withCancellation(processing, () -> answerService.recordAnswer(processing, answer));
+        return mappingService.toAnswerResponse(recorded.answer(), recorded.sessionCompleted());
     }
 
     /**
@@ -176,33 +174,31 @@ public class LearningFacade {
         StreamingStrategy<SubmitAnswerRequest> streaming = castStreaming(streamingCandidate);
         AiFeedbackRequest feedbackRequest = streaming.toFeedbackRequest(request, question);
 
-        FeedbackCompletion onComplete = fullText -> {
-            Answer answer = streaming.processStreamed(request, question, session, fullText);
-            return recordAnswer(session, answer);
-        };
+        Session processing = sessionService.beginAnswer(session, request.questionId());
+        FeedbackCompletion completion = new FeedbackCompletion(fullText -> {
+            Answer answer = streaming.processStreamed(request, question, processing, fullText);
+            return answerService.recordAnswer(processing, answer).sessionCompleted();
+        }, failure -> cancelAttempt(processing, failure));
 
-        return feedbackStreamer.stream(session.getId(), feedbackRequest, onComplete);
+        return withCancellation(processing, () -> feedbackStreamer.stream(sessionId, feedbackRequest, completion));
     }
 
-    /**
-     * Общий хвост обработки ответа для синхронного и стримингового пути.
-     * FLASHCARD статистику вопроса не пишет - только читает эталон.
-     */
-    private boolean recordAnswer(Session session, Answer answer) {
-        if (session.getMode() != LearningMode.FLASHCARD) {
-            int score = answer.getScore() != null ? answer.getScore() : 0;
-
-            questionService.updateQuestionStats(new QuestionStatsUpdate(
-                    answer.getQuestionId(),
-                    session.getTopicName().name(),
-                    session.getMode().getContentType(),
-                    score,
-                    answer.getUserAnswer()
-            ));
+    private <T> T withCancellation(Session processing, Supplier<T> operation) {
+        try {
+            return operation.get();
+        } catch (RuntimeException failure) {
+            cancelAttempt(processing, failure);
+            throw failure;
         }
+    }
 
-        Session updated = sessionService.incrementTotalQuestions(session.getId());
-        return sessionService.isSessionCompleted(updated);
+    private void cancelAttempt(Session processing, Throwable failure) {
+        try {
+            sessionService.cancelAnswer(processing);
+        } catch (RuntimeException cancellationFailure) {
+            failure.addSuppressed(cancellationFailure);
+            log.error("Failed to release answer attempt for session {}", processing.getId(), cancellationFailure);
+        }
     }
 
     /**

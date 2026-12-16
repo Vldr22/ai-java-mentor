@@ -2,6 +2,7 @@ package com.aijavamentor.domain;
 
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
+import com.aijavamentor.domain.enums.SessionStatus;
 import com.aijavamentor.domain.enums.TopicName;
 import lombok.Builder;
 import lombok.Getter;
@@ -37,6 +38,12 @@ public class Session {
     private LearningMode mode;
 
     private SessionLength sessionLength;
+
+    private SessionStatus status;
+
+    private String processingId;
+
+    private LocalDateTime processingStartedAt;
 
     private int totalQuestions;
 

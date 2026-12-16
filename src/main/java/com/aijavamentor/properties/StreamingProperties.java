@@ -11,4 +11,5 @@ import org.springframework.validation.annotation.Validated;
 @ConfigurationProperties(prefix = "app.streaming")
 public record StreamingProperties(
         @Positive long sseTimeoutMs
-) {}
+) {
+}

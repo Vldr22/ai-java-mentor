@@ -11,4 +11,5 @@ public record QuestionStatsUpdate(
         ContentType contentType,
         int score,
         String userAnswer
-) {}
+) {
+}

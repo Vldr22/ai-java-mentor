@@ -6,4 +6,5 @@ public record AiFeedbackRequest(
         String question,
         String userAnswer,
         ContentType contentType
-) {}
+) {
+}

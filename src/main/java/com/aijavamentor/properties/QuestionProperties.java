@@ -25,5 +25,6 @@ public record QuestionProperties(
             @Positive int batchSize,
             int refillThreshold,
             @Positive int maxBatchSize
-    ) {}
+    ) {
+    }
 }

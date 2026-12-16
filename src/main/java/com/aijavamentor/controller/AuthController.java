@@ -33,7 +33,7 @@ public class AuthController {
     @ApiResponse(responseCode = "429", description = "Превышен лимит попыток входа")
     @PostMapping("/login")
     public CommonResponse<CurrentUserResponse> login(@Valid @RequestBody LoginRequest request,
-                                               HttpServletResponse response) {
+                                                     HttpServletResponse response) {
         AuthResult result = authFacade.login(request.key());
         response.addHeader(HttpHeaders.SET_COOKIE, result.cookie().toString());
         return CommonResponse.success(result.body());

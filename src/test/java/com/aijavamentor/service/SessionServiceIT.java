@@ -4,17 +4,20 @@ import com.aijavamentor.BaseIntegrationTest;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
+import com.aijavamentor.domain.enums.SessionStatus;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.exception.InvalidSessionStateException;
 import com.aijavamentor.repository.SessionRepository;
-import com.aijavamentor.support.TestData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 
 import java.util.List;
-import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -46,68 +49,74 @@ class SessionServiceIT extends BaseIntegrationTest {
     }
 
     @Test
-    @DisplayName("setQuestionIds - записывает список вопросов в сессию")
-    void setQuestionIds_shouldPersistQuestionIds() {
+    @DisplayName("activateSession - активирует созданную сессию с выбранными вопросами")
+    void activateSession_shouldAssignQuestionsAndActivate_whenSessionCreated() {
         // given
-        String sessionId = persistedSession().getId();
+        Session session = sessionService.startSession(TopicName.OOP, LearningMode.QUIZ, SessionLength.SHORT, OWNER_ID);
         List<String> questionIds = List.of("q0", "q1", "q2");
 
         // when
-        sessionService.setQuestionIds(sessionId, questionIds);
+        sessionService.activateSession(session.getId(), OWNER_ID, questionIds);
 
         // then
-        Session saved = sessionRepository.findById(sessionId).orElseThrow();
+        Session saved = sessionRepository.findById(session.getId()).orElseThrow();
 
+        assertThat(saved.getStatus()).isEqualTo(SessionStatus.ACTIVE);
         assertThat(saved.getQuestionIds()).isEqualTo(questionIds);
     }
 
     @Test
-    @DisplayName("finishSession - проставляет время окончания и округлённый средний балл")
-    void finishSession_shouldSetFinishedAtAndRoundedScore() {
+    @DisplayName("finishSession - повторное завершение сохраняет результат и время окончания")
+    void finishSession_shouldPreserveResult_whenFinishedTwice() {
         // given
-        String sessionId = persistedSession().getId();
+        Session created = sessionService.startSession(TopicName.OOP, LearningMode.QUIZ, SessionLength.SHORT, OWNER_ID);
+        Session active = sessionService.activateSession(created.getId(), OWNER_ID, List.of("q0"));
 
         // when
-        Session finished = sessionService.finishSession(sessionId, 6.666);
+        Session finished = sessionService.finishSession(active, 6.666);
+        Session repeated = sessionService.finishSession(active, 9.0);
 
         // then
+        assertThat(finished.getStatus()).isEqualTo(SessionStatus.FINISHED);
         assertThat(finished.getFinishedAt()).isNotNull();
         assertThat(finished.getAverageScore()).isEqualTo(6.67);
+        assertThat(repeated.getFinishedAt()).isEqualTo(finished.getFinishedAt());
+        assertThat(repeated.getAverageScore()).isEqualTo(finished.getAverageScore());
     }
 
     @Test
-    @DisplayName("incrementTotalQuestions - атомарно увеличивает счётчик при конкурентных вызовах")
-    void incrementTotalQuestions_shouldIncrementAtomically_underConcurrency() throws InterruptedException {
+    @DisplayName("completeAnswer - конкурирующие вызовы засчитывают одну попытку только один раз")
+    void completeAnswer_shouldAdvanceOnce_whenAttemptCompletedConcurrently() throws Exception {
         // given
-        String sessionId = persistedSession().getId();
-        int threads = 20;
-        ExecutorService executor = Executors.newFixedThreadPool(threads);
-        CountDownLatch start = new CountDownLatch(1);
-        CountDownLatch done = new CountDownLatch(threads);
+        Session created = sessionService.startSession(TopicName.OOP, LearningMode.QUIZ, SessionLength.SHORT, OWNER_ID);
+        Session active = sessionService.activateSession(created.getId(), OWNER_ID, List.of("q0"));
+        Session processing = sessionService.beginAnswer(active, "q0");
+        CyclicBarrier start = new CyclicBarrier(2);
+        Callable<Boolean> complete = () -> {
+            start.await(5, TimeUnit.SECONDS);
+            try {
+                sessionService.completeAnswer(processing);
+                return true;
+            } catch (InvalidSessionStateException conflict) {
+                return false;
+            }
+        };
 
-        // when - 20 потоков одновременно увеличивают счётчик
-        for (int i = 0; i < threads; i++) {
-            executor.submit(() -> {
-                try {
-                    start.await();
-                    sessionService.incrementTotalQuestions(sessionId);
-                } catch (InterruptedException e) {
-                    Thread.currentThread().interrupt();
-                } finally {
-                    done.countDown();
-                }
-            });
+        // when
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+        try {
+            var attempts = executor.invokeAll(List.of(complete, complete), 10, TimeUnit.SECONDS);
+
+            // then
+            assertThat(List.of(attempts.getFirst().get(), attempts.getLast().get()))
+                    .containsExactlyInAnyOrder(true, false);
+            Session saved = sessionService.getSession(created.getId(), OWNER_ID);
+            assertThat(saved.getTotalQuestions()).isEqualTo(1);
+            assertThat(saved.getStatus()).isEqualTo(SessionStatus.ACTIVE);
+            assertThat(saved.getProcessingId()).isNull();
+            assertThat(saved.getProcessingStartedAt()).isNull();
+        } finally {
+            executor.shutdownNow();
         }
-        start.countDown();
-        done.await();
-        executor.shutdown();
-
-        // then - без потерянных обновлений
-        Session session = sessionRepository.findById(sessionId).orElseThrow();
-        assertThat(session.getTotalQuestions()).isEqualTo(threads);
-    }
-
-    private Session persistedSession() {
-        return sessionRepository.save(TestData.session().build());
     }
 }

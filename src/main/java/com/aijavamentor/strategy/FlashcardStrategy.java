@@ -6,8 +6,6 @@ import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SelfEvaluation;
 import com.aijavamentor.dto.request.FlashcardAnswerRequest;
-import com.aijavamentor.service.AnswerService;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Component;
 
@@ -19,10 +17,7 @@ import java.time.LocalDateTime;
  */
 @Slf4j
 @Component
-@RequiredArgsConstructor
 public class FlashcardStrategy implements LearningModeStrategy<FlashcardAnswerRequest> {
-
-    private final AnswerService answerService;
 
     @Override
     public LearningMode mode() {
@@ -33,7 +28,7 @@ public class FlashcardStrategy implements LearningModeStrategy<FlashcardAnswerRe
     public Answer process(FlashcardAnswerRequest request, Question question, Session session) {
         log.debug("Processing FLASHCARD answer for session: {}, question: {}",
                 session.getId(), request.questionId());
-        Answer answer = Answer.builder()
+        return Answer.builder()
                 .ownerId(session.getOwnerId())
                 .sessionId(session.getId())
                 .mode(mode())
@@ -41,7 +36,6 @@ public class FlashcardStrategy implements LearningModeStrategy<FlashcardAnswerRe
                 .selfEvaluation(request.selfEvaluation())
                 .answeredAt(LocalDateTime.now())
                 .build();
-        return answerService.save(answer);
     }
 
     @Override

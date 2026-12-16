@@ -5,7 +5,6 @@ import com.aijavamentor.client.tool.FeedbackParser;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.dto.request.CodeReviewAnswerRequest;
-import com.aijavamentor.service.AnswerService;
 import com.aijavamentor.support.TestData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -22,9 +21,6 @@ class CodeReviewStrategyTest {
 
     @Mock
     private FeedbackParser feedbackParser;
-
-    @Mock
-    private AnswerService answerService;
 
     @InjectMocks
     private CodeReviewStrategy codeReviewStrategy;

@@ -17,5 +17,6 @@ public record AiFeedback(
             ExplanationType type,
             String content,
             CodeLanguage language
-    ) {}
+    ) {
+    }
 }

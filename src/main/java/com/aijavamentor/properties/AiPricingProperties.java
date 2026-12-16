@@ -33,5 +33,6 @@ public record AiPricingProperties(
             @NotNull @PositiveOrZero BigDecimal outputCentsPerMillionTokens,
             @NotNull @PositiveOrZero BigDecimal cacheCreationCentsPerMillionTokens,
             @NotNull @PositiveOrZero BigDecimal cacheReadCentsPerMillionTokens
-    ) {}
+    ) {
+    }
 }

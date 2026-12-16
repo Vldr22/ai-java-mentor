@@ -22,7 +22,7 @@ public interface LearningModeStrategy<T extends SubmitAnswerRequest> {
     LearningMode mode();
 
     /**
-     * Обрабатывает ответ пользователя и сохраняет результат.
+     * Формирует ответ пользователя для последующего сохранения.
      */
     Answer process(T request, Question question, Session session);
 

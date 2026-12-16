@@ -31,7 +31,8 @@ public record AiProperties(
             @Positive int maxRetries,
             @NotNull Duration connectTimeout,
             @NotNull Duration readTimeout
-    ) {}
+    ) {
+    }
 
     /**
      * Лимиты токенов по типу задачи.
@@ -41,5 +42,6 @@ public record AiProperties(
     public record MaxTokensProperties(
             @Positive long generateQuestions,
             @Positive long generateFeedback
-    ) {}
+    ) {
+    }
 }

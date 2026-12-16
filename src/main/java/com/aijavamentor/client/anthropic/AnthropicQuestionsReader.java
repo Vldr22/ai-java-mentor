@@ -21,7 +21,8 @@ import java.util.Objects;
 public class AnthropicQuestionsReader {
 
     private static final String PROVIDER_NAME = AiProvider.ANTHROPIC.getDisplayName();
-    private static final TypeReference<Map<String, List<String>>> QUESTIONS_TYPE = new TypeReference<>() {};
+    private static final TypeReference<Map<String, List<String>>> QUESTIONS_TYPE = new TypeReference<>() {
+    };
 
     /**
      * Извлекает сгенерированные вопросы из входа инструмента.

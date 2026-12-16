@@ -3,9 +3,11 @@ package com.aijavamentor.service;
 import com.aijavamentor.domain.Question;
 import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.domain.enums.SessionStatus;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.constants.QuestionKeys;
 import com.aijavamentor.dto.internal.QuestionStatsUpdate;
+import com.aijavamentor.event.QuestionUsed;
 import com.aijavamentor.exception.InsufficientQuestionsException;
 import com.aijavamentor.exception.InvalidSessionStateException;
 import com.aijavamentor.exception.ResourceNotFoundException;
@@ -15,11 +17,13 @@ import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.service.cache.QuestionRankingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.mongodb.core.MongoTemplate;
 import org.springframework.data.mongodb.core.query.Criteria;
 import org.springframework.data.mongodb.core.query.Query;
 import org.springframework.data.mongodb.core.query.Update;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -41,6 +45,7 @@ public class QuestionService {
     private final QuestionPoolService questionPoolService;
     private final MongoTemplate mongoTemplate;
     private final QuestionProperties questionProperties;
+    private final ApplicationEventPublisher eventPublisher;
 
     /**
      * Вопрос по id: сначала Redis, при промахе — MongoDB.
@@ -77,10 +82,13 @@ public class QuestionService {
     }
 
     /**
-     * Проверяет, что сессия готова выдавать следующий вопрос: подготовлена и не исчерпана.
-     * Оба случая недостижимы штатным потоком — защита от out-of-order вызовов публичного API.
+     * Проверяет, что сессия не завершена и в ней остались подготовленные вопросы.
      */
     private List<String> requireReadyQuestionIds(Session session) {
+        if (session.getStatus() == SessionStatus.FINISHED) {
+            throw InvalidSessionStateException.alreadyFinished(session.getId());
+        }
+
         List<String> questionIds = session.getQuestionIds();
 
         if (questionIds == null) {
@@ -99,6 +107,7 @@ public class QuestionService {
      * Через findAndModify, а не read-modify-save: вопрос — общий ресурс пула, при параллельных
      * ответах иначе терялись бы инкременты usedCount.
      */
+    @Transactional
     public void updateQuestionStats(QuestionStatsUpdate update) {
         Query query = Query.query(Criteria.where(QuestionKeys.ID).is(update.questionId()));
         Update mongoUpdate = new Update()
@@ -116,7 +125,7 @@ public class QuestionService {
             mongoTemplate.updateFirst(query, Update.update(QuestionKeys.BEST_ANSWER, update.userAnswer()), Question.class);
         }
 
-        rankingService.incrementScore(update.topicName(), update.contentType(), update.questionId());
+        eventPublisher.publishEvent(new QuestionUsed(update.topicName(), update.contentType(), update.questionId()));
         log.debug("Updated stats for question: {}, usedCount: {}, score: {}",
                 update.questionId(), before.getUsedCount() + 1, update.score());
     }

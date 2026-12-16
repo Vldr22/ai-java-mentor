@@ -12,6 +12,9 @@ public class ErrorMessages {
     public final String QUESTION_NOT_FOUND = "Вопрос не найден: ";
     public final String SESSION_NOT_FOUND = "Сессия не найдена: ";
     public final String SESSION_NOT_PREPARED = "Сессия не подготовлена: ";
+    public final String SESSION_ALREADY_FINISHED = "Сессия уже завершена: ";
+    public final String SESSION_FINISH_CONFLICT = "Текущее состояние сессии не допускает завершение: ";
+    public final String SESSION_ANSWER_CONFLICT = "Сессия не принимает ответ на этот вопрос: ";
     public final String SESSION_QUESTIONS_EXHAUSTED = "Вопросы сессии исчерпаны: ";
     public final String TOPIC_STATS_NOT_FOUND = "Статистика не найдена для темы: ";
     public final String ACCESS_KEY_NOT_FOUND = "Ключ доступа не найден: ";
