@@ -15,8 +15,7 @@ import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
 import { RouteParam } from '@config/routes';
 import { AppIcon } from '@constants/icons';
 import { ContentType } from '@enums/content-type';
-import { LearningMode, isLearningMode } from '@enums/learning-mode';
-import { isSessionLength } from '@enums/session-length';
+import { LearningMode } from '@enums/learning-mode';
 import { NavigationService } from '@core/services/navigation.service';
 import { CodeReview } from '@pages/session-page/components/code-review/code-review';
 import { Flashcard } from '@pages/session-page/components/flashcard/flashcard';
@@ -33,6 +32,7 @@ const SPINNER_DIAMETER = 40;
  */
 const STATUS_LABELS: Partial<Record<SessionView, string>> = {
   [SessionView.PREPARING]: SESSION_LABELS.PREPARING,
+  [SessionView.RESTORING]: SESSION_LABELS.RESTORING,
   [SessionView.LOADING_QUESTION]: SESSION_LABELS.LOADING_QUESTION,
   [SessionView.FINISHING]: SESSION_LABELS.FINISHING,
 };
@@ -76,20 +76,18 @@ export class SessionPage implements OnInit, OnDestroy {
   );
 
   /**
-   * Режим и длина приходят состоянием перехода и теряются при перезагрузке страницы,
-   * поэтому проверяются, а не приводятся к типу на веру.
+   * Из адреса нужен только идентификатор: режим, длину и прогресс
+   * страница восстанавливает с сервера.
    */
   ngOnInit(): void {
     const sessionId = this.route.snapshot.paramMap.get(RouteParam.SESSION_ID);
-    const mode = history.state?.mode;
-    const sessionLength = history.state?.sessionLength;
 
-    if (sessionId === null || !isLearningMode(mode) || !isSessionLength(sessionLength)) {
+    if (sessionId === null) {
       this.navigationService.goHome();
       return;
     }
 
-    this.store.init({ sessionId, mode, sessionLength });
+    this.store.init(sessionId);
   }
 
   ngOnDestroy(): void {

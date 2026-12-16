@@ -4,6 +4,7 @@ import com.aijavamentor.constants.OwnerConstants;
 import com.aijavamentor.domain.enums.ApiResponseStatus;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
+import com.aijavamentor.domain.enums.SessionStatus;
 import com.aijavamentor.domain.enums.TopicName;
 import com.aijavamentor.domain.enums.UserRole;
 import com.aijavamentor.dto.internal.RequesterContext;
@@ -46,7 +47,8 @@ class SessionControllerTest extends BaseWebMvcTest {
         StartSessionRequest request = new StartSessionRequest(
                 TopicName.OOP, LearningMode.QUIZ, SessionLength.MEDIUM);
         SessionResponse response = new SessionResponse(
-                sessionId, TopicName.OOP.name(), LearningMode.QUIZ, SessionLength.MEDIUM, 0, null);
+                sessionId, TopicName.OOP.name(), LearningMode.QUIZ, SessionLength.MEDIUM,
+                SessionStatus.CREATED, 0, null);
 
         when(learningFacade.startSession(any(), any(), any(), any())).thenReturn(response);
 
@@ -66,7 +68,8 @@ class SessionControllerTest extends BaseWebMvcTest {
         // given
         StartSessionRequest request = new StartSessionRequest(TopicName.OOP, LearningMode.QUIZ, SessionLength.MEDIUM);
         when(learningFacade.startSession(any(), any(), any(), any())).thenReturn(
-                new SessionResponse("s-1", TopicName.OOP.name(), LearningMode.QUIZ, SessionLength.MEDIUM, 0, null));
+                new SessionResponse("s-1", TopicName.OOP.name(), LearningMode.QUIZ, SessionLength.MEDIUM,
+                        SessionStatus.CREATED, 0, null));
 
         // when
         mockMvc.perform(post(SESSIONS_PATH)
@@ -131,6 +134,38 @@ class SessionControllerTest extends BaseWebMvcTest {
         mockMvc.perform(post(SESSIONS_PATH + "/{sessionId}/prepare", sessionId))
                 .andExpect(status().isServiceUnavailable())
                 .andExpect(jsonPath("$.problemDetail.status").value(HttpStatus.SERVICE_UNAVAILABLE.value()));
+    }
+
+    @Test
+    @DisplayName("GET /sessions/{id} - возвращает состояние сессии со статусом жизненного цикла")
+    void getSession_existingSession_returnsStateWithStatus() throws Exception {
+        // given
+        String sessionId = "session-1";
+        when(learningFacade.getSession(any(), any())).thenReturn(new SessionResponse(
+                sessionId, TopicName.OOP.name(), LearningMode.QUIZ, SessionLength.MEDIUM,
+                SessionStatus.ACTIVE, 2, null));
+
+        // when & then
+        mockMvc.perform(get(SESSIONS_PATH + "/{sessionId}", sessionId))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.status").value(ApiResponseStatus.SUCCESS.name()))
+                .andExpect(jsonPath("$.data.sessionId").value(sessionId))
+                .andExpect(jsonPath("$.data.status").value(SessionStatus.ACTIVE.name()))
+                .andExpect(jsonPath("$.data.totalQuestions").value(2));
+    }
+
+    @Test
+    @DisplayName("GET /sessions/{id} - несуществующая сессия даёт 404")
+    void getSession_sessionNotFound_returnsNotFound() throws Exception {
+        // given
+        String sessionId = "missing";
+        when(learningFacade.getSession(any(), any()))
+                .thenThrow(ResourceNotFoundException.sessionById(sessionId));
+
+        // when & then
+        mockMvc.perform(get(SESSIONS_PATH + "/{sessionId}", sessionId))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.problemDetail.status").value(HttpStatus.NOT_FOUND.value()));
     }
 
     @Test

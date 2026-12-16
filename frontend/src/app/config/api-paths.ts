@@ -22,6 +22,7 @@ export const ApiPath = {
   adminTopicQuestions: (topicName: TopicName): string => `/admin/topics/${topicName}/questions`,
   adminQuestion: (id: string): string => `/admin/questions/${id}`,
 
+  session: (sessionId: string): string => `/sessions/${sessionId}`,
   prepareSession: (sessionId: string): string => `/sessions/${sessionId}/prepare`,
   nextQuestion: (sessionId: string): string => `/sessions/${sessionId}/next-question`,
   answers: (sessionId: string): string => `/sessions/${sessionId}/answers`,

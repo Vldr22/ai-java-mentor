@@ -4,8 +4,6 @@ import { ApiParam } from '@config/api-paths';
 import { AdminRoute, AppRoute, RouteQueryParam } from '@config/routes';
 import { NAVIGATION_FAILED_MESSAGE } from '@constants/error-messages';
 import { ContentType } from '@enums/content-type';
-import { LearningMode } from '@enums/learning-mode';
-import { SessionLength } from '@enums/session-length';
 import { TopicName } from '@enums/topic-name';
 import { NotificationService } from '@core/services/notification.service';
 import { SessionResult } from '@interfaces/session';
@@ -62,22 +60,26 @@ export class NavigationService {
       .catch(() => this.notificationService.error(NAVIGATION_FAILED_MESSAGE));
   }
 
-  goToSession(sessionId: string, mode: LearningMode, sessionLength: SessionLength): void {
-    this.navigateTo([`/${AppRoute.SESSION}`, sessionId], {
-      state: { mode, sessionLength },
-    });
+  goToSession(sessionId: string): void {
+    this.navigateTo([`/${AppRoute.SESSION}`, sessionId]);
   }
 
   /**
    * Тип контента передаётся в адресе, а не только в состоянии перехода:
    * после перезагрузки страница восстанавливает статистику темы сама.
-   * Итоги сессии остаются в состоянии - на бэкенде их получить нечем.
+   * Итоги сессии передаются состоянием, когда они есть; при восстановлении
+   * завершённой сессии их на клиенте нет - страница покажет статистику темы.
    */
-  goToStats(topicName: TopicName, contentType: ContentType, session: SessionResult): void {
-    this.navigateTo([`/${AppRoute.STATS}`, topicName], {
+  goToStats(topicName: TopicName, contentType: ContentType, session?: SessionResult): void {
+    const extras: NavigationExtras = {
       queryParams: { [ApiParam.CONTENT_TYPE]: contentType },
-      state: { session },
-    });
+    };
+
+    if (session !== undefined) {
+      extras.state = { session };
+    }
+
+    this.navigateTo([`/${AppRoute.STATS}`, topicName], extras);
   }
 
   /**

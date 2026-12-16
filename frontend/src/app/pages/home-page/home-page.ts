@@ -182,12 +182,7 @@ export class HomePage {
         finalize(() => this.isCreatingSession.set(false)),
       )
       .subscribe({
-        next: (session) =>
-          this.navigationService.goToSession(
-            session.sessionId,
-            session.mode,
-            session.sessionLength,
-          ),
+        next: (session) => this.navigationService.goToSession(session.sessionId),
       });
   }
 

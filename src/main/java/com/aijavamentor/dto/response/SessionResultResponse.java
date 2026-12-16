@@ -2,6 +2,7 @@ package com.aijavamentor.dto.response;
 
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
+import com.aijavamentor.domain.enums.SessionStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.util.List;
@@ -19,6 +20,9 @@ public record SessionResultResponse(
 
         @Schema(description = "Длина сессии")
         SessionLength sessionLength,
+
+        @Schema(description = "Состояние жизненного цикла сессии")
+        SessionStatus status,
 
         @Schema(description = "Сколько вопросов отвечено")
         int totalQuestions,

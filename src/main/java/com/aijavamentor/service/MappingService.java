@@ -43,6 +43,7 @@ public class MappingService {
                 session.getTopicName().name(),
                 session.getMode(),
                 session.getSessionLength(),
+                session.getStatus(),
                 session.getTotalQuestions(),
                 session.getAverageScore()
         );
@@ -55,6 +56,7 @@ public class MappingService {
                 session.getTopicName().name(),
                 session.getMode(),
                 session.getSessionLength(),
+                session.getStatus(),
                 session.getTotalQuestions(),
                 session.getAverageScore(),
                 answers

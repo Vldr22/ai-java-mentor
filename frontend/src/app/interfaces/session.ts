@@ -1,5 +1,6 @@
 import { LearningMode } from '@enums/learning-mode';
 import { SessionLength } from '@enums/session-length';
+import { SessionStatus } from '@enums/session-status';
 import { TopicName } from '@enums/topic-name';
 
 /**
@@ -10,6 +11,9 @@ export interface Session {
   topicName: TopicName;
   mode: LearningMode;
   sessionLength: SessionLength;
+
+  /** Состояние жизненного цикла: по нему страница выбирает, что делать дальше. */
+  status: SessionStatus;
 
   /** Сколько вопросов уже отвечено, а не запланировано на сессию. */
   totalQuestions: number;

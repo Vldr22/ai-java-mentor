@@ -24,6 +24,7 @@ export const SESSION_LABELS = {
   FINISH_SESSION: 'Завершить сессию',
   QUESTION_BADGE: 'Вопрос',
   PREPARING: 'Готовим вопросы...',
+  RESTORING: 'Восстанавливаем сессию...',
   LOADING_QUESTION: 'Загружаем вопрос...',
   FINISHING: 'Завершаем сессию...',
   FAILED: 'Не удалось продолжить сессию. Попробуйте ещё раз.',

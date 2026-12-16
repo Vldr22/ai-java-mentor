@@ -123,38 +123,14 @@ paths:
               $ref: "#/components/schemas/StartSessionRequest"
         required: true
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Длина сессии недоступна роли DEMO
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Демо-лимит сессий на режим исчерпан
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -165,8 +141,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Демо-лимит сессий на режим исчерпан
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -192,39 +192,14 @@ paths:
         schema:
           type: string
       responses:
-        "409":
-          description: "В сессии нет вопросов, а её состояние не допускает подгото\
-            вку"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Бюджет на AI исчерпан или провайдер недоступен
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Недостаточно вопросов по теме
           content:
             '*/*':
               schema:
@@ -235,8 +210,33 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Недостаточно вопросов по теме
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Бюджет на AI исчерпан или провайдер недоступен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: "В сессии нет вопросов, а её состояние не допускает подгото\
+            вку"
           content:
             '*/*':
               schema:
@@ -261,38 +261,14 @@ paths:
         schema:
           type: string
       responses:
-        "409":
-          description: Сессия не готова к завершению или прогресс изменился
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -303,8 +279,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Сессия не готова к завершению или прогресс изменился
           content:
             '*/*':
               schema:
@@ -338,39 +338,14 @@ paths:
               - $ref: "#/components/schemas/QuizAnswerRequest"
         required: true
       responses:
-        "409":
-          description: "Сессия неактивна, ответ уже обрабатывается или вопрос не т\
-            екущий"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Режим не совпадает с сессией или не поддерживает обычный ответ
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -381,8 +356,33 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: "Сессия неактивна, ответ уже обрабатывается или вопрос не т\
+            екущий"
           content:
             '*/*':
               schema:
@@ -416,39 +416,14 @@ paths:
               - $ref: "#/components/schemas/QuizAnswerRequest"
         required: true
       responses:
-        "409":
-          description: "SSE-поток не открыт. Сессия неактивна, ответ уже обрабатыв\
-            ается или вопрос не текущий"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Бюджет на AI исчерпан или провайдер недоступен
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Режим не совпадает с сессией или не поддерживает стриминг
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Демо-лимит вопросов исчерпан
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -459,8 +434,33 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Бюджет на AI исчерпан или провайдер недоступен
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Демо-лимит вопросов исчерпан
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: "SSE-поток не открыт. Сессия неактивна, ответ уже обрабатыв\
+            ается или вопрос не текущий"
           content:
             '*/*':
               schema:
@@ -479,38 +479,14 @@ paths:
       description: Очищает cookie и отзывает выданные токены владельца
       operationId: logout
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -521,8 +497,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -543,38 +543,14 @@ paths:
               $ref: "#/components/schemas/LoginRequest"
         required: true
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Неверный ключ доступа
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Превышен лимит попыток входа
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -585,8 +561,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Превышен лимит попыток входа
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Неверный ключ доступа
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -605,38 +605,14 @@ paths:
       description: Без хэшей и сырых значений
       operationId: getAccessKeys
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -647,8 +623,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -675,38 +675,14 @@ paths:
               $ref: "#/components/schemas/CreateAccessKeyRequest"
         required: true
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -717,8 +693,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -752,38 +752,14 @@ paths:
               $ref: "#/components/schemas/UpdateAccessKeyStatusRequest"
         required: true
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -794,8 +770,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -863,38 +863,14 @@ paths:
           - THEORY
           - CODE_REVIEW
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -905,8 +881,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -935,44 +935,8 @@ paths:
           - THEORY
           - CODE_REVIEW
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "404":
-          description: Not Found
           content:
             '*/*':
               schema:
@@ -983,12 +947,117 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Not Found
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
         "200":
           description: Статистика получена
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseListTopicStatsResponse"
+  /api/v1/sessions/{sessionId}:
+    get:
+      tags:
+      - Сессии
+      summary: Получить состояние сессии
+      description: "Чистое чтение без сайд-эффектов: страница восстанавливает прог\
+        ресс после перезагрузки"
+      operationId: getSession
+      parameters:
+      - name: sessionId
+        in: path
+        required: true
+        schema:
+          type: string
+      responses:
+        "400":
+          description: Bad Request
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "422":
+          description: Unprocessable Entity
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "404":
+          description: Сессия не найдена
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "200":
+          description: Состояние сессии
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseSessionResponse"
   /api/v1/sessions/{sessionId}/next-question:
     get:
       tags:
@@ -1002,39 +1071,14 @@ paths:
         schema:
           type: string
       responses:
-        "409":
-          description: "Сессия не подготовлена, уже завершена или вопросы исчерпан\
-            ы"
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1045,8 +1089,33 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: "Сессия не подготовлена, уже завершена или вопросы исчерпан\
+            ы"
           content:
             '*/*':
               schema:
@@ -1066,38 +1135,14 @@ paths:
         \ ответа"
       operationId: getClientConfig
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1108,8 +1153,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1128,38 +1197,14 @@ paths:
       description: "Определяется по cookie: гостю отвечает DEMO"
       operationId: currentUser
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1170,8 +1215,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1276,38 +1345,14 @@ paths:
           type: integer
           format: int32
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1318,8 +1363,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1391,38 +1460,14 @@ paths:
           - THEORY
           - CODE_REVIEW
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1433,8 +1478,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1456,38 +1525,14 @@ paths:
         schema:
           type: string
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1498,8 +1543,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1525,38 +1594,14 @@ paths:
         schema:
           type: string
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1567,8 +1612,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1585,38 +1654,14 @@ paths:
       description: "По каждой паре тема и тип контента: накоплено против лимита"
       operationId: getPoolStatus
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1627,8 +1672,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1650,38 +1719,14 @@ paths:
         н исключён"
       operationId: getOwners
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1692,8 +1737,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1727,38 +1796,14 @@ paths:
           - THEORY
           - CODE_REVIEW
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1769,8 +1814,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1804,38 +1873,14 @@ paths:
           - THEORY
           - CODE_REVIEW
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1846,8 +1891,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1886,38 +1955,14 @@ paths:
           - ASC
           - DESC
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Начальная дата позже конечной
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1928,8 +1973,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -1950,38 +2019,14 @@ paths:
       description: "Нулевые значения, если сегодня AI ещё не вызывался"
       operationId: getTodayUsage
       responses:
-        "409":
-          description: Conflict
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "503":
-          description: Service Unavailable
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
         "400":
           description: Bad Request
           content:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "401":
-          description: Unauthorized
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "429":
-          description: Too Many Requests
-          content:
-            '*/*':
-              schema:
-                $ref: "#/components/schemas/CommonResponseVoid"
-        "500":
-          description: Internal Server Error
+        "422":
+          description: Unprocessable Entity
           content:
             '*/*':
               schema:
@@ -1992,8 +2037,32 @@ paths:
             '*/*':
               schema:
                 $ref: "#/components/schemas/CommonResponseVoid"
-        "422":
-          description: Unprocessable Entity
+        "500":
+          description: Internal Server Error
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "503":
+          description: Service Unavailable
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "429":
+          description: Too Many Requests
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "401":
+          description: Unauthorized
+          content:
+            '*/*':
+              schema:
+                $ref: "#/components/schemas/CommonResponseVoid"
+        "409":
+          description: Conflict
           content:
             '*/*':
               schema:
@@ -2146,6 +2215,14 @@ components:
           - SHORT
           - MEDIUM
           - LONG
+        status:
+          type: string
+          description: Состояние жизненного цикла сессии
+          enum:
+          - CREATED
+          - ACTIVE
+          - PROCESSING
+          - FINISHED
         totalQuestions:
           type: integer
           format: int32
@@ -2207,6 +2284,14 @@ components:
           - SHORT
           - MEDIUM
           - LONG
+        status:
+          type: string
+          description: Состояние жизненного цикла сессии
+          enum:
+          - CREATED
+          - ACTIVE
+          - PROCESSING
+          - FINISHED
         totalQuestions:
           type: integer
           format: int32
