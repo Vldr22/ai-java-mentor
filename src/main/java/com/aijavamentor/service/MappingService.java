@@ -180,11 +180,11 @@ public class MappingService {
 
         List<AiFeedbackResponse.ExplanationBlock> explanation =
                 feedback.explanation().stream()
-                .map(block -> new AiFeedbackResponse.ExplanationBlock(
-                        block.type(),
-                        block.content(),
-                        block.language()))
-                .toList();
+                        .map(block -> new AiFeedbackResponse.ExplanationBlock(
+                                block.type(),
+                                block.content(),
+                                block.language()))
+                        .toList();
 
         return new AiFeedbackResponse(feedback.score(), feedback.feedback(), explanation);
     }

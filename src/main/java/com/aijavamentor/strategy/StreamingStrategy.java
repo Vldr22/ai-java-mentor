@@ -21,7 +21,7 @@ public interface StreamingStrategy<T extends SubmitAnswerRequest> {
     AiFeedbackRequest toFeedbackRequest(T request, Question question);
 
     /**
-     * Сохраняет результат по накопленному тексту стримингового ответа AI.
+     * Формирует результат по накопленному тексту оценки AI.
      */
     Answer processStreamed(T request, Question question, Session session, String accumulatedText);
 }

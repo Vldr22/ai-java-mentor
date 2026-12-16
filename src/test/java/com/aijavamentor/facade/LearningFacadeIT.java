@@ -108,10 +108,11 @@ class LearningFacadeIT extends BaseIntegrationTest {
                     new QuizAnswerRequest(next.questionId(), "мой ответ"), requester);
         }
 
-        SessionResultResponse result = learningFacade.finishSession(sessionId, OWNER_ID);
+        learningFacade.finishSession(sessionId, OWNER_ID);
+        SessionResultResponse repeated = learningFacade.finishSession(sessionId, OWNER_ID);
 
         // then
-        assertThat(result.averageScore()).isEqualTo(8.0);
+        assertThat(repeated.averageScore()).isEqualTo(8.0);
         TopicStats stats = topicStatsService.getStats(OWNER_ID, TOPIC, ContentType.THEORY).orElseThrow();
         assertThat(stats.getTotalSessions()).isEqualTo(1);
         assertThat(stats.getTotalQuestions()).isEqualTo(questionCount);

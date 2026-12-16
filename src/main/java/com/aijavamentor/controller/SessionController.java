@@ -31,6 +31,7 @@ public class SessionController {
             description = "При нехватке пул доливается генерацией через AI - может занять время")
     @ApiResponse(responseCode = "200", description = "Сессия подготовлена")
     @ApiResponse(responseCode = "404", description = "Сессия не найдена")
+    @ApiResponse(responseCode = "409", description = "В сессии нет вопросов, а её состояние не допускает подготовку")
     @ApiResponse(responseCode = "422", description = "Недостаточно вопросов по теме")
     @ApiResponse(responseCode = "503", description = "Бюджет на AI исчерпан или провайдер недоступен")
     @PostMapping("/{sessionId}/prepare")
@@ -62,7 +63,7 @@ public class SessionController {
     @Operation(summary = "Получить следующий вопрос в сессии")
     @ApiResponse(responseCode = "200", description = "Вопрос получен")
     @ApiResponse(responseCode = "404", description = "Сессия или вопрос не найдены")
-    @ApiResponse(responseCode = "409", description = "Сессия не подготовлена или вопросы исчерпаны")
+    @ApiResponse(responseCode = "409", description = "Сессия не подготовлена, уже завершена или вопросы исчерпаны")
     @GetMapping("/{sessionId}/next-question")
     public CommonResponse<QuestionResponse> getNextQuestion(
             @PathVariable String sessionId,
@@ -75,6 +76,7 @@ public class SessionController {
             description = "Считает итоговый балл и обновляет статистику по теме")
     @ApiResponse(responseCode = "200", description = "Сессия завершена")
     @ApiResponse(responseCode = "404", description = "Сессия не найдена")
+    @ApiResponse(responseCode = "409", description = "Сессия не готова к завершению или прогресс изменился")
     @PostMapping("/{sessionId}/finish")
     public CommonResponse<SessionResultResponse> finishSession(
             @PathVariable String sessionId,

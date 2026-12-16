@@ -32,6 +32,7 @@ public class AnswerController {
     @ApiResponse(responseCode = "201", description = "Ответ сохранён")
     @ApiResponse(responseCode = "400", description = "Режим не совпадает с сессией или не поддерживает обычный ответ")
     @ApiResponse(responseCode = "404", description = "Сессия или вопрос не найдены")
+    @ApiResponse(responseCode = "409", description = "Сессия неактивна, ответ уже обрабатывается или вопрос не текущий")
     @PostMapping("/{sessionId}/answers")
     @ResponseStatus(HttpStatus.CREATED)
     public CommonResponse<AnswerResponse> submitAnswer(
@@ -48,6 +49,7 @@ public class AnswerController {
     @ApiResponse(responseCode = "200", description = "SSE-поток открыт")
     @ApiResponse(responseCode = "400", description = "Режим не совпадает с сессией или не поддерживает стриминг")
     @ApiResponse(responseCode = "404", description = "Сессия или вопрос не найдены")
+    @ApiResponse(responseCode = "409", description = "SSE-поток не открыт. Сессия неактивна, ответ уже обрабатывается или вопрос не текущий")
     @ApiResponse(responseCode = "429", description = "Демо-лимит вопросов исчерпан")
     @ApiResponse(responseCode = "503", description = "Бюджет на AI исчерпан или провайдер недоступен")
     @PostMapping("/{sessionId}/answers/stream")

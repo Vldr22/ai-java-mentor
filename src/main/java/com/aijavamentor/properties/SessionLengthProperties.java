@@ -23,7 +23,8 @@ public record SessionLengthProperties(
     public record MaxQuestions(
             @Positive int theory,
             @Positive int codeReview
-    ) {}
+    ) {
+    }
 
     public int maxQuestions(SessionLength length, ContentType contentType) {
         MaxQuestions max = limits.get(length);

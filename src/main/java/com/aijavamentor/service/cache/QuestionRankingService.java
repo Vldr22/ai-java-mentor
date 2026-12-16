@@ -2,12 +2,16 @@ package com.aijavamentor.service.cache;
 
 import com.aijavamentor.constants.CacheKeys;
 import com.aijavamentor.domain.enums.ContentType;
+import com.aijavamentor.event.QuestionUsed;
 import com.aijavamentor.properties.QuestionProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RScoredSortedSet;
 import org.redisson.api.RedissonClient;
+import org.redisson.client.RedisException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.ArrayList;
@@ -29,16 +33,28 @@ public class QuestionRankingService {
     private final QuestionProperties questionProperties;
 
     /**
+     * Обновляет рейтинг Redis после фиксации статистики в MongoDB.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onQuestionUsed(QuestionUsed event) {
+        try {
+            incrementScore(event.topicName(), event.contentType(), event.questionId());
+        } catch (RedisException failure) {
+            log.warn("Failed to refresh ranking for question {}", event.questionId(), failure);
+        }
+    }
+
+    /**
      * Добавляет вопросы в рейтинг атомарно.
      */
     public void addQuestions(String topicName, ContentType contentType, Map<String, Integer> questions) {
         RScoredSortedSet<String> set = getSortedSet(topicName, contentType);
 
         Map<String, Double> scores = questions.entrySet().stream()
-                        .collect(Collectors.toMap(
-                                Map.Entry::getKey,
-                                e -> e.getValue().doubleValue()
-                        ));
+                .collect(Collectors.toMap(
+                        Map.Entry::getKey,
+                        e -> e.getValue().doubleValue()
+                ));
 
         set.addAll(scores);
         set.expire(Duration.ofDays(questionProperties.cacheTtlDays()));

@@ -27,5 +27,6 @@ public record AiFeedbackResponse(
 
             @Schema(description = "Язык кода; заполнен только для блоков с кодом")
             CodeLanguage language
-    ) {}
+    ) {
+    }
 }

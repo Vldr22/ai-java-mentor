@@ -6,7 +6,6 @@ import com.aijavamentor.domain.Session;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SelfEvaluation;
 import com.aijavamentor.dto.request.FlashcardAnswerRequest;
-import com.aijavamentor.service.AnswerService;
 import com.aijavamentor.support.TestData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -14,21 +13,15 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.InjectMocks;
-import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
 @DisplayName("FlashcardStrategy - режим FLASHCARD (самооценка)")
 class FlashcardStrategyTest {
-
-    @Mock
-    private AnswerService answerService;
 
     @InjectMocks
     private FlashcardStrategy flashcardStrategy;
@@ -48,12 +41,11 @@ class FlashcardStrategyTest {
     }
 
     @Test
-    @DisplayName("process - собирает ответ с самооценкой и сохраняет")
-    void process_shouldBuildAndSaveAnswer() {
+    @DisplayName("process - собирает ответ с самооценкой")
+    void process_shouldBuildAnswer() {
         // given
         Session session = TestData.session().build();
         FlashcardAnswerRequest request = new FlashcardAnswerRequest("q1", SelfEvaluation.KNOWN);
-        when(answerService.save(any(Answer.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // when
         Answer result = flashcardStrategy.process(request, question(), session);

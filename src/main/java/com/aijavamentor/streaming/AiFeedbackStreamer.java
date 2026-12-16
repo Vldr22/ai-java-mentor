@@ -34,34 +34,26 @@ public class AiFeedbackStreamer {
     private final StreamingProperties properties;
 
     /**
-     * Запускает стриминговый фидбек: куски частичного JSON уходят клиенту по мере генерации, по
-     * завершении вызывается {@code onComplete} и шлётся финальное событие.
-     * Возвращает SseEmitter немедленно — обработка асинхронная. {@code sessionId} — для логов.
-     * При обрыве клиента генерация не прерывается: фидбек дописывается и сохраняется
-     * ({@code onComplete}), просто доставка прекращается.
+     * Обрабатывает результат независимо от подключения клиента. Ошибка доставки
+     * финального события не отменяет успешно обработанный ответ.
      */
-    public SseEmitter stream(String sessionId, AiFeedbackRequest request, FeedbackCompletion onComplete) {
+    public SseEmitter stream(String sessionId, AiFeedbackRequest request, FeedbackCompletion completion) {
         log.debug("Starting feedback stream for session: {}", sessionId);
         SseEmitter emitter = new SseEmitter(properties.sseTimeoutMs());
         AtomicBoolean clientGone = new AtomicBoolean(false);
 
         aiClient.generateFeedbackStream(request, chunk -> sendChunk(emitter, chunk, clientGone))
-                .thenAccept(fullText -> {
-                    boolean sessionCompleted = onComplete.apply(fullText);
-
-                    if (!clientGone.get()) {
+                .thenApply(completion.onSuccess())
+                .whenComplete((sessionCompleted, failure) -> {
+                    if (failure != null) {
+                        completion.onFailure().accept(failure);
+                        log.error("Feedback stream failed for session: {}", sessionId, failure);
+                        if (!clientGone.get()) {
+                            sendErrorEvent(emitter, sessionId);
+                        }
+                    } else if (!clientGone.get()) {
                         sendCompleteEvent(emitter, sessionId, sessionCompleted);
                     }
-
-                })
-                .exceptionally(e -> {
-                    log.error("Feedback stream failed for session: {}", sessionId, e);
-
-                    if (!clientGone.get()) {
-                        sendErrorEvent(emitter, sessionId);
-                    }
-
-                    return null;
                 });
 
         return emitter;
@@ -79,7 +71,7 @@ public class AiFeedbackStreamer {
 
         try {
             emitter.send(SseEmitter.event().data(new FeedbackChunkResponse(chunk)));
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             clientGone.set(true);
             log.debug("Client disconnected, delivery stopped (generation continues)");
         }
@@ -98,7 +90,7 @@ public class AiFeedbackStreamer {
                     .data(CommonResponse.error(ProblemDetail.forStatusAndDetail(
                             HttpStatus.INTERNAL_SERVER_ERROR, ErrorMessages.INTERNAL_SERVER_ERROR))));
             emitter.complete();
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             log.debug("Client disconnected while sending error event for session: {}", sessionId);
             emitter.complete();
         }
@@ -111,9 +103,9 @@ public class AiFeedbackStreamer {
                     .data(new FeedbackCompleteResponse(sessionCompleted)));
             emitter.complete();
             log.debug("Feedback stream completed for session: {}, sessionCompleted: {}", sessionId, sessionCompleted);
-        } catch (IOException e) {
+        } catch (IOException | IllegalStateException e) {
             log.error("Error sending complete event for session: {}", sessionId, e);
-            emitter.completeWithError(e);
+            emitter.complete();
         }
     }
 }

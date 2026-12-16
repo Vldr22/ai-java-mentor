@@ -1,12 +1,10 @@
 package com.aijavamentor.streaming;
 
+import java.util.function.Consumer;
+import java.util.function.Function;
+
 /**
- * Завершение стримингового фидбека: по полному накопленному тексту сохраняет ответ
- * и возвращает признак завершения сессии.
+ * Обработка результата генерации и освобождение попытки при ошибке.
  */
-@FunctionalInterface
-public interface FeedbackCompletion {
-
-    boolean apply(String fullText);
-
+public record FeedbackCompletion(Function<String, Boolean> onSuccess, Consumer<Throwable> onFailure) {
 }

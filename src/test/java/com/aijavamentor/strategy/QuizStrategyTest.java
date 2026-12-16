@@ -10,7 +10,6 @@ import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.dto.request.QuizAnswerRequest;
 import com.aijavamentor.exception.InvalidLearningRequestException;
-import com.aijavamentor.service.AnswerService;
 import com.aijavamentor.support.TestData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -25,7 +24,6 @@ import java.util.List;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -36,9 +34,6 @@ class QuizStrategyTest {
 
     @Mock
     private FeedbackParser feedbackParser;
-
-    @Mock
-    private AnswerService answerService;
 
     @InjectMocks
     private QuizStrategy quizStrategy;
@@ -55,13 +50,12 @@ class QuizStrategyTest {
     }
 
     @Test
-    @DisplayName("processStreamed - парсит фидбек, проставляет балл и сохраняет ответ")
-    void processStreamed_shouldParseSaveAndScore() {
+    @DisplayName("processStreamed - парсит фидбек, проставляет балл и формирует ответ")
+    void processStreamed_shouldParseAndScore() {
         // given
         QuizAnswerRequest request = new QuizAnswerRequest("q1", ANSWER_TEXT);
         AiFeedback feedback = new AiFeedback(8, "фидбек", List.of());
         when(feedbackParser.parseFeedback("json")).thenReturn(feedback);
-        when(answerService.save(any(Answer.class))).thenAnswer(invocation -> invocation.getArgument(0));
 
         // when
         Answer result = quizStrategy.processStreamed(request, question(), session(), "json");
