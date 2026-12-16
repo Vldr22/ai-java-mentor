@@ -4,6 +4,7 @@ import com.aijavamentor.BaseIntegrationTest;
 import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.dto.internal.TopicStatsUpdate;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,7 +24,7 @@ class TopicStatsServiceIT extends BaseIntegrationTest {
     @DisplayName("updateStats - создаёт запись при первом вызове")
     void updateStats_shouldCreateStats_whenFirstCall() {
         // when
-        topicStatsService.updateStats(OWNER_ID, TOPIC, ContentType.THEORY, 5, 8.0);
+        topicStatsService.updateStats(new TopicStatsUpdate(OWNER_ID, TOPIC, ContentType.THEORY, 5, 8.0));
 
         // then
         TopicStats stats = topicStatsService.getStats(OWNER_ID, TOPIC, ContentType.THEORY).orElseThrow();
@@ -41,8 +42,8 @@ class TopicStatsServiceIT extends BaseIntegrationTest {
     @DisplayName("updateStats - накапливает суммы при повторных вызовах")
     void updateStats_shouldAccumulate_whenCalledAgain() {
         // when
-        topicStatsService.updateStats(OWNER_ID, TOPIC, ContentType.THEORY, 5, 8.0);
-        topicStatsService.updateStats(OWNER_ID, TOPIC, ContentType.THEORY, 3, 6.0);
+        topicStatsService.updateStats(new TopicStatsUpdate(OWNER_ID, TOPIC, ContentType.THEORY, 5, 8.0));
+        topicStatsService.updateStats(new TopicStatsUpdate(OWNER_ID, TOPIC, ContentType.THEORY, 3, 6.0));
 
         // then
         TopicStats stats = topicStatsService.getStats(OWNER_ID, TOPIC, ContentType.THEORY).orElseThrow();
@@ -56,8 +57,8 @@ class TopicStatsServiceIT extends BaseIntegrationTest {
     @DisplayName("updateStats - держит раздельную статистику по типу контента")
     void updateStats_shouldKeepSeparateStats_perContentType() {
         // when
-        topicStatsService.updateStats(OWNER_ID, TOPIC, ContentType.THEORY, 5, 8.0);
-        topicStatsService.updateStats(OWNER_ID, TOPIC, ContentType.CODE_REVIEW, 2, 7.0);
+        topicStatsService.updateStats(new TopicStatsUpdate(OWNER_ID, TOPIC, ContentType.THEORY, 5, 8.0));
+        topicStatsService.updateStats(new TopicStatsUpdate(OWNER_ID, TOPIC, ContentType.CODE_REVIEW, 2, 7.0));
 
         // then
         TopicStats theory = topicStatsService.getStats(OWNER_ID, TOPIC, ContentType.THEORY).orElseThrow();

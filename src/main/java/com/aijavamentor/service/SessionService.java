@@ -6,6 +6,7 @@ import com.aijavamentor.domain.enums.LearningMode;
 import com.aijavamentor.domain.enums.SessionLength;
 import com.aijavamentor.domain.enums.SessionStatus;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.dto.internal.TopicStatsUpdate;
 import com.aijavamentor.exception.InvalidSessionStateException;
 import com.aijavamentor.exception.ResourceNotFoundException;
 import com.aijavamentor.properties.SessionLengthProperties;
@@ -125,8 +126,8 @@ public class SessionService {
         }
 
         if (finished.getMode() != LearningMode.FLASHCARD) {
-            topicStatsService.updateStats(finished.getOwnerId(), finished.getTopicName(),
-                    finished.getMode().getContentType(), finished.getTotalQuestions(), averageScore);
+            topicStatsService.updateStats(new TopicStatsUpdate(finished.getOwnerId(), finished.getTopicName(),
+                    finished.getMode().getContentType(), finished.getTotalQuestions(), averageScore));
         }
         return finished;
     }

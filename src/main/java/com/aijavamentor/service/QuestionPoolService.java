@@ -43,15 +43,11 @@ public class QuestionPoolService {
     private final BudgetService budgetService;
 
     /**
-     * Гарантирует, что по теме хватает вопросов и рейтинг в Redis заполнен:
-     * при нехватке доливает, при пустом рейтинге восстанавливает.
+     * Гарантирует, что по теме хватает вопросов и рейтинг в Redis заполнен.
      */
     public void ensureAvailable(TopicName topicName, ContentType contentType, int count) {
-        int total = questionRepository.countByTopicNameAndContentType(topicName, contentType);
-        if (isRefillNeeded(total, count, topicName, contentType)) {
+        if (!poolSufficient(topicName, contentType, count)) {
             refillUnderLock(topicName, contentType, count);
-        } else if (rankingService.isEmpty(topicName.name(), contentType)) {
-            rebuildRankingCache(topicName, contentType);
         }
     }
 
@@ -71,9 +67,7 @@ public class QuestionPoolService {
     }
 
     /**
-     * Долив пула под блокировкой: по теме одновременно генерирует только один поток,
-     * остальные ждут и, увидев уже наполненный пул, генерацию не запускают.
-     * Повторная проверка под блокировкой — вдруг пул успел наполнить другой поток.
+     * Долив под блокировкой с повторной проверкой: другой поток мог уже наполнить пул.
      */
     private void refillUnderLock(TopicName topicName, ContentType contentType, int count) {
         RLock lock = redissonClient.getLock(CacheKeys.generationLock(topicName, contentType));
@@ -85,7 +79,9 @@ public class QuestionPoolService {
                         topicName, contentType);
                 return;
             }
-            refillOrRebuild(topicName, contentType, count);
+            if (!poolSufficient(topicName, contentType, count)) {
+                refillQuestions(topicName, contentType, count);
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("Interrupted while waiting for generation lock, topic: {}, contentType: {}", topicName, contentType);
@@ -96,13 +92,18 @@ public class QuestionPoolService {
         }
     }
 
-    private void refillOrRebuild(TopicName topicName, ContentType contentType, int count) {
+    /**
+     * Проверяет пул без генерации и восстанавливает пустой рейтинг; false - нужна генерация.
+     */
+    private boolean poolSufficient(TopicName topicName, ContentType contentType, int count) {
         int total = questionRepository.countByTopicNameAndContentType(topicName, contentType);
         if (isRefillNeeded(total, count, topicName, contentType)) {
-            refillQuestions(topicName, contentType, count);
-        } else if (rankingService.isEmpty(topicName.name(), contentType)) {
+            return false;
+        }
+        if (rankingService.isEmpty(topicName.name(), contentType)) {
             rebuildRankingCache(topicName, contentType);
         }
+        return true;
     }
 
     private boolean isRefillNeeded(long total, int count, TopicName topicName, ContentType contentType) {
@@ -132,9 +133,7 @@ public class QuestionPoolService {
     }
 
     /**
-     * Доливает пул батчами, пока не хватит на сессию и на порог поддержания.
-     * Пустой батч прерывает долив: модель могла вернуть меньше запрошенного,
-     * повторять вызов с тем же результатом бессмысленно.
+     * Доливает пул батчами до цели; пустой батч прерывает долив.
      */
     private void refillQuestions(TopicName topicName, ContentType contentType, int count) {
         log.debug("Refilling questions for topic: {}, contentType: {}", topicName, contentType);
