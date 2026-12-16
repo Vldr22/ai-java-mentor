@@ -9,6 +9,7 @@ import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.properties.TopicsProperties;
 import com.aijavamentor.repository.QuestionRepository;
+import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.service.cache.QuestionRankingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,6 +38,7 @@ public class QuestionPoolService {
     private final QuestionProperties questionProperties;
     private final TopicsProperties topicsProperties;
     private final QuestionRankingService rankingService;
+    private final QuestionCacheService questionCacheService;
     private final RedissonClient redissonClient;
     private final BudgetService budgetService;
 
@@ -54,11 +56,18 @@ public class QuestionPoolService {
     }
 
     /**
-     * Удаляет вопросы темы по типу контента из Mongo и соответствующий рейтинг в Redis.
+     * Удаляет вопросы темы по типу контента из Mongo, кэша и рейтинга.
+     * Кэш чистится первым: осиротевшая запись в Redis опаснее неудалённого вопроса при сбое.
      */
     public void deleteByTopic(TopicName topicName, ContentType contentType) {
-        questionRepository.deleteByTopicNameAndContentType(topicName, contentType);
+        List<String> questionIds = questionRepository.findByTopicNameAndContentType(topicName, contentType)
+                .stream()
+                .map(Question::getId)
+                .toList();
+
+        questionIds.forEach(questionCacheService::evict);
         rankingService.remove(topicName.name(), contentType);
+        questionRepository.deleteByTopicNameAndContentType(topicName, contentType);
     }
 
     /**

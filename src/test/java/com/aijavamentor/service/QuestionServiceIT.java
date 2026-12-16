@@ -86,6 +86,21 @@ class QuestionServiceIT extends BaseIntegrationTest {
     }
 
     @Test
+    @DisplayName("updateQuestionStats - инвалидирует кэш вопроса после фиксации статистики")
+    void updateQuestionStats_shouldEvictCachedQuestion() {
+        // given
+        Question question = questionRepository.save(TestData.question().build());
+        questionCacheService.cache(question);
+
+        // when
+        questionService.updateQuestionStats(new QuestionStatsUpdate(
+                question.getId(), TOPIC.name(), CONTENT, 9, "эталонный ответ"));
+
+        // then - слушатель AFTER_COMMIT убрал устаревший объект из кэша
+        assertThat(questionCacheService.get(question.getId())).isEmpty();
+    }
+
+    @Test
     @DisplayName("getQuestionById - берёт вопрос из Mongo при промахе кэша")
     void getQuestionById_shouldReturnFromMongo_whenCacheMiss() {
         // given

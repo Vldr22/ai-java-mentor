@@ -2,13 +2,17 @@ package com.aijavamentor.service.cache;
 
 import com.aijavamentor.constants.CacheKeys;
 import com.aijavamentor.domain.Question;
+import com.aijavamentor.event.QuestionUsed;
 import com.aijavamentor.properties.QuestionProperties;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.redisson.api.RBucket;
 import org.redisson.api.RedissonClient;
+import org.redisson.client.RedisException;
 import org.redisson.codec.TypedJsonJacksonCodec;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.event.TransactionPhase;
+import org.springframework.transaction.event.TransactionalEventListener;
 
 import java.time.Duration;
 import java.util.Optional;
@@ -26,6 +30,18 @@ public class QuestionCacheService {
     private final RedissonClient redissonClient;
     private final QuestionProperties questionProperties;
     private final TypedJsonJacksonCodec questionCodec;
+
+    /**
+     * Инвалидирует объект вопроса после фиксации статистики.
+     */
+    @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
+    public void onQuestionUsed(QuestionUsed event) {
+        try {
+            evict(event.questionId());
+        } catch (RedisException failure) {
+            log.warn("Failed to evict question {} after stats update", event.questionId(), failure);
+        }
+    }
 
     /**
      * Сохраняет полный объект вопроса в Redis. Кэширование best-effort —

@@ -8,11 +8,13 @@ import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.properties.TopicsProperties;
 import com.aijavamentor.repository.QuestionRepository;
+import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.service.cache.QuestionRankingService;
 import com.aijavamentor.support.TestData;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -33,6 +35,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doNothing;
 import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -64,6 +67,9 @@ class QuestionPoolServiceTest {
 
     @Mock
     private QuestionRankingService rankingService;
+
+    @Mock
+    private QuestionCacheService questionCacheService;
 
     @Mock
     private RedissonClient redissonClient;
@@ -246,14 +252,20 @@ class QuestionPoolServiceTest {
     }
 
     @Test
-    @DisplayName("deleteByTopic - удаляет вопросы из Mongo и рейтинг из Redis")
-    void deleteByTopic_shouldDeleteQuestionsAndRanking() {
+    @DisplayName("deleteByTopic - чистит кэш и рейтинг до удаления вопросов из Mongo")
+    void deleteByTopic_shouldEvictCacheAndRanking_beforeMongoDelete() {
+        // given
+        Question question = TestData.question().build();
+        when(questionRepository.findByTopicNameAndContentType(TOPIC, CONTENT)).thenReturn(List.of(question));
+
         // when
         questionPoolService.deleteByTopic(TOPIC, CONTENT);
 
         // then
-        verify(questionRepository).deleteByTopicNameAndContentType(TOPIC, CONTENT);
-        verify(rankingService).remove(TOPIC.name(), CONTENT);
+        InOrder inOrder = inOrder(questionCacheService, rankingService, questionRepository);
+        inOrder.verify(questionCacheService).evict(question.getId());
+        inOrder.verify(rankingService).remove(TOPIC.name(), CONTENT);
+        inOrder.verify(questionRepository).deleteByTopicNameAndContentType(TOPIC, CONTENT);
     }
 
     @Test
