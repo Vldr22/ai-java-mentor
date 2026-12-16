@@ -9,6 +9,7 @@ import com.aijavamentor.exception.InvalidLearningRequestException;
 import com.aijavamentor.properties.QuestionProperties;
 import com.aijavamentor.properties.TopicsProperties;
 import com.aijavamentor.repository.QuestionRepository;
+import com.aijavamentor.service.cache.QuestionCacheService;
 import com.aijavamentor.service.cache.QuestionRankingService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -37,34 +38,36 @@ public class QuestionPoolService {
     private final QuestionProperties questionProperties;
     private final TopicsProperties topicsProperties;
     private final QuestionRankingService rankingService;
+    private final QuestionCacheService questionCacheService;
     private final RedissonClient redissonClient;
     private final BudgetService budgetService;
 
     /**
-     * Гарантирует, что по теме хватает вопросов и рейтинг в Redis заполнен:
-     * при нехватке доливает, при пустом рейтинге восстанавливает.
+     * Гарантирует, что по теме хватает вопросов и рейтинг в Redis заполнен.
      */
     public void ensureAvailable(TopicName topicName, ContentType contentType, int count) {
-        int total = questionRepository.countByTopicNameAndContentType(topicName, contentType);
-        if (isRefillNeeded(total, count, topicName, contentType)) {
+        if (!poolSufficient(topicName, contentType, count)) {
             refillUnderLock(topicName, contentType, count);
-        } else if (rankingService.isEmpty(topicName.name(), contentType)) {
-            rebuildRankingCache(topicName, contentType);
         }
     }
 
     /**
-     * Удаляет вопросы темы по типу контента из Mongo и соответствующий рейтинг в Redis.
+     * Удаляет вопросы темы по типу контента из Mongo, кэша и рейтинга.
+     * Кэш чистится первым: осиротевшая запись в Redis опаснее неудалённого вопроса при сбое.
      */
     public void deleteByTopic(TopicName topicName, ContentType contentType) {
-        questionRepository.deleteByTopicNameAndContentType(topicName, contentType);
+        List<String> questionIds = questionRepository.findByTopicNameAndContentType(topicName, contentType)
+                .stream()
+                .map(Question::getId)
+                .toList();
+
+        questionIds.forEach(questionCacheService::evict);
         rankingService.remove(topicName.name(), contentType);
+        questionRepository.deleteByTopicNameAndContentType(topicName, contentType);
     }
 
     /**
-     * Долив пула под блокировкой: по теме одновременно генерирует только один поток,
-     * остальные ждут и, увидев уже наполненный пул, генерацию не запускают.
-     * Повторная проверка под блокировкой — вдруг пул успел наполнить другой поток.
+     * Долив под блокировкой с повторной проверкой: другой поток мог уже наполнить пул.
      */
     private void refillUnderLock(TopicName topicName, ContentType contentType, int count) {
         RLock lock = redissonClient.getLock(CacheKeys.generationLock(topicName, contentType));
@@ -76,7 +79,9 @@ public class QuestionPoolService {
                         topicName, contentType);
                 return;
             }
-            refillOrRebuild(topicName, contentType, count);
+            if (!poolSufficient(topicName, contentType, count)) {
+                refillQuestions(topicName, contentType, count);
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
             log.warn("Interrupted while waiting for generation lock, topic: {}, contentType: {}", topicName, contentType);
@@ -87,13 +92,18 @@ public class QuestionPoolService {
         }
     }
 
-    private void refillOrRebuild(TopicName topicName, ContentType contentType, int count) {
+    /**
+     * Проверяет пул без генерации и восстанавливает пустой рейтинг; false - нужна генерация.
+     */
+    private boolean poolSufficient(TopicName topicName, ContentType contentType, int count) {
         int total = questionRepository.countByTopicNameAndContentType(topicName, contentType);
         if (isRefillNeeded(total, count, topicName, contentType)) {
-            refillQuestions(topicName, contentType);
-        } else if (rankingService.isEmpty(topicName.name(), contentType)) {
+            return false;
+        }
+        if (rankingService.isEmpty(topicName.name(), contentType)) {
             rebuildRankingCache(topicName, contentType);
         }
+        return true;
     }
 
     private boolean isRefillNeeded(long total, int count, TopicName topicName, ContentType contentType) {
@@ -107,12 +117,13 @@ public class QuestionPoolService {
         return total < count || total < generationConfigFor(contentType).refillThreshold();
     }
 
-    private void generateAndSaveBatch(TopicName topicName, ContentType contentType, int requestedSize) {
+    private int generateAndSaveBatch(TopicName topicName, ContentType contentType, int requestedSize) {
         budgetService.enforceBudget();
 
         int size = batchSize(topicName, contentType, requestedSize);
         List<Question> batch = questionGenerator.generate(topicName, contentType, size);
         questionRepository.saveAll(batch);
+        return batch.size();
     }
 
     private int batchSize(TopicName topicName, ContentType contentType, int requestedSize) {
@@ -121,9 +132,26 @@ public class QuestionPoolService {
         return Math.min(Math.min(requestedSize, generationConfigFor(contentType).maxBatchSize()), remaining);
     }
 
-    private void refillQuestions(TopicName topicName, ContentType contentType) {
+    /**
+     * Доливает пул батчами до цели; пустой батч прерывает долив.
+     */
+    private void refillQuestions(TopicName topicName, ContentType contentType, int count) {
         log.debug("Refilling questions for topic: {}, contentType: {}", topicName, contentType);
-        generateAndSaveBatch(topicName, contentType, generationConfigFor(contentType).batchSize());
+
+        int target = Math.max(count, generationConfigFor(contentType).refillThreshold());
+        int limit = limitFor(topicName, contentType);
+        int total = (int) questionRepository.countByTopicNameAndContentType(topicName, contentType);
+
+        while (total < target && total < limit) {
+            int added = generateAndSaveBatch(topicName, contentType, generationConfigFor(contentType).batchSize());
+            if (added == 0) {
+                log.warn("Generation returned no questions for topic: {}, contentType: {} - refill stopped",
+                        topicName, contentType);
+                break;
+            }
+            total += added;
+        }
+
         rebuildRankingCache(topicName, contentType);
     }
 

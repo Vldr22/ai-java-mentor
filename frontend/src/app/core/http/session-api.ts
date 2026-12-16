@@ -28,6 +28,14 @@ export class SessionApi {
   }
 
   /**
+   * Состояние сессии с сервера - источник истины при восстановлении страницы.
+   * Чистое чтение: в отличие от prepare не запускает генерацию вопросов.
+   */
+  get(sessionId: string): Observable<Session> {
+    return this.apiClient.get<Session>(ApiPath.session(sessionId));
+  }
+
+  /**
    * Готовит вопросы сессии. Может выполняться долго - вопросы иногда генерируются на лету.
    */
   prepare(sessionId: string): Observable<Session> {

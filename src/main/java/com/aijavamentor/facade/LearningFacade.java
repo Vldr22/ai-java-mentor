@@ -85,6 +85,13 @@ public class LearningFacade {
     }
 
     /**
+     * Состояние сессии без сайд-эффектов: страница восстанавливает по нему прогресс после перезагрузки.
+     */
+    public SessionResponse getSession(String sessionId, String ownerId) {
+        return mappingService.toSessionResponse(sessionService.getSession(sessionId, ownerId));
+    }
+
+    /**
      * Подбирает вопросы для новой сессии. При повторном запросе возвращает сохранённый прогресс.
      */
     public SessionResponse prepareSession(String sessionId, String ownerId) {

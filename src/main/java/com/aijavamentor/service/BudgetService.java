@@ -4,7 +4,6 @@ import com.aijavamentor.client.AiTokenUsage;
 import com.aijavamentor.constants.AiUsageKeys;
 import com.aijavamentor.domain.AiUsageDaily;
 import com.aijavamentor.exception.BudgetExceededException;
-import com.aijavamentor.properties.AiPricingProperties;
 import com.aijavamentor.properties.BudgetProperties;
 import com.aijavamentor.repository.AiUsageRepository;
 import lombok.RequiredArgsConstructor;
@@ -24,11 +23,9 @@ import java.time.LocalDateTime;
 @RequiredArgsConstructor
 public class BudgetService {
 
-    private static final int MILLION_TOKENS_SCALE = 6;
-
     private final AiUsageRepository aiUsageRepository;
     private final MongoTemplate mongoTemplate;
-    private final AiPricingProperties aiPricingProperties;
+    private final AiCostCalculator aiCostCalculator;
     private final BudgetProperties budgetProperties;
 
     /**
@@ -50,11 +47,7 @@ public class BudgetService {
      * Атомарно добавляет фактический расход запроса к сегодняшнему документу.
      */
     public void recordUsage(String modelName, AiTokenUsage usage) {
-        AiPricingProperties.Rate rate = aiPricingProperties.rateFor(modelName);
-        BigDecimal costCents = costForTokens(usage.inputTokens(), rate.inputCentsPerMillionTokens())
-                .add(costForTokens(usage.outputTokens(), rate.outputCentsPerMillionTokens()))
-                .add(costForTokens(usage.cacheCreationTokens(), rate.cacheCreationCentsPerMillionTokens()))
-                .add(costForTokens(usage.cacheReadTokens(), rate.cacheReadCentsPerMillionTokens()));
+        BigDecimal costCents = aiCostCalculator.costOf(modelName, usage);
 
         Query query = Query.query(Criteria.where(AiUsageKeys.ID).is(AiUsageDaily.todayId()));
 
@@ -68,14 +61,5 @@ public class BudgetService {
                 .set(AiUsageKeys.UPDATED_AT, LocalDateTime.now());
 
         mongoTemplate.upsert(query, update, AiUsageDaily.class);
-    }
-
-    /**
-     * Стоимость токенов в центах: {@code tokens * centsPerMillionTokens / 1_000_000}.
-     */
-    private BigDecimal costForTokens(long tokens, BigDecimal centsPerMillionTokens) {
-        return BigDecimal.valueOf(tokens)
-                .multiply(centsPerMillionTokens)
-                .movePointLeft(MILLION_TOKENS_SCALE);
     }
 }

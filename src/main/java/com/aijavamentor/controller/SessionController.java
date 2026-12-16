@@ -59,6 +59,18 @@ public class SessionController {
         );
     }
 
+    // ======== GET ========
+    @Operation(summary = "Получить состояние сессии",
+            description = "Чистое чтение без сайд-эффектов: страница восстанавливает прогресс после перезагрузки")
+    @ApiResponse(responseCode = "200", description = "Состояние сессии")
+    @ApiResponse(responseCode = "404", description = "Сессия не найдена")
+    @GetMapping("/{sessionId}")
+    public CommonResponse<SessionResponse> getSession(
+            @PathVariable String sessionId,
+            @AuthenticationPrincipal AuthenticatedUser user) {
+        return CommonResponse.success(learningFacade.getSession(sessionId, user.ownerId()));
+    }
+
     // ======== NEXT QUESTION ========
     @Operation(summary = "Получить следующий вопрос в сессии")
     @ApiResponse(responseCode = "200", description = "Вопрос получен")

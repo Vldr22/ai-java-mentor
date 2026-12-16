@@ -1,19 +1,21 @@
-import { computed, inject } from '@angular/core';
-import { signalStore, patchState, withComputed, withMethods, withState } from '@ngrx/signals';
-import { firstValueFrom } from 'rxjs';
-import { InternalError } from '@constants/internal-errors';
-import { LearningMode, contentTypeOf } from '@enums/learning-mode';
-import { SelfEvaluation } from '@enums/self-evaluation';
-import { SessionLength } from '@enums/session-length';
-import { SessionApi } from '@core/http/session-api';
-import { SseStream } from '@core/sse/sse-stream';
-import { ConfigService } from '@core/services/config.service';
-import { NavigationService } from '@core/services/navigation.service';
-import { NotificationService } from '@core/services/notification.service';
-import { StreamingAnswerRequest, isStreamingMode } from '@interfaces/answer';
-import { Question } from '@interfaces/question';
-import { PartialFeedback, parsePartialFeedback } from '@shared/utils/feedback-parser.utils';
-import { toPercent } from '@shared/utils/percent.utils';
+import {computed, inject} from '@angular/core';
+import {signalStore, patchState, withComputed, withMethods, withState} from '@ngrx/signals';
+import {firstValueFrom} from 'rxjs';
+import {InternalError} from '@constants/internal-errors';
+import {LearningMode, contentTypeOf} from '@enums/learning-mode';
+import {SelfEvaluation} from '@enums/self-evaluation';
+import {SessionLength} from '@enums/session-length';
+import {SessionStatus} from '@enums/session-status';
+import {SessionApi} from '@core/http/session-api';
+import {SseStream} from '@core/sse/sse-stream';
+import {ConfigService} from '@core/services/config.service';
+import {NavigationService} from '@core/services/navigation.service';
+import {NotificationService} from '@core/services/notification.service';
+import {StreamingAnswerRequest, isStreamingMode} from '@interfaces/answer';
+import {Question} from '@interfaces/question';
+import {Session} from '@interfaces/session';
+import {PartialFeedback, parsePartialFeedback} from '@shared/utils/feedback-parser.utils';
+import {toPercent} from '@shared/utils/percent.utils';
 
 /** Как часто пересобирается оценка из накопленного потока. */
 const FEEDBACK_REFRESH_MS = 60;
@@ -23,24 +25,20 @@ const FEEDBACK_REFRESH_MS = 60;
  */
 export enum SessionView {
   PREPARING = 'PREPARING',
+  RESTORING = 'RESTORING',
   LOADING_QUESTION = 'LOADING_QUESTION',
   QUESTION = 'QUESTION',
   FINISHING = 'FINISHING',
   FAILED = 'FAILED',
 }
 
-/**
- * Неизменные параметры сессии. Задаются один раз при входе на страницу.
- */
-interface SessionParams {
-  sessionId: string;
-  mode: LearningMode;
-  sessionLength: SessionLength;
-}
-
 interface SessionState {
-  /** Пока страница не инициализирована, параметров сессии нет. */
-  params: SessionParams | null;
+  /** Пока страница не инициализирована, идентификатора сессии нет. */
+  sessionId: string | null;
+
+  /** Режим и длина приходят из ответа сервера, а не из состояния перехода. */
+  mode: LearningMode | null;
+  sessionLength: SessionLength | null;
 
   view: SessionView;
   question: Question | null;
@@ -54,8 +52,10 @@ interface SessionState {
 }
 
 const initialState: SessionState = {
-  params: null,
-  view: SessionView.PREPARING,
+  sessionId: null,
+  mode: null,
+  sessionLength: null,
+  view: SessionView.RESTORING,
   question: null,
   questionNumber: 0,
   answeredCount: 0,
@@ -70,24 +70,23 @@ export const SessionStore = signalStore(
   withState(initialState),
 
   withComputed((store, configService = inject(ConfigService)) => ({
-    mode: computed(() => store.params()?.mode ?? null),
-
     /** Тип содержимого сессии; по нему решается, показывать вопрос текстом или кодом. */
     contentType: computed(() => {
-      const params = store.params();
+      const mode = store.mode();
 
-      return params === null ? null : contentTypeOf(params.mode);
+      return mode === null ? null : contentTypeOf(mode);
     }),
 
     /**
      * Сколько вопросов в сессии - из настроек, полученных с бэкенда.
      */
     maxQuestions: computed(() => {
-      const params = store.params();
+      const mode = store.mode();
+      const sessionLength = store.sessionLength();
 
-      return params === null
+      return mode === null || sessionLength === null
         ? null
-        : configService.maxQuestions(params.sessionLength, contentTypeOf(params.mode));
+        : configService.maxQuestions(sessionLength, contentTypeOf(mode));
     }),
 
     hasAnswers: computed(() => store.answeredCount() > 0),
@@ -122,17 +121,27 @@ export const SessionStore = signalStore(
       let refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
       /**
-       * Параметры сессии после инициализации. Их отсутствие означает ошибку в порядке вызовов,
+       * Идентификатор после инициализации. Его отсутствие означает ошибку в порядке вызовов,
        * а не состояние, которое нужно молча обрабатывать.
        */
-      function requireParams(): SessionParams {
-        const params = store.params();
+      function requireSessionId(): string {
+        const sessionId = store.sessionId();
 
-        if (params === null) {
+        if (sessionId === null) {
           throw new Error(InternalError.SESSION_NOT_INITIALIZED);
         }
 
-        return params;
+        return sessionId;
+      }
+
+      function requireMode(): LearningMode {
+        const mode = store.mode();
+
+        if (mode === null) {
+          throw new Error(InternalError.SESSION_NOT_INITIALIZED);
+        }
+
+        return mode;
       }
 
       /**
@@ -146,7 +155,7 @@ export const SessionStore = signalStore(
 
         refreshTimer = setTimeout(() => {
           refreshTimer = null;
-          patchState(store, { feedback: parsePartialFeedback(accumulated) });
+          patchState(store, {feedback: parsePartialFeedback(accumulated)});
         }, FEEDBACK_REFRESH_MS);
       }
 
@@ -161,7 +170,7 @@ export const SessionStore = signalStore(
         }
 
         if (accumulated.length > 0) {
-          patchState(store, { feedback: parsePartialFeedback(accumulated) });
+          patchState(store, {feedback: parsePartialFeedback(accumulated)});
         }
       }
 
@@ -176,13 +185,11 @@ export const SessionStore = signalStore(
       function finishStreaming(): void {
         applyFeedbackNow();
         closeStream();
-        patchState(store, { isSubmitting: false, isStreaming: false });
+        patchState(store, {isSubmitting: false, isStreaming: false});
       }
 
       /**
        * Сессия завершена, если отвечено не меньше, чем в ней вопросов.
-       * Нужно при обрыве: завершающее событие не пришло, но ответ на сервере сохранён,
-       * а количество вопросов известно из конфигурации.
        */
       function isCompletedAfter(answeredCount: number): boolean {
         const maxQuestions = store.maxQuestions();
@@ -190,68 +197,119 @@ export const SessionStore = signalStore(
         return maxQuestions !== null && answeredCount >= maxQuestions;
       }
 
+      /**
+       * Параметры и прогресс - из ответа сервера, единственного источника истины.
+       */
+      function applySession(session: Session): void {
+        patchState(store, {
+          mode: session.mode,
+          sessionLength: session.sessionLength,
+          answeredCount: session.totalQuestions,
+          questionNumber: session.totalQuestions,
+        });
+        patchState(store, {isSessionCompleted: isCompletedAfter(session.totalQuestions)});
+      }
+
       function toAnswerRequest(questionId: string, userAnswer: string): StreamingAnswerRequest {
-        const mode = requireParams().mode;
+        const mode = requireMode();
 
         if (!isStreamingMode(mode)) {
           throw new Error(InternalError.modeWithoutStreaming(mode));
         }
 
-        return { questionId, userAnswer, mode };
+        return {questionId, userAnswer, mode};
       }
 
       return {
-        init(params: SessionParams): void {
-          patchState(store, { params });
-          void this.prepare();
+        init(sessionId: string): void {
+          patchState(store, {sessionId});
+          void this.restore();
         },
 
         /**
-         * Готовит вопросы и подхватывает состояние сессии с сервера.
-         * Счётчики берутся из ответа, а не начинаются с нуля: после перезагрузки
-         * страницы память вкладки пуста, а сервер помнит, сколько уже отвечено.
+         * Восстанавливает сессию с сервера: статус решает, что делать дальше.
+         * Состояние перехода больше не нужно - новая вкладка или прямая ссылка
+         * открывают ту же сессию.
          */
-        async prepare(): Promise<void> {
-          patchState(store, { view: SessionView.PREPARING });
+        async restore(): Promise<void> {
+          patchState(store, {view: SessionView.RESTORING});
 
           try {
-            const session = await firstValueFrom(sessionApi.prepare(requireParams().sessionId));
-            const answeredCount = session.totalQuestions;
+            const session = await firstValueFrom(sessionApi.get(requireSessionId()));
+            applySession(session);
 
-            patchState(store, {
-              answeredCount,
-              questionNumber: answeredCount,
-              isSessionCompleted: isCompletedAfter(answeredCount),
-            });
+            switch (session.status) {
+              case SessionStatus.CREATED:
+                await this.prepare();
+                break;
 
+              case SessionStatus.ACTIVE:
+                await this.loadNextQuestion();
+                break;
+
+              case SessionStatus.PROCESSING:
+                patchState(store, {isStreamInterrupted: true});
+                await this.loadNextQuestion();
+                break;
+
+              case SessionStatus.FINISHED:
+                this.goToResults(session);
+                break;
+            }
+          } catch {
+            patchState(store, {view: SessionView.FAILED});
+          }
+        },
+
+        /**
+         * Готовит вопросы новой сессии. Счётчики берутся из ответа:
+         * сервер помнит, сколько уже отвечено.
+         */
+        async prepare(): Promise<void> {
+          patchState(store, {view: SessionView.PREPARING});
+
+          try {
+            const session = await firstValueFrom(sessionApi.prepare(requireSessionId()));
+            applySession(session);
             await this.loadNextQuestion();
           } catch {
-            patchState(store, { view: SessionView.FAILED });
+            patchState(store, {view: SessionView.FAILED});
           }
         },
 
         async loadNextQuestion(): Promise<void> {
-          if (store.isSessionCompleted()) {
-            await this.finish();
-            return;
-          }
-
           patchState(store, {
             view: SessionView.LOADING_QUESTION,
             feedback: null,
             isStreaming: false,
-            isStreamInterrupted: false,
-            questionNumber: store.questionNumber() + 1,
           });
           accumulated = '';
 
           try {
+            if (store.isStreamInterrupted()) {
+              const session = await firstValueFrom(sessionApi.get(requireSessionId()));
+              applySession(session);
+
+              if (session.status === SessionStatus.FINISHED) {
+                this.goToResults(session);
+                return;
+              }
+
+              patchState(store, {isStreamInterrupted: session.status === SessionStatus.PROCESSING});
+            }
+
+            if (store.isSessionCompleted()) {
+              await this.finish();
+              return;
+            }
+
+            patchState(store, {questionNumber: store.answeredCount() + 1});
             const question = await firstValueFrom(
-              sessionApi.nextQuestion(requireParams().sessionId),
+              sessionApi.nextQuestion(requireSessionId()),
             );
-            patchState(store, { question, view: SessionView.QUESTION });
+            patchState(store, {question, view: SessionView.QUESTION});
           } catch {
-            patchState(store, { view: SessionView.FAILED });
+            patchState(store, {view: SessionView.FAILED});
           }
         },
 
@@ -274,7 +332,7 @@ export const SessionStore = signalStore(
           });
 
           stream = sessionApi.streamAnswer(
-            requireParams().sessionId,
+            requireSessionId(),
             toAnswerRequest(question.questionId, userAnswer),
             {
               onChunk: (chunk) => {
@@ -299,24 +357,16 @@ export const SessionStore = signalStore(
               onError: (message) => {
                 accumulated = '';
                 finishStreaming();
-                patchState(store, { feedback: null });
+                patchState(store, {feedback: null});
                 notificationService.error(message);
               },
 
               /**
-               * Связь оборвалась, но ответ на сервере сохранён - он обрабатывается
-               * независимо от доставки. Поэтому ответ засчитан, а завершённость
-               * сессии вычисляется по счётчику: события complete не было.
+               * Связь оборвалась; прогресс при следующем шаге берётся с сервера, не локально.
                */
               onInterrupted: () => {
-                const answeredCount = store.answeredCount() + 1;
-
                 finishStreaming();
-                patchState(store, {
-                  answeredCount,
-                  isStreamInterrupted: true,
-                  isSessionCompleted: isCompletedAfter(answeredCount),
-                });
+                patchState(store, {isStreamInterrupted: true});
               },
             },
           );
@@ -329,11 +379,11 @@ export const SessionStore = signalStore(
             return;
           }
 
-          patchState(store, { isSubmitting: true });
+          patchState(store, {isSubmitting: true});
 
           try {
             const answer = await firstValueFrom(
-              sessionApi.submitAnswer(requireParams().sessionId, {
+              sessionApi.submitAnswer(requireSessionId(), {
                 questionId: question.questionId,
                 selfEvaluation,
                 mode: LearningMode.FLASHCARD,
@@ -348,19 +398,27 @@ export const SessionStore = signalStore(
 
             await this.loadNextQuestion();
           } catch {
-            patchState(store, { isSubmitting: false });
+            patchState(store, {isSubmitting: false});
           }
         },
 
         async finish(): Promise<void> {
-          patchState(store, { view: SessionView.FINISHING });
+          patchState(store, {view: SessionView.FINISHING});
 
           try {
-            const result = await firstValueFrom(sessionApi.finish(requireParams().sessionId));
+            const result = await firstValueFrom(sessionApi.finish(requireSessionId()));
             navigationService.goToStats(result.topicName, contentTypeOf(result.mode), result);
           } catch {
-            patchState(store, { view: SessionView.QUESTION });
+            patchState(store, {view: SessionView.QUESTION});
           }
+        },
+
+        /**
+         * Итоги завершённой сессии: списка ответов на клиенте нет,
+         * страница статистики покажет статистику темы.
+         */
+        goToResults(session: Session): void {
+          navigationService.goToStats(session.topicName, contentTypeOf(session.mode));
         },
 
         leave(): void {

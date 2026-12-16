@@ -4,6 +4,7 @@ import com.aijavamentor.constants.TopicStatsKeys;
 import com.aijavamentor.domain.TopicStats;
 import com.aijavamentor.domain.enums.ContentType;
 import com.aijavamentor.domain.enums.TopicName;
+import com.aijavamentor.dto.internal.TopicStatsUpdate;
 import com.aijavamentor.repository.TopicStatsRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -50,34 +51,29 @@ public class TopicStatsService {
     }
 
     /**
-     * Обновляет персональную статистику владельца по теме после завершения сессии
-     * одним upsert. Создаёт запись, если её ещё нет. Средний балл не хранится —
-     * считается на чтении из totalScore/totalSessions ({@link MappingService}).
+     * Обновляет персональную статистику владельца по теме одним upsert; средний балл считается на чтении.
      */
-    public void updateStats(String ownerId, TopicName topicName, ContentType contentType,
-                            int sessionTotalQuestions, double sessionAverageScore) {
-        log.debug("Updating topic stats for owner: {}, topic: {}, contentType: {}", ownerId, topicName, contentType);
+    public void updateStats(TopicStatsUpdate update) {
+        log.debug("Updating topic stats for owner: {}, topic: {}, contentType: {}",
+                update.ownerId(), update.topicName(), update.contentType());
 
         Query query = Query.query(
-                Criteria.where(TopicStatsKeys.OWNER_ID).is(ownerId)
-                        .and(TopicStatsKeys.TOPIC_NAME).is(topicName.name())
-                        .and(TopicStatsKeys.CONTENT_TYPE).is(contentType)
+                Criteria.where(TopicStatsKeys.OWNER_ID).is(update.ownerId())
+                        .and(TopicStatsKeys.TOPIC_NAME).is(update.topicName().name())
+                        .and(TopicStatsKeys.CONTENT_TYPE).is(update.contentType())
         );
 
-        mongoTemplate.upsert(query,
-                buildStatsUpdate(ownerId, topicName, contentType, sessionTotalQuestions, sessionAverageScore),
-                TopicStats.class);
+        mongoTemplate.upsert(query, buildStatsUpdate(update), TopicStats.class);
     }
 
-    private Update buildStatsUpdate(String ownerId, TopicName topicName, ContentType contentType,
-                                    int sessionTotalQuestions, double sessionAverageScore) {
+    private Update buildStatsUpdate(TopicStatsUpdate update) {
         return new Update()
                 .inc(TopicStatsKeys.TOTAL_SESSIONS, 1)
-                .inc(TopicStatsKeys.TOTAL_QUESTIONS, sessionTotalQuestions)
-                .inc(TopicStatsKeys.TOTAL_SCORE, sessionAverageScore)
+                .inc(TopicStatsKeys.TOTAL_QUESTIONS, update.totalQuestions())
+                .inc(TopicStatsKeys.TOTAL_SCORE, update.averageScore())
                 .set(TopicStatsKeys.LAST_PRACTICED_AT, LocalDateTime.now())
-                .setOnInsert(TopicStatsKeys.OWNER_ID, ownerId)
-                .setOnInsert(TopicStatsKeys.TOPIC_NAME, topicName.name())
-                .setOnInsert(TopicStatsKeys.CONTENT_TYPE, contentType);
+                .setOnInsert(TopicStatsKeys.OWNER_ID, update.ownerId())
+                .setOnInsert(TopicStatsKeys.TOPIC_NAME, update.topicName().name())
+                .setOnInsert(TopicStatsKeys.CONTENT_TYPE, update.contentType());
     }
 }
